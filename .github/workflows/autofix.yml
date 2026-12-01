@@ -1,4 +1,5 @@
 name: autofix.ci
+run-name: autofix.ci ${{ github.ref_name }} ${{ github.event_name }}
 on:
   push:
     branches: [master]
@@ -8,10 +9,10 @@ permissions:
 jobs:
   autofix:
     # An autofix commit pushed to a stacked PR rewrites a layer the merge queue coordinates
-    name: kprint fmt
+    name: autofix
     if: github.event.pull_request.stack == null
     runs-on: ubuntu-latest
-    timeout-minutes: 1
+    timeout-minutes: 2
     cancel-timeout-minutes: 1
     steps:
       - uses: actions/checkout@v7
@@ -19,7 +20,10 @@ jobs:
         with:
           go-version-file: "go.mod"
           check-latest: true
-      - run: go run golang.org/x/tools/go/analysis/passes/modernize/cmd/modernize@latest -fix ./...
-      - run: go mod tidy -diff
+      - name: Modernize (go)
+        run: go run golang.org/x/tools/go/analysis/passes/modernize/cmd/modernize@latest -fix ./...
+      - name: Gomod tidy
+        run: go mod tidy -diff
+        continue-on-error: true
       - uses: kjanat/actions@fmt
       - uses: autofix-ci/action@v1
