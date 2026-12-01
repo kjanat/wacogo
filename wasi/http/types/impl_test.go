@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"io"
+	"maps"
 	"net"
 	"net/http"
 	"net/http/httptest"
@@ -424,9 +425,7 @@ func trailersServer(t *testing.T, trailers http.Header) *httptest.Server {
 		}
 		_, _ = w.Write([]byte("body"))
 		w.(http.Flusher).Flush()
-		for name, values := range trailers {
-			w.Header()[name] = values
-		}
+		maps.Copy(w.Header(), trailers)
 	}))
 	t.Cleanup(srv.Close)
 	return srv
