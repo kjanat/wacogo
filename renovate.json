@@ -4,5 +4,12 @@
   "forkProcessing": "enabled",
   "timezone": "Europe/Amsterdam",
   "schedule": ["* * * * 1"],
-  "enabledManagers": ["gomod", "dockerfile", "devcontainer", "pip_requirements"]
+  "enabledManagers": ["gomod", "dockerfile", "devcontainer", "pip_requirements"],
+  "packageRules": [
+		{
+			"description": "Update checksums in modules connected by local replaces, including tests/",
+			"matchManagers": ["gomod"],
+			"postUpdateOptions": ["gomodTidyAll"]
+    }
+  ]
 }
