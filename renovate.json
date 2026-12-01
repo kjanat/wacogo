@@ -1,15 +1,15 @@
 {
-  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "extends": ["config:recommended"],
-  "forkProcessing": "enabled",
-  "timezone": "Europe/Amsterdam",
-  "schedule": ["* * * * 1"],
-  "enabledManagers": ["gomod", "dockerfile", "devcontainer", "pip_requirements"],
-  "packageRules": [
+	"$schema": "https://docs.renovatebot.com/renovate-schema.json",
+	"extends": ["config:recommended"],
+	"forkProcessing": "enabled",
+	"timezone": "Europe/Amsterdam",
+	"schedule": ["* * * * 1"],
+	"enabledManagers": ["gomod", "dockerfile", "devcontainer", "pip_requirements"],
+	"packageRules": [
 		{
 			"description": "Update checksums in modules connected by local replaces, including tests/",
 			"matchManagers": ["gomod"],
 			"postUpdateOptions": ["gomodTidyAll"]
-    }
-  ]
+		}
+	]
 }
