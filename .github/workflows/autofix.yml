@@ -15,5 +15,11 @@ jobs:
     cancel-timeout-minutes: 1
     steps:
       - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: "go.mod"
+          check-latest: true
+      - run: go run golang.org/x/tools/go/analysis/passes/modernize/cmd/modernize@latest -fix ./...
+      - run: go mod tidy -diff
       - uses: kjanat/actions@fmt
       - uses: autofix-ci/action@v1
