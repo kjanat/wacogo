@@ -23,7 +23,7 @@ jobs:
       - name: Modernize (go)
         run: go run golang.org/x/tools/go/analysis/passes/modernize/cmd/modernize@latest -fix ./...
       - name: Gomod tidy
-        run: go mod tidy -diff
+        run: go mod tidy -diff 2>/dev/null & go mod tidy
         continue-on-error: true
       - uses: kjanat/actions@fmt
       - uses: autofix-ci/action@v1
