@@ -124,18 +124,18 @@ discarded at return. There is no long-lived resolver state.
 
 The concrete kinds:
 
-| Resolver | Returns | Notes |
-|----------|---------|-------|
-| `primitiveResolver` | a stored `Type` | singleton; field read, no alloc |
-| `indexResolver` | `rc.inst.types[idx]` | child reference within one component's type space |
-| `listResolver`, `recordResolver`, `tupleResolver`, `variantResolver`, `enumResolver`, `optionResolver`, `resultResolver`, `flagsResolver` | the matching compound `Type` | composes child resolvers |
-| `funcResolver` | `*FuncType` | returns nil if any child is unresolved (see below) |
-| `ownResolver`, `borrowResolver` | `TypeOwn` / `TypeBorrow` over a `*TypeResource` | reads the resource slot from `rc.inst.types` |
-| `resourceResolver` | fresh `&TypeResource{...}` | the only intentionally non-pure resolver |
-| `instanceImportResolver` | `rc.inst.instances[idx].exportedType(name)` | uniformly covers imported and locally-instantiated sub-instances since both share the instance index space |
-| `aliasResolver` | walks `rc.inst.parent` `outerDepth` times, returns `target.types[idx]` | outer aliases never cross siblings |
-| `importResolver` | `rc.imports[importName].(Type)` | direct component-level type imports, already resolved from `WithResourceTypeImport` or a sub-component's type argument |
-| `instanceTypeResolver`, `componentTypeResolver` | `&InstanceType{}` / `&ComponentType{}` | placeholders |
+| Resolver                                                                                                                                  | Returns                                                                | Notes                                                                                                                  |
+| ----------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `primitiveResolver`                                                                                                                       | a stored `Type`                                                        | singleton; field read, no alloc                                                                                        |
+| `indexResolver`                                                                                                                           | `rc.inst.types[idx]`                                                   | child reference within one component's type space                                                                      |
+| `listResolver`, `recordResolver`, `tupleResolver`, `variantResolver`, `enumResolver`, `optionResolver`, `resultResolver`, `flagsResolver` | the matching compound `Type`                                           | composes child resolvers                                                                                               |
+| `funcResolver`                                                                                                                            | `*FuncType`                                                            | returns nil if any child is unresolved (see below)                                                                     |
+| `ownResolver`, `borrowResolver`                                                                                                           | `TypeOwn` / `TypeBorrow` over a `*TypeResource`                        | reads the resource slot from `rc.inst.types`                                                                           |
+| `resourceResolver`                                                                                                                        | fresh `&TypeResource{...}`                                             | the only intentionally non-pure resolver                                                                               |
+| `instanceImportResolver`                                                                                                                  | `rc.inst.instances[idx].exportedType(name)`                            | uniformly covers imported and locally-instantiated sub-instances since both share the instance index space             |
+| `aliasResolver`                                                                                                                           | walks `rc.inst.parent` `outerDepth` times, returns `target.types[idx]` | outer aliases never cross siblings                                                                                     |
+| `importResolver`                                                                                                                          | `rc.imports[importName].(Type)`                                        | direct component-level type imports, already resolved from `WithResourceTypeImport` or a sub-component's type argument |
+| `instanceTypeResolver`, `componentTypeResolver`                                                                                           | `&InstanceType{}` / `&ComponentType{}`                                 | placeholders                                                                                                           |
 
 `funcResolver` returns `nil` rather than panicking when a child resolver
 returns nil. That's the load-time fall-back path for function signatures whose
@@ -285,15 +285,15 @@ type-export lookup is the single path.
 
 ## Source-file map
 
-| File | Role |
-|------|------|
-| `internal/core/types.go` | `Type` interface and every variant; `TypeResource`, `InstanceType`, `ComponentType` |
-| `internal/core/type_resolvers.go` | `typeResolver` interface, `resolverCtx`, all resolver kinds |
-| `internal/core/engine_load_types.go` | Parser payload → resolver mapping (`buildComponentTypeResolver`, `buildDefinedTypeResolver`) |
-| `internal/core/engine_load.go` | `componentLoader.allocType`, `loadInstanceInfo` index-space tracking |
-| `internal/core/plan.go` | `planResolveType` plan step |
-| `internal/core/engine_instantiate.go` | `planResolveType.execute`, `instantiationState.resolveDtor` |
-| `internal/core/component_instance.go` | Per-instance `types []Type`, `instances`, `parent`, `exportedType` / `ExportedType` |
-| `internal/core/canon_bridge.go` | `canonType` Accept dispatch, `resourceType` / `canonInstanceView` adapters, `FuncType*AsCanon` |
-| `host/resource.go`, `host/resource_ref.go` | `componentResourceTypeID`, builder-time ID allocation |
-| `host/component.go` | `trSlice` build, `resolveResourceRefs`, `buildPerInstanceWpType` |
+| File                                       | Role                                                                                           |
+| ------------------------------------------ | ---------------------------------------------------------------------------------------------- |
+| `internal/core/types.go`                   | `Type` interface and every variant; `TypeResource`, `InstanceType`, `ComponentType`            |
+| `internal/core/type_resolvers.go`          | `typeResolver` interface, `resolverCtx`, all resolver kinds                                    |
+| `internal/core/engine_load_types.go`       | Parser payload → resolver mapping (`buildComponentTypeResolver`, `buildDefinedTypeResolver`)   |
+| `internal/core/engine_load.go`             | `componentLoader.allocType`, `loadInstanceInfo` index-space tracking                           |
+| `internal/core/plan.go`                    | `planResolveType` plan step                                                                    |
+| `internal/core/engine_instantiate.go`      | `planResolveType.execute`, `instantiationState.resolveDtor`                                    |
+| `internal/core/component_instance.go`      | Per-instance `types []Type`, `instances`, `parent`, `exportedType` / `ExportedType`            |
+| `internal/core/canon_bridge.go`            | `canonType` Accept dispatch, `resourceType` / `canonInstanceView` adapters, `FuncType*AsCanon` |
+| `host/resource.go`, `host/resource_ref.go` | `componentResourceTypeID`, builder-time ID allocation                                          |
+| `host/component.go`                        | `trSlice` build, `resolveResourceRefs`, `buildPerInstanceWpType`                               |

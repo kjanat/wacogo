@@ -1,6 +1,6 @@
 JS Engine wrapper wrapping https://github.com/golemcloud/wasm-rquickjs
 
-Build using 
+Build using
 
 `PATH="$PATH:/Users/mpoindexter/.cargo/bin" wasm-rquickjs generate-wrapper-crate --wit . --js wrapper.js --output /tmp/wrapper-crate`
 

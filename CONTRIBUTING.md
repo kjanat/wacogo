@@ -4,7 +4,7 @@
 
 ```sh
 go build ./...
-go generate ./testdata   # first time, and after changing a .wast file
+go generate ./testdata # first time, and after changing a .wast file
 go test ./...
 ```
 

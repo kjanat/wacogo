@@ -13,8 +13,8 @@ python -m venv .venv
 .venv/bin/python -m pip install -r examples/python-json/requirements.txt
 .venv/bin/componentize-py -d examples/python-json/guest/formatter.wit -w json-formatter \
   componentize --stub-wasi -p examples/python-json/guest formatter -o /tmp/python-json.wasm
-printf '%s\n' '{"name":"café","valid":true}' |
-  go run ./examples/python-json /tmp/python-json.wasm
+printf '%s\n' '{"name":"café","valid":true}' \
+  | go run ./examples/python-json /tmp/python-json.wasm
 PYTHON_JSON_COMPONENT=/tmp/python-json.wasm go test -v ./examples/python-json
 ```
 

@@ -61,14 +61,14 @@ byte layout is identical.
 
 ## The six visitors
 
-| Visitor                | Source → Destination     | Step type            | File                                      |
-|------------------------|--------------------------|----------------------|-------------------------------------------|
-| `flatTransferVisitor`  | registers → registers    | `transferPlanStep`   | `internal/canon/visitor_transfer_flat.go` |
-| `memTransferVisitor`   | memory → memory          | `transferPlanStep`   | `internal/canon/visitor_transfer_mem.go`  |
-| `valToFlatVisitor`     | `Val` → registers        | `gocallLowerStep`    | `internal/canon/visitor_val_to_flat.go`   |
-| `valToMemVisitor`      | `Val` → memory           | `gocallLowerStep`    | `internal/canon/visitor_val_to_mem.go`    |
-| `flatToValVisitor`     | registers → `Val`        | `gocallLiftStep`     | `internal/canon/visitor_flat_to_val.go`   |
-| `memToValVisitor`      | memory → `Val`           | `gocallLiftStep`     | `internal/canon/visitor_mem_to_val.go`    |
+| Visitor               | Source → Destination  | Step type          | File                                      |
+| --------------------- | --------------------- | ------------------ | ----------------------------------------- |
+| `flatTransferVisitor` | registers → registers | `transferPlanStep` | `internal/canon/visitor_transfer_flat.go` |
+| `memTransferVisitor`  | memory → memory       | `transferPlanStep` | `internal/canon/visitor_transfer_mem.go`  |
+| `valToFlatVisitor`    | `Val` → registers     | `gocallLowerStep`  | `internal/canon/visitor_val_to_flat.go`   |
+| `valToMemVisitor`     | `Val` → memory        | `gocallLowerStep`  | `internal/canon/visitor_val_to_mem.go`    |
+| `flatToValVisitor`    | registers → `Val`     | `gocallLiftStep`   | `internal/canon/visitor_flat_to_val.go`   |
+| `memToValVisitor`     | memory → `Val`        | `gocallLiftStep`   | `internal/canon/visitor_mem_to_val.go`    |
 
 Each visitor is **stateful**: it tracks its own layout cursor (an
 absolute slot index for flat visitors, a byte offset and running
@@ -401,10 +401,10 @@ to the canon interfaces (`canonResourceTableView`,
 
 ### Two `core.ResourceHandle` implementations
 
-| Type | Where it comes from | Purpose |
-|------|--------------------|---------|
-| `*liveResourceHandle` | `ResourceTable.IssueOwn` / `IssueBorrow` / `LookupOwn` / `LookupBorrowable` | Table-backed, validity flag, `Drop` runs the dtor |
-| `*detachedResourceHandle` | The same-component `LendTo` shortcut | Rep carrier with no table entry, `numLends`, no `Drop` |
+| Type                      | Where it comes from                                                         | Purpose                                                |
+| ------------------------- | --------------------------------------------------------------------------- | ------------------------------------------------------ |
+| `*liveResourceHandle`     | `ResourceTable.IssueOwn` / `IssueBorrow` / `LookupOwn` / `LookupBorrowable` | Table-backed, validity flag, `Drop` runs the dtor      |
+| `*detachedResourceHandle` | The same-component `LendTo` shortcut                                        | Rep carrier with no table entry, `numLends`, no `Drop` |
 
 `*liveResourceHandle` panics on use after `valid` flips to false (a
 programmer bug, not a recoverable error).

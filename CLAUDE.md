@@ -11,11 +11,11 @@ Wacogo is a WebAssembly Component Model (MVP) runtime in Go. It uses wazero as t
 ## Build & Test Commands
 
 ```bash
-go build ./...                          # build all packages
-go test ./wasmparser/ -count=1          # run all wasmparser tests
-go test ./wasmparser/ -run TestName     # run a single test
-go test ./internal/core/ -run TestSpecConformance/local/parser/local-resource-in-imports -v  # run a specific wast file
-go generate ./testdata                  # regenerate spec test fixtures (requires wasm-tools >= 1.245.0)
+go build ./...                                                                              # build all packages
+go test ./wasmparser/ -count=1                                                              # run all wasmparser tests
+go test ./wasmparser/ -run TestName                                                         # run a single test
+go test ./internal/core/ -run TestSpecConformance/local/parser/local-resource-in-imports -v # run a specific wast file
+go generate ./testdata                                                                      # regenerate spec test fixtures (requires wasm-tools >= 1.245.0)
 ```
 
 Spec tests pre-compile `.wast` files into JSON + binary fixtures with `wasm-tools json-from-wast`, and `TestSpecConformance` in `internal/core` runs them. Source `.wast` files live in `testdata/spec/` (upstream mirror) and `testdata/local/` (our own), both committed. Generated fixtures live in `testdata/generated/` (gitignored — run `go generate ./testdata` to create them; the test fails if any are missing).

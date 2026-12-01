@@ -22,25 +22,25 @@ WIT file
 
 ## Files
 
-| File | Responsibility |
-|------|---------------|
-| `witgen.go` | Top-level `Generate(opts)` API + orchestration |
-| `load.go` | WIT loader (wraps `github.com/kjanat/go-modules/wit`) |
-| `lower.go` | wit AST → IR (multi-pass with shared typeDefIR) |
-| `ir.go` | Go-side IR types |
-| `name.go` | `GoName`, `GoPackageName`, `TypeName`, `GoTypeOf` |
-| `abi.go` | Canonical-ABI metadata: `Size`, `Align`, `FlatSlots`, `FieldOffset` |
-| `typededup.go` | Per-interface type collection + filters |
-| `validate.go` | Pre-emit validation pass |
-| `emit.go` | Template + goimports.Process pipeline |
-| `emit_iface.go` | Emits `<iface>.go` (types + interfaces) |
-| `emit_factory.go` | Emits `<iface>.bind.go` (factory + helpers + wrap_*) |
-| `emit_wrapper.go` | Drives `wrapper.tmpl` emission |
-| `templates/` | `text/template` files embedded via `go:embed` |
-| `templates/wrapper.tmpl` | Emits `<iface>.wrap.go` (consumer-side `WrapInstance` + `remoteX` types) |
-| `testdata/wit/*.wit` | WIT input fixtures |
+| File                           | Responsibility                                                                  |
+| ------------------------------ | ------------------------------------------------------------------------------- |
+| `witgen.go`                    | Top-level `Generate(opts)` API + orchestration                                  |
+| `load.go`                      | WIT loader (wraps `github.com/kjanat/go-modules/wit`)                           |
+| `lower.go`                     | wit AST → IR (multi-pass with shared typeDefIR)                                 |
+| `ir.go`                        | Go-side IR types                                                                |
+| `name.go`                      | `GoName`, `GoPackageName`, `TypeName`, `GoTypeOf`                               |
+| `abi.go`                       | Canonical-ABI metadata: `Size`, `Align`, `FlatSlots`, `FieldOffset`             |
+| `typededup.go`                 | Per-interface type collection + filters                                         |
+| `validate.go`                  | Pre-emit validation pass                                                        |
+| `emit.go`                      | Template + goimports.Process pipeline                                           |
+| `emit_iface.go`                | Emits `<iface>.go` (types + interfaces)                                         |
+| `emit_factory.go`              | Emits `<iface>.bind.go` (factory + helpers + wrap_*)                            |
+| `emit_wrapper.go`              | Drives `wrapper.tmpl` emission                                                  |
+| `templates/`                   | `text/template` files embedded via `go:embed`                                   |
+| `templates/wrapper.tmpl`       | Emits `<iface>.wrap.go` (consumer-side `WrapInstance` + `remoteX` types)        |
+| `testdata/wit/*.wit`           | WIT input fixtures                                                              |
 | `testdata/genfixtures/**/*.go` | Generated golden output — disposable; re-run `TestGolden -update` to regenerate |
-| `runtime/**/*_test.go` | Hand-written tests that exercise generated bindings via the wasm boundary |
+| `runtime/**/*_test.go`         | Hand-written tests that exercise generated bindings via the wasm boundary       |
 
 ## IR
 
@@ -192,6 +192,7 @@ Emission consumers (`emit_iface.go`, `emit_factory.go`,
   time
 
 Per-interface IR fields supporting this:
+
 - `ImportRef.GoFieldName` — exported PascalCase field name on the
   importer's `Deps` struct (e.g., `"Streams"`)
 - `ImportRef.StateField` — unexported field name on `instanceState`

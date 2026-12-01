@@ -155,10 +155,10 @@ run:
 
 ```sh
 wacogo-witgen generate \
-    -w example:demo/arith \
-    -o ./gen \
-    -p github.com/x/y/gen \
-    ./calculator.wit
+  -w example:demo/arith \
+  -o ./gen \
+  -p github.com/x/y/gen \
+  ./calculator.wit
 ```
 
 This is also a good fit for `go:generate`:
