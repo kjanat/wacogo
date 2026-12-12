@@ -1,22 +1,33 @@
 name: CI
 
 on:
-  pull_request:
-  push:
-    branches: [master]
+  pull_request: { paths-ignore: &pi ["**/*.md"] }
+  push: { branches: [master], paths-ignore: *pi }
 
 permissions:
-  contents: read
+  { contents: read }
+
+concurrency:
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  group: ${{ github.workflow_ref }}-${{ github.triggering_actor }}-${{ github.ref }}
 
 jobs:
   go:
     name: go
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    strategy:
+      matrix:
+        os:
+          - linux-latest
+          - windows-latest
+          - macos-latest
+      fail-fast: true
+      # ensure macos only runs when rest is clean
+      max-parallel: 2
     steps:
       - uses: actions/checkout@v7
-        with:
-          persist-credentials: false
+        with: { persist-credentials: false }
       - uses: kjanat/mise-action@v6
       - name: Vet
         run: go vet ./...
