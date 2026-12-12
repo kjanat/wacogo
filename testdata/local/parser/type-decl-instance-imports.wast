@@ -105,19 +105,3 @@
           (import "f" (func (param "x" $o))))))
       (instance (instantiate $k (with "x" (component $d))))))
   "resource types are not the same")
-
-;; --- A resource from outside the instance type stays shared by both imports.
-;; wasmtime accepts this. wasm-tools 1.254.0 panics on it (assertion in
-;; component_types.rs), so it gives no verdict.
-
-(component
-  (component $wrap
-    (import "s" (type $s (sub resource)))
-    (type $it (instance (export "r" (type (eq $s)))))
-    (import "c" (component $c
-      (alias outer 1 $it (type $t))
-      (import "a" (instance (type $t)))
-      (import "b" (instance (type $t)))))
-    (import "i" (instance $i (type $it)))
-    (import "j" (instance $j (type $it)))
-    (instance (instantiate $c (with "a" (instance $i)) (with "b" (instance $j))))))

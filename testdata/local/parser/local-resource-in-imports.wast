@@ -88,12 +88,12 @@
       (import "e" (instance (export "r" (type (eq $r)))))))
   "local resource type found in imports")
 
-;; inside an imported component's type
+;; inside an imported component's type, which can't refer to it at all
 (assert_invalid
   (component
     (type $r (resource (rep i32)))
     (import "c" (component (import "e" (instance (export "r" (type (eq $r))))))))
-  "local resource type found in imports")
+  "cannot alias outer type which transitively refers to resources not defined in the current component")
 
 ;; through an instance type declared outside the import
 (assert_invalid
