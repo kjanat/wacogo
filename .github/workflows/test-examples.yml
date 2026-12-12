@@ -29,23 +29,29 @@ jobs:
           -w json-formatter componentize
           --stub-wasi
           -p guest formatter
-          -o "$RUNNER_TEMP/python-json.wasm"
+          -o "${RUNNER_TEMP}/python-json.wasm"
       - name: Build the wasi-greet component
-        run: wasm-tools parse examples/wasi-greet/guest/greet.wat -o "$RUNNER_TEMP/greet.wasm"
+        run: wasm-tools parse examples/wasi-greet/guest/greet.wat -o "${RUNNER_TEMP}/greet.wasm"
       - name: Test the examples
         env: { PYTHON_JSON_COMPONENT: "${{ runner.temp }}/python-json.wasm" }
         run: go test -v ./examples/...
       - name: Run calculator
-        run: diff <(go run ./examples/calculator) <(printf '7 + 35 = 42\n')
+        run: |
+          go run ./examples/calculator > "${RUNNER_TEMP}/calculator.out"
+          diff "${RUNNER_TEMP}/calculator.out" <(printf '7 + 35 = 42\n')
       - name: Run host-imports
-        run: diff <(go run ./examples/host-imports) <(printf 'minted unbound data-stream handle\ndropped handle\n')
+        run: |
+          go run ./examples/host-imports > "${RUNNER_TEMP}/host-imports.out"
+          diff "${RUNNER_TEMP}/host-imports.out" <(printf 'minted unbound data-stream handle\ndropped handle\n')
       - name: Run jsinterp
         run: |
-          go run ./examples/jsinterp examples/jsinterp/script.js | tee "$RUNNER_TEMP/jsinterp.out"
-          grep -qx 'This is printed immediately after awaiting the promise' "$RUNNER_TEMP/jsinterp.out"
+          go run ./examples/jsinterp examples/jsinterp/script.js | tee "${RUNNER_TEMP}/jsinterp.out"
+          grep -qx 'This is printed immediately after awaiting the promise' "${RUNNER_TEMP}/jsinterp.out"
       - name: Run python-json
         run: |
-          printf '%s\n' '{"name":"café","valid":true}' | go run ./examples/python-json "$RUNNER_TEMP/python-json.wasm" > "$RUNNER_TEMP/python-json.out"
-          diff "$RUNNER_TEMP/python-json.out" <(printf '{\n  "name": "café",\n  "valid": true\n}\n')
+          printf '%s\n' '{"name":"café","valid":true}' | go run ./examples/python-json "${RUNNER_TEMP}/python-json.wasm" > "${RUNNER_TEMP}/python-json.out"
+          diff "${RUNNER_TEMP}/python-json.out" <(printf '{\n  "name": "café",\n  "valid": true\n}\n')
       - name: Run wasi-greet
-        run: diff <(go run ./examples/wasi-greet "$RUNNER_TEMP/greet.wasm" Bob) <(printf 'hello, Bob\n')
+        run: |
+          go run ./examples/wasi-greet "${RUNNER_TEMP}/greet.wasm" Bob > "${RUNNER_TEMP}/wasi-greet.out"
+          diff "${RUNNER_TEMP}/wasi-greet.out" <(printf 'hello, Bob\n')
