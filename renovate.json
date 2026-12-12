@@ -8,22 +8,6 @@
 			"matchManagers": ["mise"],
 			"matchDepNames": ["python"],
 			"enabled": false
-		},
-		{
-			"description": "Raise the go directive to the .0 release of each new Go version",
-			"matchManagers": ["gomod"],
-			"matchDepTypes": ["golang"],
-			"enabled": true,
-			"rangeStrategy": "bump",
-			"allowedVersions": "/^\\d+\\.\\d+\\.0$/"
-		},
-		{
-			"description": "Raise the go directive and the toolchain together on a new Go release",
-			"matchManagers": ["gomod"],
-			"matchDepTypes": ["golang", "toolchain"],
-			"matchUpdateTypes": ["minor", "major"],
-			"groupName": "Go release",
-			"groupSlug": "go-release"
 		}
 	]
 }
