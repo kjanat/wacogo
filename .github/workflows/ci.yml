@@ -1,0 +1,38 @@
+name: CI
+
+on:
+  pull_request: { paths-ignore: &pi ["**/*.md"] }
+  push: { branches: [master], paths-ignore: *pi }
+
+permissions:
+  { contents: read }
+
+concurrency:
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  group: ${{ github.workflow_ref }}-${{ github.triggering_actor }}-${{ github.ref }}
+
+jobs:
+  go:
+    name: go (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}-${{ matrix.os-version }}
+    timeout-minutes: 15
+    strategy:
+      matrix:
+        os: [ubuntu, windows, macos]
+        os-version: [latest]
+      # ensure macos only runs when rest
+      # is clean and after lin+win
+      fail-fast: true
+      max-parallel: 2
+    steps:
+      - uses: actions/checkout@v7
+        with: { persist-credentials: false }
+      - uses: kjanat/mise-action@v6
+      - name: Vet
+        run: go vet ./...
+      - name: Lint
+        run: golangci-lint run
+      - name: Generate spec fixtures
+        run: go generate ./testdata
+      - name: Test
+        run: go test ./...

@@ -87,12 +87,8 @@ func TestFindOutputModule_Errors(t *testing.T) {
 		}
 	})
 	t.Run("Unreadable", func(t *testing.T) {
-		if os.Geteuid() == 0 {
-			t.Skip("root reads files regardless of permissions")
-		}
 		dir := t.TempDir()
-		writeGoMod(t, dir, "module example.com/m\n")
-		if err := os.Chmod(filepath.Join(dir, "go.mod"), 0); err != nil {
+		if err := os.Mkdir(filepath.Join(dir, "go.mod"), 0o755); err != nil {
 			t.Fatal(err)
 		}
 		_, err := findOutputModule(dir)

@@ -8,6 +8,12 @@ import (
 	"golang.org/x/sys/unix"
 )
 
+// fdFile is satisfied by any fs.File that exposes a unix file descriptor
+// (e.g. *os.File). LinkAt/RenameAt require both endpoints to implement it.
+type fdFile interface {
+	Fd() uintptr
+}
+
 // linkAt invokes linkat(2) when both files expose unix file descriptors,
 // using AT_SYMLINK_FOLLOW to match POSIX hard-link semantics.
 func linkAt(srcFile fs.File, srcPath string, dstFile fs.File, dstPath string) error {
