@@ -1,0 +1,19 @@
+[tools]  # tombi: format.rules.table-keys-order = "ascending"
+golangci-lint = "2.16.0"
+kfmt          = "0.66.0"   # renovate: datasource=npm depName=@kjanat/fmt
+python        = "3.12"
+wasm-tools    = "1.264.0"
+
+[tool_alias]  # tombi: format.rules.table-keys-order = "ascending"
+kfmt = "npm:@kjanat/fmt[trust_policy_excludes=*,minimum_release_age=0s,allow_low_downloads=true,auto_update=true]"
+
+[env]
+WAST_STRICT_COMPONENT_INDICES = "0"
+_.path                        = { path = "{{ tools.kfmt.path }}/lib/node_modules/@kjanat/fmt/node_modules/.bin", tools = true }
+
+[settings]  # tombi: format.rules.table-keys-order = "ascending"
+experimental                        = true
+idiomatic_version_file_enable_tools = ["go"]
+
+[wrappers]
+actionlint = { command = "npx", args = ["-y", "--allow-remote=all", "https://pkg.pr.new/@kjanat/actionlint@master"] }
