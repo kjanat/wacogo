@@ -26,6 +26,7 @@ func WrapInstance(caller *host.ComponentInstance, callee *wacogo.ComponentInstan
 	w_.fnGetDirectories = host.WrapExportedFunc(callee.ExportedFunc("get-directories"))
 	return w_
 }
+
 func (w *preopensWrapper) GetDirectories(ctx context.Context) ([]TupleDescriptorString, error) {
 	var resVal_ []TupleDescriptorString
 	{

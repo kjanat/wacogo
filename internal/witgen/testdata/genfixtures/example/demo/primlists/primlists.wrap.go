@@ -48,6 +48,7 @@ func WrapInstance(caller *host.ComponentInstance, callee *wacogo.ComponentInstan
 	w_.fnRevU8 = host.WrapExportedFunc(callee.ExportedFunc("rev-u8"))
 	return w_
 }
+
 func (w *primlistsWrapper) RevBool(ctx context.Context, xs []bool) ([]bool, error) {
 	var resVal_ []bool
 	arg0_ := xs

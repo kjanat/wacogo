@@ -234,20 +234,25 @@ type requestOptionsImpl struct {
 func (o *requestOptionsImpl) BetweenBytesTimeout(_ context.Context) (OptionU64, error) {
 	return o.betweenBytesTimeout, nil
 }
+
 func (o *requestOptionsImpl) ConnectTimeout(_ context.Context) (OptionU64, error) {
 	return o.connectTimeout, nil
 }
+
 func (o *requestOptionsImpl) FirstByteTimeout(_ context.Context) (OptionU64, error) {
 	return o.firstByteTimeout, nil
 }
+
 func (o *requestOptionsImpl) SetBetweenBytesTimeout(_ context.Context, timeout OptionU64) (Result__, error) {
 	o.betweenBytesTimeout = timeout
 	return types.Result__Ok{}, nil
 }
+
 func (o *requestOptionsImpl) SetConnectTimeout(_ context.Context, timeout OptionU64) (Result__, error) {
 	o.connectTimeout = timeout
 	return types.Result__Ok{}, nil
 }
+
 func (o *requestOptionsImpl) SetFirstByteTimeout(_ context.Context, timeout OptionU64) (Result__, error) {
 	o.firstByteTimeout = timeout
 	return types.Result__Ok{}, nil

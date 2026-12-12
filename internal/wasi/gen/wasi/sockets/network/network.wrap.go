@@ -27,6 +27,7 @@ func WrapInstance(caller *host.ComponentInstance, callee *wacogo.ComponentInstan
 	w_.fnNetworkErrorCode = host.WrapExportedFunc(callee.ExportedFunc("network-error-code"))
 	return w_
 }
+
 func (w *networkWrapper) NetworkErrorCode(ctx context.Context, err *wioerror.ErrorResourceHandle) (OptionErrorCode, error) {
 	var resVal_ OptionErrorCode
 	arg0_ := err

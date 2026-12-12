@@ -27,6 +27,7 @@ func WrapInstance(caller *host.ComponentInstance, callee *wacogo.ComponentInstan
 	w_.fnHandle = host.WrapExportedFunc(callee.ExportedFunc("handle"))
 	return w_
 }
+
 func (w *outgoingHandlerWrapper) Handle(ctx context.Context, request *types.OutgoingRequestHandle, options OptionRequestOptions) (ResultFutureIncomingResponseTypesErrorCode, error) {
 	var resVal_ ResultFutureIncomingResponseTypesErrorCode
 	arg0_ := request

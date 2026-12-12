@@ -180,9 +180,11 @@ func (h *detachedResourceHandle) Instance() *ComponentInstance { return nil }
 func (h *detachedResourceHandle) LendTo(TransferTarget, *canon.Task) (ResourceHandle, error) {
 	panic("wacogo/core: LendTo on detached handle (carrier)")
 }
+
 func (h *detachedResourceHandle) TransferOwn(TransferTarget) (ResourceHandle, error) {
 	panic("wacogo/core: TransferOwn on detached handle (carrier)")
 }
+
 func (h *detachedResourceHandle) Drop(context.Context) error {
 	panic("wacogo/core: Drop on detached handle (carrier)")
 }
@@ -238,5 +240,7 @@ func runDtor(ctx context.Context, tr *TypeResource, rep uint32, caller *Componen
 }
 
 // Interface satisfaction assertions.
-var _ ResourceHandle = (*liveResourceHandle)(nil)
-var _ ResourceHandle = (*detachedResourceHandle)(nil)
+var (
+	_ ResourceHandle = (*liveResourceHandle)(nil)
+	_ ResourceHandle = (*detachedResourceHandle)(nil)
+)

@@ -33,6 +33,7 @@ func WrapInstance(caller *host.ComponentInstance, callee *wacogo.ComponentInstan
 	w_.fnSubscribeInstant = host.WrapExportedFunc(callee.ExportedFunc("subscribe-instant"))
 	return w_
 }
+
 func (w *monotonicClockWrapper) Now(ctx context.Context) (uint64, error) {
 	var resVal_ uint64
 	{

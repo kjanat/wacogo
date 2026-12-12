@@ -26,12 +26,10 @@ const InterfaceName = "wasi:cli/terminal-input@0.2.8"
 // In the future, this may include functions for disabling echoing,
 // disabling input buffering so that keyboard events are sent through
 // immediately, querying supported features, and so on.
-type TerminalInput interface {
-}
+type TerminalInput interface{}
 
 // The input side of a terminal.
-type TerminalInputResource interface {
-}
+type TerminalInputResource interface{}
 
 // TerminalInputResourceHandle is a Go-side reference to a terminal-input resource. It embeds
 // TerminalInputResource, so resource methods can be called directly on the handle.

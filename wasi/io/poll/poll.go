@@ -30,6 +30,7 @@ type Pollable interface {
 func NewPollableHandle(impl Pollable) *PollableHandle {
 	return gen.NewPollableHandle(impl)
 }
+
 func NewPollableHandleIn(definer *host.ComponentInstance, impl Pollable) *PollableHandle {
 	return gen.NewPollableHandleIn(definer, impl)
 }
@@ -71,9 +72,7 @@ func (impl) Poll(ctx context.Context, pollables []*PollableHandle) ([]uint32, er
 	return readyIndexes, nil
 }
 
-var (
-	_ gen.Poll = impl{}
-)
+var _ gen.Poll = impl{}
 
 func NewInstance(ctx context.Context, engine *wacogo.Engine, opts ...host.InstantiateOption) (*host.ComponentInstance, error) {
 	fac, err := gen.NewFactory(ctx, engine)

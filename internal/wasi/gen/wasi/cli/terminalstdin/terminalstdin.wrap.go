@@ -26,6 +26,7 @@ func WrapInstance(caller *host.ComponentInstance, callee *wacogo.ComponentInstan
 	w_.fnGetTerminalStdin = host.WrapExportedFunc(callee.ExportedFunc("get-terminal-stdin"))
 	return w_
 }
+
 func (w *terminalStdinWrapper) GetTerminalStdin(ctx context.Context) (OptionTerminalInputResource, error) {
 	var resVal_ OptionTerminalInputResource
 	{

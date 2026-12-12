@@ -31,9 +31,7 @@ func (impl) CreateUdpSocket(_ context.Context, _ network.IpAddressFamily) (Resul
 	return nil, fmt.Errorf("wasi:sockets/udp-create-socket.create-udp-socket: %w", wasierr.ErrNotImplemented)
 }
 
-var (
-	_ gen.UdpCreateSocket = impl{}
-)
+var _ gen.UdpCreateSocket = impl{}
 
 func NewInstance(
 	ctx context.Context,

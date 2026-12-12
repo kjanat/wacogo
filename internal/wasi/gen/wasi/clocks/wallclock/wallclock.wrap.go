@@ -28,6 +28,7 @@ func WrapInstance(caller *host.ComponentInstance, callee *wacogo.ComponentInstan
 	w_.fnResolution = host.WrapExportedFunc(callee.ExportedFunc("resolution"))
 	return w_
 }
+
 func (w *wallClockWrapper) Now(ctx context.Context) (Datetime, error) {
 	var resVal_ Datetime
 	{

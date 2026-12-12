@@ -44,9 +44,11 @@ type UdpCreateSocket interface {
 }
 
 // ResultUdpSocketNetworkErrorCode corresponds to a WIT result<...> type.
-type ResultUdpSocketNetworkErrorCode interface{ isResultUdpSocketNetworkErrorCode() }
-type ResultUdpSocketNetworkErrorCodeOk struct{ Value *udp.UdpSocketHandle }
-type ResultUdpSocketNetworkErrorCodeErr struct{ Value network.ErrorCode }
+type (
+	ResultUdpSocketNetworkErrorCode    interface{ isResultUdpSocketNetworkErrorCode() }
+	ResultUdpSocketNetworkErrorCodeOk  struct{ Value *udp.UdpSocketHandle }
+	ResultUdpSocketNetworkErrorCodeErr struct{ Value network.ErrorCode }
+)
 
 func (ResultUdpSocketNetworkErrorCodeOk) isResultUdpSocketNetworkErrorCode()  {}
 func (ResultUdpSocketNetworkErrorCodeErr) isResultUdpSocketNetworkErrorCode() {}

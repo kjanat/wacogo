@@ -32,6 +32,7 @@ func WrapInstance(caller *host.ComponentInstance, callee *wacogo.ComponentInstan
 	w_.fnResolveAddressStreamSubscribe = host.WrapExportedFunc(callee.ExportedFunc("[method]resolve-address-stream.subscribe"))
 	return w_
 }
+
 func (w *ipNameLookupWrapper) ResolveAddresses(ctx context.Context, p_network *network.NetworkResourceHandle, name string) (ResultResolveAddressStreamNetworkErrorCode, error) {
 	var resVal_ ResultResolveAddressStreamNetworkErrorCode
 	arg0_ := p_network

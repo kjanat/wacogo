@@ -27,6 +27,7 @@ func WrapInstance(caller *host.ComponentInstance, callee *wacogo.ComponentInstan
 	w_.fnOpen = host.WrapExportedFunc(callee.ExportedFunc("open"))
 	return w_
 }
+
 func (w *filesystemWrapper) Open(ctx context.Context) (*streams.HandleHandle, error) {
 	var resVal_ *streams.HandleHandle
 	{

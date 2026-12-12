@@ -273,7 +273,7 @@ func openFlagsToOSFlag(of types.OpenFlags, df types.DescriptorFlags) int {
 // file by issuing multiple Read calls.
 const maxReadPerCall = 64 * 1024 * 1024 // 64 MiB
 
-func (d *fsDescriptor) Read(_ context.Context, length uint64, offset uint64) (types.ResultTupleListU8BoolErrorCode, error) {
+func (d *fsDescriptor) Read(_ context.Context, length, offset uint64) (types.ResultTupleListU8BoolErrorCode, error) {
 	if !d.typeKnown {
 		info, err := d.file.Stat()
 		if err != nil {
@@ -399,7 +399,7 @@ func (d *fsDescriptor) SyncData(ctx context.Context) (types.Result_ErrorCode, er
 	return d.Sync(ctx)
 }
 
-func (d *fsDescriptor) Advise(_ context.Context, _ uint64, _ uint64, _ types.Advice) (types.Result_ErrorCode, error) {
+func (d *fsDescriptor) Advise(_ context.Context, _, _ uint64, _ types.Advice) (types.Result_ErrorCode, error) {
 	return types.Result_ErrorCodeOk{}, nil
 }
 
@@ -471,7 +471,7 @@ func (d *fsDescriptor) SetSize(_ context.Context, size uint64) (types.Result_Err
 	return types.Result_ErrorCodeOk{}, nil
 }
 
-func (d *fsDescriptor) SetTimes(_ context.Context, atim types.NewTimestamp, mtim types.NewTimestamp) (types.Result_ErrorCode, error) {
+func (d *fsDescriptor) SetTimes(_ context.Context, atim, mtim types.NewTimestamp) (types.Result_ErrorCode, error) {
 	c, ok := as[Chtimeser](d.file)
 	if !ok {
 		return types.Result_ErrorCodeErr{Value: types.ErrorCodeUnsupported}, nil
@@ -483,7 +483,7 @@ func (d *fsDescriptor) SetTimes(_ context.Context, atim types.NewTimestamp, mtim
 	return types.Result_ErrorCodeOk{}, nil
 }
 
-func (d *fsDescriptor) SetTimesAt(_ context.Context, _ types.PathFlags, p string, atim types.NewTimestamp, mtim types.NewTimestamp) (types.Result_ErrorCode, error) {
+func (d *fsDescriptor) SetTimesAt(_ context.Context, _ types.PathFlags, p string, atim, mtim types.NewTimestamp) (types.Result_ErrorCode, error) {
 	c, ok := as[ChtimesAter](d.file)
 	if !ok {
 		return types.Result_ErrorCodeErr{Value: types.ErrorCodeUnsupported}, nil
@@ -609,7 +609,7 @@ type fdFile interface {
 	Fd() uintptr
 }
 
-func (d *fsDescriptor) SymlinkAt(_ context.Context, target string, p string) (types.Result_ErrorCode, error) {
+func (d *fsDescriptor) SymlinkAt(_ context.Context, target, p string) (types.Result_ErrorCode, error) {
 	s, ok := as[SymlinkAter](d.file)
 	if !ok {
 		return types.Result_ErrorCodeErr{Value: types.ErrorCodeUnsupported}, nil

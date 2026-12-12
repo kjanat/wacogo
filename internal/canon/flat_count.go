@@ -31,11 +31,13 @@ func (v *flatCountVisitor) VisitRecord(fields []RecordField) {
 		f.Type.Accept(v)
 	}
 }
+
 func (v *flatCountVisitor) VisitTuple(types []Type) {
 	for _, t := range types {
 		t.Accept(v)
 	}
 }
+
 func (v *flatCountVisitor) VisitVariant(cases []VariantCase) {
 	var max uint32
 	for _, c := range cases {
@@ -50,9 +52,11 @@ func (v *flatCountVisitor) VisitVariant(cases []VariantCase) {
 	}
 	v.add(1 + max) // disc + joined payload
 }
+
 func (v *flatCountVisitor) VisitOption(inner Type) {
 	v.VisitVariant([]VariantCase{{Name: "none"}, {Name: "some", Payload: inner}})
 }
+
 func (v *flatCountVisitor) VisitResult(ok, err Type) {
 	v.VisitVariant([]VariantCase{{Name: "ok", Payload: ok}, {Name: "err", Payload: err}})
 }

@@ -26,6 +26,7 @@ func WrapInstance(caller *host.ComponentInstance, callee *wacogo.ComponentInstan
 	w_.fnGreet = host.WrapExportedFunc(callee.ExportedFunc("greet"))
 	return w_
 }
+
 func (w *echoWrapper) Greet(ctx context.Context, name string) (string, error) {
 	var resVal_ string
 	arg0_ := name

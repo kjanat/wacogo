@@ -1997,107 +1997,133 @@ func NoneU8() OptionU8 {
 }
 
 // ResultFieldsHeaderError corresponds to a WIT result<...> type.
-type ResultFieldsHeaderError interface{ isResultFieldsHeaderError() }
-type ResultFieldsHeaderErrorOk struct{ Value *FieldsHandle }
-type ResultFieldsHeaderErrorErr struct{ Value HeaderError }
+type (
+	ResultFieldsHeaderError    interface{ isResultFieldsHeaderError() }
+	ResultFieldsHeaderErrorOk  struct{ Value *FieldsHandle }
+	ResultFieldsHeaderErrorErr struct{ Value HeaderError }
+)
 
 func (ResultFieldsHeaderErrorOk) isResultFieldsHeaderError()  {}
 func (ResultFieldsHeaderErrorErr) isResultFieldsHeaderError() {}
 
 // ResultIncomingBody_ corresponds to a WIT result<...> type.
-type ResultIncomingBody_ interface{ isResultIncomingBody_() }
-type ResultIncomingBody_Ok struct{ Value *IncomingBodyHandle }
-type ResultIncomingBody_Err struct{}
+type (
+	ResultIncomingBody_    interface{ isResultIncomingBody_() }
+	ResultIncomingBody_Ok  struct{ Value *IncomingBodyHandle }
+	ResultIncomingBody_Err struct{}
+)
 
 func (ResultIncomingBody_Ok) isResultIncomingBody_()  {}
 func (ResultIncomingBody_Err) isResultIncomingBody_() {}
 
 // ResultIncomingResponseErrorCode corresponds to a WIT result<...> type.
-type ResultIncomingResponseErrorCode interface{ isResultIncomingResponseErrorCode() }
-type ResultIncomingResponseErrorCodeOk struct{ Value *IncomingResponseHandle }
-type ResultIncomingResponseErrorCodeErr struct{ Value ErrorCode }
+type (
+	ResultIncomingResponseErrorCode    interface{ isResultIncomingResponseErrorCode() }
+	ResultIncomingResponseErrorCodeOk  struct{ Value *IncomingResponseHandle }
+	ResultIncomingResponseErrorCodeErr struct{ Value ErrorCode }
+)
 
 func (ResultIncomingResponseErrorCodeOk) isResultIncomingResponseErrorCode()  {}
 func (ResultIncomingResponseErrorCodeErr) isResultIncomingResponseErrorCode() {}
 
 // ResultInputStream_ corresponds to a WIT result<...> type.
-type ResultInputStream_ interface{ isResultInputStream_() }
-type ResultInputStream_Ok struct{ Value *streams.InputStreamHandle }
-type ResultInputStream_Err struct{}
+type (
+	ResultInputStream_    interface{ isResultInputStream_() }
+	ResultInputStream_Ok  struct{ Value *streams.InputStreamHandle }
+	ResultInputStream_Err struct{}
+)
 
 func (ResultInputStream_Ok) isResultInputStream_()  {}
 func (ResultInputStream_Err) isResultInputStream_() {}
 
 // ResultOptionFieldsErrorCode corresponds to a WIT result<...> type.
-type ResultOptionFieldsErrorCode interface{ isResultOptionFieldsErrorCode() }
-type ResultOptionFieldsErrorCodeOk struct{ Value OptionFields }
-type ResultOptionFieldsErrorCodeErr struct{ Value ErrorCode }
+type (
+	ResultOptionFieldsErrorCode    interface{ isResultOptionFieldsErrorCode() }
+	ResultOptionFieldsErrorCodeOk  struct{ Value OptionFields }
+	ResultOptionFieldsErrorCodeErr struct{ Value ErrorCode }
+)
 
 func (ResultOptionFieldsErrorCodeOk) isResultOptionFieldsErrorCode()  {}
 func (ResultOptionFieldsErrorCodeErr) isResultOptionFieldsErrorCode() {}
 
 // ResultOutgoingBody_ corresponds to a WIT result<...> type.
-type ResultOutgoingBody_ interface{ isResultOutgoingBody_() }
-type ResultOutgoingBody_Ok struct{ Value *OutgoingBodyHandle }
-type ResultOutgoingBody_Err struct{}
+type (
+	ResultOutgoingBody_    interface{ isResultOutgoingBody_() }
+	ResultOutgoingBody_Ok  struct{ Value *OutgoingBodyHandle }
+	ResultOutgoingBody_Err struct{}
+)
 
 func (ResultOutgoingBody_Ok) isResultOutgoingBody_()  {}
 func (ResultOutgoingBody_Err) isResultOutgoingBody_() {}
 
 // ResultOutgoingResponseErrorCode corresponds to a WIT result<...> type.
-type ResultOutgoingResponseErrorCode interface{ isResultOutgoingResponseErrorCode() }
-type ResultOutgoingResponseErrorCodeOk struct{ Value *OutgoingResponseHandle }
-type ResultOutgoingResponseErrorCodeErr struct{ Value ErrorCode }
+type (
+	ResultOutgoingResponseErrorCode    interface{ isResultOutgoingResponseErrorCode() }
+	ResultOutgoingResponseErrorCodeOk  struct{ Value *OutgoingResponseHandle }
+	ResultOutgoingResponseErrorCodeErr struct{ Value ErrorCode }
+)
 
 func (ResultOutgoingResponseErrorCodeOk) isResultOutgoingResponseErrorCode()  {}
 func (ResultOutgoingResponseErrorCodeErr) isResultOutgoingResponseErrorCode() {}
 
 // ResultOutputStream_ corresponds to a WIT result<...> type.
-type ResultOutputStream_ interface{ isResultOutputStream_() }
-type ResultOutputStream_Ok struct{ Value *streams.OutputStreamHandle }
-type ResultOutputStream_Err struct{}
+type (
+	ResultOutputStream_    interface{ isResultOutputStream_() }
+	ResultOutputStream_Ok  struct{ Value *streams.OutputStreamHandle }
+	ResultOutputStream_Err struct{}
+)
 
 func (ResultOutputStream_Ok) isResultOutputStream_()  {}
 func (ResultOutputStream_Err) isResultOutputStream_() {}
 
 // ResultResultIncomingResponseErrorCode_ corresponds to a WIT result<...> type.
-type ResultResultIncomingResponseErrorCode_ interface{ isResultResultIncomingResponseErrorCode_() }
-type ResultResultIncomingResponseErrorCode_Ok struct {
-	Value ResultIncomingResponseErrorCode
-}
+type (
+	ResultResultIncomingResponseErrorCode_   interface{ isResultResultIncomingResponseErrorCode_() }
+	ResultResultIncomingResponseErrorCode_Ok struct {
+		Value ResultIncomingResponseErrorCode
+	}
+)
 type ResultResultIncomingResponseErrorCode_Err struct{}
 
 func (ResultResultIncomingResponseErrorCode_Ok) isResultResultIncomingResponseErrorCode_()  {}
 func (ResultResultIncomingResponseErrorCode_Err) isResultResultIncomingResponseErrorCode_() {}
 
 // ResultResultOptionFieldsErrorCode_ corresponds to a WIT result<...> type.
-type ResultResultOptionFieldsErrorCode_ interface{ isResultResultOptionFieldsErrorCode_() }
-type ResultResultOptionFieldsErrorCode_Ok struct{ Value ResultOptionFieldsErrorCode }
-type ResultResultOptionFieldsErrorCode_Err struct{}
+type (
+	ResultResultOptionFieldsErrorCode_    interface{ isResultResultOptionFieldsErrorCode_() }
+	ResultResultOptionFieldsErrorCode_Ok  struct{ Value ResultOptionFieldsErrorCode }
+	ResultResultOptionFieldsErrorCode_Err struct{}
+)
 
 func (ResultResultOptionFieldsErrorCode_Ok) isResultResultOptionFieldsErrorCode_()  {}
 func (ResultResultOptionFieldsErrorCode_Err) isResultResultOptionFieldsErrorCode_() {}
 
 // Result_ErrorCode corresponds to a WIT result<...> type.
-type Result_ErrorCode interface{ isResult_ErrorCode() }
-type Result_ErrorCodeOk struct{}
-type Result_ErrorCodeErr struct{ Value ErrorCode }
+type (
+	Result_ErrorCode    interface{ isResult_ErrorCode() }
+	Result_ErrorCodeOk  struct{}
+	Result_ErrorCodeErr struct{ Value ErrorCode }
+)
 
 func (Result_ErrorCodeOk) isResult_ErrorCode()  {}
 func (Result_ErrorCodeErr) isResult_ErrorCode() {}
 
 // Result_HeaderError corresponds to a WIT result<...> type.
-type Result_HeaderError interface{ isResult_HeaderError() }
-type Result_HeaderErrorOk struct{}
-type Result_HeaderErrorErr struct{ Value HeaderError }
+type (
+	Result_HeaderError    interface{ isResult_HeaderError() }
+	Result_HeaderErrorOk  struct{}
+	Result_HeaderErrorErr struct{ Value HeaderError }
+)
 
 func (Result_HeaderErrorOk) isResult_HeaderError()  {}
 func (Result_HeaderErrorErr) isResult_HeaderError() {}
 
 // Result__ corresponds to a WIT result<...> type.
-type Result__ interface{ isResult__() }
-type Result__Ok struct{}
-type Result__Err struct{}
+type (
+	Result__    interface{ isResult__() }
+	Result__Ok  struct{}
+	Result__Err struct{}
+)
 
 func (Result__Ok) isResult__()  {}
 func (Result__Err) isResult__() {}
@@ -2124,56 +2150,47 @@ type FieldSizePayload struct {
 type Method interface{ isMethod() }
 
 // MethodGet is the "get" case of Method.
-type MethodGet struct {
-}
+type MethodGet struct{}
 
 func (MethodGet) isMethod() {}
 
 // MethodHead is the "head" case of Method.
-type MethodHead struct {
-}
+type MethodHead struct{}
 
 func (MethodHead) isMethod() {}
 
 // MethodPost is the "post" case of Method.
-type MethodPost struct {
-}
+type MethodPost struct{}
 
 func (MethodPost) isMethod() {}
 
 // MethodPut is the "put" case of Method.
-type MethodPut struct {
-}
+type MethodPut struct{}
 
 func (MethodPut) isMethod() {}
 
 // MethodDelete is the "delete" case of Method.
-type MethodDelete struct {
-}
+type MethodDelete struct{}
 
 func (MethodDelete) isMethod() {}
 
 // MethodConnect is the "connect" case of Method.
-type MethodConnect struct {
-}
+type MethodConnect struct{}
 
 func (MethodConnect) isMethod() {}
 
 // MethodOptions is the "options" case of Method.
-type MethodOptions struct {
-}
+type MethodOptions struct{}
 
 func (MethodOptions) isMethod() {}
 
 // MethodTrace is the "trace" case of Method.
-type MethodTrace struct {
-}
+type MethodTrace struct{}
 
 func (MethodTrace) isMethod() {}
 
 // MethodPatch is the "patch" case of Method.
-type MethodPatch struct {
-}
+type MethodPatch struct{}
 
 func (MethodPatch) isMethod() {}
 
@@ -2188,14 +2205,12 @@ func (MethodOther) isMethod() {}
 type Scheme interface{ isScheme() }
 
 // SchemeHTTP is the "HTTP" case of Scheme.
-type SchemeHTTP struct {
-}
+type SchemeHTTP struct{}
 
 func (SchemeHTTP) isScheme() {}
 
 // SchemeHTTPS is the "HTTPS" case of Scheme.
-type SchemeHTTPS struct {
-}
+type SchemeHTTPS struct{}
 
 func (SchemeHTTPS) isScheme() {}
 
@@ -2212,8 +2227,7 @@ func (SchemeOther) isScheme() {}
 type ErrorCode interface{ isErrorCode() }
 
 // ErrorCodeDNSTimeout is the "DNS-timeout" case of ErrorCode.
-type ErrorCodeDNSTimeout struct {
-}
+type ErrorCodeDNSTimeout struct{}
 
 func (ErrorCodeDNSTimeout) isErrorCode() {}
 
@@ -2225,74 +2239,62 @@ type ErrorCodeDNSError struct {
 func (ErrorCodeDNSError) isErrorCode() {}
 
 // ErrorCodeDestinationNotFound is the "destination-not-found" case of ErrorCode.
-type ErrorCodeDestinationNotFound struct {
-}
+type ErrorCodeDestinationNotFound struct{}
 
 func (ErrorCodeDestinationNotFound) isErrorCode() {}
 
 // ErrorCodeDestinationUnavailable is the "destination-unavailable" case of ErrorCode.
-type ErrorCodeDestinationUnavailable struct {
-}
+type ErrorCodeDestinationUnavailable struct{}
 
 func (ErrorCodeDestinationUnavailable) isErrorCode() {}
 
 // ErrorCodeDestinationIPProhibited is the "destination-IP-prohibited" case of ErrorCode.
-type ErrorCodeDestinationIPProhibited struct {
-}
+type ErrorCodeDestinationIPProhibited struct{}
 
 func (ErrorCodeDestinationIPProhibited) isErrorCode() {}
 
 // ErrorCodeDestinationIPUnroutable is the "destination-IP-unroutable" case of ErrorCode.
-type ErrorCodeDestinationIPUnroutable struct {
-}
+type ErrorCodeDestinationIPUnroutable struct{}
 
 func (ErrorCodeDestinationIPUnroutable) isErrorCode() {}
 
 // ErrorCodeConnectionRefused is the "connection-refused" case of ErrorCode.
-type ErrorCodeConnectionRefused struct {
-}
+type ErrorCodeConnectionRefused struct{}
 
 func (ErrorCodeConnectionRefused) isErrorCode() {}
 
 // ErrorCodeConnectionTerminated is the "connection-terminated" case of ErrorCode.
-type ErrorCodeConnectionTerminated struct {
-}
+type ErrorCodeConnectionTerminated struct{}
 
 func (ErrorCodeConnectionTerminated) isErrorCode() {}
 
 // ErrorCodeConnectionTimeout is the "connection-timeout" case of ErrorCode.
-type ErrorCodeConnectionTimeout struct {
-}
+type ErrorCodeConnectionTimeout struct{}
 
 func (ErrorCodeConnectionTimeout) isErrorCode() {}
 
 // ErrorCodeConnectionReadTimeout is the "connection-read-timeout" case of ErrorCode.
-type ErrorCodeConnectionReadTimeout struct {
-}
+type ErrorCodeConnectionReadTimeout struct{}
 
 func (ErrorCodeConnectionReadTimeout) isErrorCode() {}
 
 // ErrorCodeConnectionWriteTimeout is the "connection-write-timeout" case of ErrorCode.
-type ErrorCodeConnectionWriteTimeout struct {
-}
+type ErrorCodeConnectionWriteTimeout struct{}
 
 func (ErrorCodeConnectionWriteTimeout) isErrorCode() {}
 
 // ErrorCodeConnectionLimitReached is the "connection-limit-reached" case of ErrorCode.
-type ErrorCodeConnectionLimitReached struct {
-}
+type ErrorCodeConnectionLimitReached struct{}
 
 func (ErrorCodeConnectionLimitReached) isErrorCode() {}
 
 // ErrorCodeTLSProtocolError is the "TLS-protocol-error" case of ErrorCode.
-type ErrorCodeTLSProtocolError struct {
-}
+type ErrorCodeTLSProtocolError struct{}
 
 func (ErrorCodeTLSProtocolError) isErrorCode() {}
 
 // ErrorCodeTLSCertificateError is the "TLS-certificate-error" case of ErrorCode.
-type ErrorCodeTLSCertificateError struct {
-}
+type ErrorCodeTLSCertificateError struct{}
 
 func (ErrorCodeTLSCertificateError) isErrorCode() {}
 
@@ -2304,14 +2306,12 @@ type ErrorCodeTLSAlertReceived struct {
 func (ErrorCodeTLSAlertReceived) isErrorCode() {}
 
 // ErrorCodeHTTPRequestDenied is the "HTTP-request-denied" case of ErrorCode.
-type ErrorCodeHTTPRequestDenied struct {
-}
+type ErrorCodeHTTPRequestDenied struct{}
 
 func (ErrorCodeHTTPRequestDenied) isErrorCode() {}
 
 // ErrorCodeHTTPRequestLengthRequired is the "HTTP-request-length-required" case of ErrorCode.
-type ErrorCodeHTTPRequestLengthRequired struct {
-}
+type ErrorCodeHTTPRequestLengthRequired struct{}
 
 func (ErrorCodeHTTPRequestLengthRequired) isErrorCode() {}
 
@@ -2323,20 +2323,17 @@ type ErrorCodeHTTPRequestBodySize struct {
 func (ErrorCodeHTTPRequestBodySize) isErrorCode() {}
 
 // ErrorCodeHTTPRequestMethodInvalid is the "HTTP-request-method-invalid" case of ErrorCode.
-type ErrorCodeHTTPRequestMethodInvalid struct {
-}
+type ErrorCodeHTTPRequestMethodInvalid struct{}
 
 func (ErrorCodeHTTPRequestMethodInvalid) isErrorCode() {}
 
 // ErrorCodeHTTPRequestURIInvalid is the "HTTP-request-URI-invalid" case of ErrorCode.
-type ErrorCodeHTTPRequestURIInvalid struct {
-}
+type ErrorCodeHTTPRequestURIInvalid struct{}
 
 func (ErrorCodeHTTPRequestURIInvalid) isErrorCode() {}
 
 // ErrorCodeHTTPRequestURITooLong is the "HTTP-request-URI-too-long" case of ErrorCode.
-type ErrorCodeHTTPRequestURITooLong struct {
-}
+type ErrorCodeHTTPRequestURITooLong struct{}
 
 func (ErrorCodeHTTPRequestURITooLong) isErrorCode() {}
 
@@ -2369,8 +2366,7 @@ type ErrorCodeHTTPRequestTrailerSize struct {
 func (ErrorCodeHTTPRequestTrailerSize) isErrorCode() {}
 
 // ErrorCodeHTTPResponseIncomplete is the "HTTP-response-incomplete" case of ErrorCode.
-type ErrorCodeHTTPResponseIncomplete struct {
-}
+type ErrorCodeHTTPResponseIncomplete struct{}
 
 func (ErrorCodeHTTPResponseIncomplete) isErrorCode() {}
 
@@ -2424,32 +2420,27 @@ type ErrorCodeHTTPResponseContentCoding struct {
 func (ErrorCodeHTTPResponseContentCoding) isErrorCode() {}
 
 // ErrorCodeHTTPResponseTimeout is the "HTTP-response-timeout" case of ErrorCode.
-type ErrorCodeHTTPResponseTimeout struct {
-}
+type ErrorCodeHTTPResponseTimeout struct{}
 
 func (ErrorCodeHTTPResponseTimeout) isErrorCode() {}
 
 // ErrorCodeHTTPUpgradeFailed is the "HTTP-upgrade-failed" case of ErrorCode.
-type ErrorCodeHTTPUpgradeFailed struct {
-}
+type ErrorCodeHTTPUpgradeFailed struct{}
 
 func (ErrorCodeHTTPUpgradeFailed) isErrorCode() {}
 
 // ErrorCodeHTTPProtocolError is the "HTTP-protocol-error" case of ErrorCode.
-type ErrorCodeHTTPProtocolError struct {
-}
+type ErrorCodeHTTPProtocolError struct{}
 
 func (ErrorCodeHTTPProtocolError) isErrorCode() {}
 
 // ErrorCodeLoopDetected is the "loop-detected" case of ErrorCode.
-type ErrorCodeLoopDetected struct {
-}
+type ErrorCodeLoopDetected struct{}
 
 func (ErrorCodeLoopDetected) isErrorCode() {}
 
 // ErrorCodeConfigurationError is the "configuration-error" case of ErrorCode.
-type ErrorCodeConfigurationError struct {
-}
+type ErrorCodeConfigurationError struct{}
 
 func (ErrorCodeConfigurationError) isErrorCode() {}
 
@@ -2471,22 +2462,19 @@ type HeaderError interface{ isHeaderError() }
 // This error indicates that a `field-name` or `field-value` was
 // syntactically invalid when used with an operation that sets headers in a
 // `fields`.
-type HeaderErrorInvalidSyntax struct {
-}
+type HeaderErrorInvalidSyntax struct{}
 
 func (HeaderErrorInvalidSyntax) isHeaderError() {}
 
 // This error indicates that a forbidden `field-name` was used when trying
 // to set a header in a `fields`.
-type HeaderErrorForbidden struct {
-}
+type HeaderErrorForbidden struct{}
 
 func (HeaderErrorForbidden) isHeaderError() {}
 
 // This error indicates that the operation on the `fields` was not
 // permitted because the fields are immutable.
-type HeaderErrorImmutable struct {
-}
+type HeaderErrorImmutable struct{}
 
 func (HeaderErrorImmutable) isHeaderError() {}
 

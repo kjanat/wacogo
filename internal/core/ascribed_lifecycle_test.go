@@ -95,8 +95,10 @@ func TestAscribedInstanceExportClose(t *testing.T) {
 			if !ok || resource == nil {
 				t.Fatal("full view lacks the resource")
 			}
-			views := []*ComponentInstance{full, narrow, inst.ExportedInstance("again"),
-				inst.ExportedInstance("relayed"), relay.ExportedInstance("view")}
+			views := []*ComponentInstance{
+				full, narrow, inst.ExportedInstance("again"),
+				inst.ExportedInstance("relayed"), relay.ExportedInstance("view"),
+			}
 			for _, view := range views[1:] {
 				if view == nil || view.exportedType("r") != resource || view.ExportedFunc("hidden") != nil ||
 					view.ExportedInstance("borrowed") != nil {
@@ -221,9 +223,11 @@ func TestAscribedInstanceGraphsAreCollectible(t *testing.T) {
 		if relay == nil {
 			t.Fatal("missing relay")
 		}
-		for _, candidate := range []*ComponentInstance{inst, inst.ExportedInstance("full"),
+		for _, candidate := range []*ComponentInstance{
+			inst, inst.ExportedInstance("full"),
 			inst.ExportedInstance("narrow"), inst.ExportedInstance("again"), relay,
-			inst.ExportedInstance("relayed"), relay.ExportedInstance("view")} {
+			inst.ExportedInstance("relayed"), relay.ExportedInstance("view"),
+		} {
 			if candidate == nil {
 				t.Fatal("missing runtime instance")
 			}

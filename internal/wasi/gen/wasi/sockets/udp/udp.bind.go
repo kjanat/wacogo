@@ -3694,8 +3694,7 @@ func wrapOutgoingDatagramStreamSubscribe(f *Factory) host.Func {
 // networkNetworkResourceFwdFns holds precomputed *host.ExportedFunc per method of network.NetworkResource,
 // resolved against the lender instance at NewInstance time. Shared by
 // every networkNetworkResourceForwarder constructed under this importer instance.
-type networkNetworkResourceFwdFns struct {
-}
+type networkNetworkResourceFwdFns struct{}
 
 // networkNetworkResourceForwarder satisfies network.NetworkResource by forwarding each method to the lender
 // instance via the precomputed fns table.

@@ -28,6 +28,7 @@ func WrapInstance(caller *host.ComponentInstance, callee *wacogo.ComponentInstan
 	w_.fnNested = host.WrapExportedFunc(callee.ExportedFunc("nested"))
 	return w_
 }
+
 func (w *allocationWrapper) Absent(ctx context.Context, xs []OptionWide) error {
 	arg0_ := xs
 	{

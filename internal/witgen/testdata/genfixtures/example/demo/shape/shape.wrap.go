@@ -26,6 +26,7 @@ func WrapInstance(caller *host.ComponentInstance, callee *wacogo.ComponentInstan
 	w_.fnDescribe = host.WrapExportedFunc(callee.ExportedFunc("describe"))
 	return w_
 }
+
 func (w *shapeWrapper) Describe(ctx context.Context, s ShapeKind) (string, error) {
 	var resVal_ string
 	arg0_ := s

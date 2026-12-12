@@ -22,8 +22,7 @@ const InterfaceName = "wasi:sockets/udp@0.2.8"
 // instance to WrapInstance to obtain a Udp that calls into wasm.
 // Resource-typed parameters and results appear as *<R>Handle values that can
 // be passed across component boundaries.
-type Udp interface {
-}
+type Udp interface{}
 
 // A UDP socket handle.
 type UdpSocket interface {
@@ -739,55 +738,70 @@ func NoneNetworkIpSocketAddress() OptionNetworkIpSocketAddress {
 }
 
 // ResultListIncomingDatagramNetworkErrorCode corresponds to a WIT result<...> type.
-type ResultListIncomingDatagramNetworkErrorCode interface{ isResultListIncomingDatagramNetworkErrorCode() }
-type ResultListIncomingDatagramNetworkErrorCodeOk struct{ Value []IncomingDatagram }
-type ResultListIncomingDatagramNetworkErrorCodeErr struct{ Value network.ErrorCode }
+type (
+	ResultListIncomingDatagramNetworkErrorCode    interface{ isResultListIncomingDatagramNetworkErrorCode() }
+	ResultListIncomingDatagramNetworkErrorCodeOk  struct{ Value []IncomingDatagram }
+	ResultListIncomingDatagramNetworkErrorCodeErr struct{ Value network.ErrorCode }
+)
 
-func (ResultListIncomingDatagramNetworkErrorCodeOk) isResultListIncomingDatagramNetworkErrorCode()  {}
+func (ResultListIncomingDatagramNetworkErrorCodeOk) isResultListIncomingDatagramNetworkErrorCode() {}
+
 func (ResultListIncomingDatagramNetworkErrorCodeErr) isResultListIncomingDatagramNetworkErrorCode() {}
 
 // ResultNetworkIpSocketAddressNetworkErrorCode corresponds to a WIT result<...> type.
-type ResultNetworkIpSocketAddressNetworkErrorCode interface{ isResultNetworkIpSocketAddressNetworkErrorCode() }
-type ResultNetworkIpSocketAddressNetworkErrorCodeOk struct{ Value network.IpSocketAddress }
-type ResultNetworkIpSocketAddressNetworkErrorCodeErr struct{ Value network.ErrorCode }
+type (
+	ResultNetworkIpSocketAddressNetworkErrorCode    interface{ isResultNetworkIpSocketAddressNetworkErrorCode() }
+	ResultNetworkIpSocketAddressNetworkErrorCodeOk  struct{ Value network.IpSocketAddress }
+	ResultNetworkIpSocketAddressNetworkErrorCodeErr struct{ Value network.ErrorCode }
+)
 
 func (ResultNetworkIpSocketAddressNetworkErrorCodeOk) isResultNetworkIpSocketAddressNetworkErrorCode() {
 }
+
 func (ResultNetworkIpSocketAddressNetworkErrorCodeErr) isResultNetworkIpSocketAddressNetworkErrorCode() {
 }
 
 // ResultTupleIncomingDatagramStreamOutgoingDatagramStreamNetworkErrorCode corresponds to a WIT result<...> type.
-type ResultTupleIncomingDatagramStreamOutgoingDatagramStreamNetworkErrorCode interface{ isResultTupleIncomingDatagramStreamOutgoingDatagramStreamNetworkErrorCode() }
-type ResultTupleIncomingDatagramStreamOutgoingDatagramStreamNetworkErrorCodeOk struct {
-	Value TupleIncomingDatagramStreamOutgoingDatagramStream
-}
+type (
+	ResultTupleIncomingDatagramStreamOutgoingDatagramStreamNetworkErrorCode   interface{ isResultTupleIncomingDatagramStreamOutgoingDatagramStreamNetworkErrorCode() }
+	ResultTupleIncomingDatagramStreamOutgoingDatagramStreamNetworkErrorCodeOk struct {
+		Value TupleIncomingDatagramStreamOutgoingDatagramStream
+	}
+)
 type ResultTupleIncomingDatagramStreamOutgoingDatagramStreamNetworkErrorCodeErr struct{ Value network.ErrorCode }
 
 func (ResultTupleIncomingDatagramStreamOutgoingDatagramStreamNetworkErrorCodeOk) isResultTupleIncomingDatagramStreamOutgoingDatagramStreamNetworkErrorCode() {
 }
+
 func (ResultTupleIncomingDatagramStreamOutgoingDatagramStreamNetworkErrorCodeErr) isResultTupleIncomingDatagramStreamOutgoingDatagramStreamNetworkErrorCode() {
 }
 
 // ResultU64NetworkErrorCode corresponds to a WIT result<...> type.
-type ResultU64NetworkErrorCode interface{ isResultU64NetworkErrorCode() }
-type ResultU64NetworkErrorCodeOk struct{ Value uint64 }
-type ResultU64NetworkErrorCodeErr struct{ Value network.ErrorCode }
+type (
+	ResultU64NetworkErrorCode    interface{ isResultU64NetworkErrorCode() }
+	ResultU64NetworkErrorCodeOk  struct{ Value uint64 }
+	ResultU64NetworkErrorCodeErr struct{ Value network.ErrorCode }
+)
 
 func (ResultU64NetworkErrorCodeOk) isResultU64NetworkErrorCode()  {}
 func (ResultU64NetworkErrorCodeErr) isResultU64NetworkErrorCode() {}
 
 // ResultU8NetworkErrorCode corresponds to a WIT result<...> type.
-type ResultU8NetworkErrorCode interface{ isResultU8NetworkErrorCode() }
-type ResultU8NetworkErrorCodeOk struct{ Value uint8 }
-type ResultU8NetworkErrorCodeErr struct{ Value network.ErrorCode }
+type (
+	ResultU8NetworkErrorCode    interface{ isResultU8NetworkErrorCode() }
+	ResultU8NetworkErrorCodeOk  struct{ Value uint8 }
+	ResultU8NetworkErrorCodeErr struct{ Value network.ErrorCode }
+)
 
 func (ResultU8NetworkErrorCodeOk) isResultU8NetworkErrorCode()  {}
 func (ResultU8NetworkErrorCodeErr) isResultU8NetworkErrorCode() {}
 
 // Result_NetworkErrorCode corresponds to a WIT result<...> type.
-type Result_NetworkErrorCode interface{ isResult_NetworkErrorCode() }
-type Result_NetworkErrorCodeOk struct{}
-type Result_NetworkErrorCodeErr struct{ Value network.ErrorCode }
+type (
+	Result_NetworkErrorCode    interface{ isResult_NetworkErrorCode() }
+	Result_NetworkErrorCodeOk  struct{}
+	Result_NetworkErrorCodeErr struct{ Value network.ErrorCode }
+)
 
 func (Result_NetworkErrorCodeOk) isResult_NetworkErrorCode()  {}
 func (Result_NetworkErrorCodeErr) isResult_NetworkErrorCode() {}

@@ -12,8 +12,7 @@ const InterfaceName = "example:demo/failures"
 // instance to WrapInstance to obtain a Failures that calls into wasm.
 // Resource-typed parameters and results appear as *<R>Handle values that can
 // be passed across component boundaries.
-type Failures interface {
-}
+type Failures interface{}
 
 // Failure corresponds to the WIT variant failure. Sealed:
 // only the case structs below satisfy this interface.
@@ -27,7 +26,6 @@ type FailureNegative struct {
 func (FailureNegative) isFailure() {}
 
 // FailureTooLarge is the "too-large" case of Failure.
-type FailureTooLarge struct {
-}
+type FailureTooLarge struct{}
 
 func (FailureTooLarge) isFailure() {}

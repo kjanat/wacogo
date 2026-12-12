@@ -26,6 +26,7 @@ func WrapInstance(caller *host.ComponentInstance, callee *wacogo.ComponentInstan
 	w_.fnReverse = host.WrapExportedFunc(callee.ExportedFunc("reverse"))
 	return w_
 }
+
 func (w *compassWrapper) Reverse(ctx context.Context, d Direction) (Direction, error) {
 	var resVal_ Direction
 	arg0_ := d

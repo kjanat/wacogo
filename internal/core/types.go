@@ -9,19 +9,21 @@ type Type interface {
 
 // --- Primitive type descriptors ---
 
-type TypeBool struct{}
-type TypeS8 struct{}
-type TypeU8 struct{}
-type TypeS16 struct{}
-type TypeU16 struct{}
-type TypeS32 struct{}
-type TypeU32 struct{}
-type TypeS64 struct{}
-type TypeU64 struct{}
-type TypeF32 struct{}
-type TypeF64 struct{}
-type TypeChar struct{}
-type TypeString struct{}
+type (
+	TypeBool   struct{}
+	TypeS8     struct{}
+	TypeU8     struct{}
+	TypeS16    struct{}
+	TypeU16    struct{}
+	TypeS32    struct{}
+	TypeU32    struct{}
+	TypeS64    struct{}
+	TypeU64    struct{}
+	TypeF32    struct{}
+	TypeF64    struct{}
+	TypeChar   struct{}
+	TypeString struct{}
+)
 
 func (TypeBool) typ()   {}
 func (TypeS8) typ()     {}

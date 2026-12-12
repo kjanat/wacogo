@@ -66,11 +66,13 @@ func TestRunTransferPlan_PoisonAfterCalleeAllocation(t *testing.T) {
 			allocs := 0
 			call := &transferContext{
 				caller: &transferSide{Memory: source, StringEncoding: EncUTF8},
-				callee: &transferSide{Instance: callee, Memory: dest, StringEncoding: EncUTF8,
+				callee: &transferSide{
+					Instance: callee, Memory: dest, StringEncoding: EncUTF8,
 					Realloc: func(context.Context, uint32, uint32, uint32, uint32) (uint32, error) {
 						allocs++
 						return 64, nil
-					}},
+					},
+				},
 				registers: tc.registers,
 			}
 			plan := compileTransferPlan([]Type{testTypeString{}, testTypeString{}}, nil, callee)

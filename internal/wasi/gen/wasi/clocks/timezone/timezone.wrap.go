@@ -29,6 +29,7 @@ func WrapInstance(caller *host.ComponentInstance, callee *wacogo.ComponentInstan
 	w_.fnUtcOffset = host.WrapExportedFunc(callee.ExportedFunc("utc-offset"))
 	return w_
 }
+
 func (w *timezoneWrapper) Display(ctx context.Context, when wallclock.Datetime) (TimezoneDisplay, error) {
 	var resVal_ TimezoneDisplay
 	arg0_ := when

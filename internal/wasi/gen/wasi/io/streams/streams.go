@@ -28,8 +28,7 @@ const InterfaceName = "wasi:io/streams@0.2.8"
 //
 // In the future, the component model is expected to add built-in stream types;
 // when it does, they are expected to subsume this API.
-type Streams interface {
-}
+type Streams interface{}
 
 // An input bytestream.
 //
@@ -554,25 +553,31 @@ func HandleValueFor(cc *host.CallContext, owner *host.ComponentInstance, h handl
 }
 
 // ResultListU8StreamError corresponds to a WIT result<...> type.
-type ResultListU8StreamError interface{ isResultListU8StreamError() }
-type ResultListU8StreamErrorOk struct{ Value []uint8 }
-type ResultListU8StreamErrorErr struct{ Value StreamError }
+type (
+	ResultListU8StreamError    interface{ isResultListU8StreamError() }
+	ResultListU8StreamErrorOk  struct{ Value []uint8 }
+	ResultListU8StreamErrorErr struct{ Value StreamError }
+)
 
 func (ResultListU8StreamErrorOk) isResultListU8StreamError()  {}
 func (ResultListU8StreamErrorErr) isResultListU8StreamError() {}
 
 // ResultU64StreamError corresponds to a WIT result<...> type.
-type ResultU64StreamError interface{ isResultU64StreamError() }
-type ResultU64StreamErrorOk struct{ Value uint64 }
-type ResultU64StreamErrorErr struct{ Value StreamError }
+type (
+	ResultU64StreamError    interface{ isResultU64StreamError() }
+	ResultU64StreamErrorOk  struct{ Value uint64 }
+	ResultU64StreamErrorErr struct{ Value StreamError }
+)
 
 func (ResultU64StreamErrorOk) isResultU64StreamError()  {}
 func (ResultU64StreamErrorErr) isResultU64StreamError() {}
 
 // Result_StreamError corresponds to a WIT result<...> type.
-type Result_StreamError interface{ isResult_StreamError() }
-type Result_StreamErrorOk struct{}
-type Result_StreamErrorErr struct{ Value StreamError }
+type (
+	Result_StreamError    interface{ isResult_StreamError() }
+	Result_StreamErrorOk  struct{}
+	Result_StreamErrorErr struct{ Value StreamError }
+)
 
 func (Result_StreamErrorOk) isResult_StreamError()  {}
 func (Result_StreamErrorErr) isResult_StreamError() {}
@@ -595,7 +600,6 @@ func (StreamErrorLastOperationFailed) isStreamError() {}
 // The stream is closed: no more input will be accepted by the
 // stream. A closed output-stream will return this error on all
 // future operations.
-type StreamErrorClosed struct {
-}
+type StreamErrorClosed struct{}
 
 func (StreamErrorClosed) isStreamError() {}

@@ -326,19 +326,25 @@ func NoneNetworkIpAddress() OptionNetworkIpAddress {
 }
 
 // ResultOptionNetworkIpAddressNetworkErrorCode corresponds to a WIT result<...> type.
-type ResultOptionNetworkIpAddressNetworkErrorCode interface{ isResultOptionNetworkIpAddressNetworkErrorCode() }
-type ResultOptionNetworkIpAddressNetworkErrorCodeOk struct{ Value OptionNetworkIpAddress }
-type ResultOptionNetworkIpAddressNetworkErrorCodeErr struct{ Value network.ErrorCode }
+type (
+	ResultOptionNetworkIpAddressNetworkErrorCode    interface{ isResultOptionNetworkIpAddressNetworkErrorCode() }
+	ResultOptionNetworkIpAddressNetworkErrorCodeOk  struct{ Value OptionNetworkIpAddress }
+	ResultOptionNetworkIpAddressNetworkErrorCodeErr struct{ Value network.ErrorCode }
+)
 
 func (ResultOptionNetworkIpAddressNetworkErrorCodeOk) isResultOptionNetworkIpAddressNetworkErrorCode() {
 }
+
 func (ResultOptionNetworkIpAddressNetworkErrorCodeErr) isResultOptionNetworkIpAddressNetworkErrorCode() {
 }
 
 // ResultResolveAddressStreamNetworkErrorCode corresponds to a WIT result<...> type.
-type ResultResolveAddressStreamNetworkErrorCode interface{ isResultResolveAddressStreamNetworkErrorCode() }
-type ResultResolveAddressStreamNetworkErrorCodeOk struct{ Value *ResolveAddressStreamHandle }
-type ResultResolveAddressStreamNetworkErrorCodeErr struct{ Value network.ErrorCode }
+type (
+	ResultResolveAddressStreamNetworkErrorCode    interface{ isResultResolveAddressStreamNetworkErrorCode() }
+	ResultResolveAddressStreamNetworkErrorCodeOk  struct{ Value *ResolveAddressStreamHandle }
+	ResultResolveAddressStreamNetworkErrorCodeErr struct{ Value network.ErrorCode }
+)
 
-func (ResultResolveAddressStreamNetworkErrorCodeOk) isResultResolveAddressStreamNetworkErrorCode()  {}
+func (ResultResolveAddressStreamNetworkErrorCodeOk) isResultResolveAddressStreamNetworkErrorCode() {}
+
 func (ResultResolveAddressStreamNetworkErrorCodeErr) isResultResolveAddressStreamNetworkErrorCode() {}

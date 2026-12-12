@@ -26,7 +26,8 @@ func WrapInstance(caller *host.ComponentInstance, callee *wacogo.ComponentInstan
 	w_.fnAdd = host.WrapExportedFunc(callee.ExportedFunc("add"))
 	return w_
 }
-func (w *calcWrapper) Add(ctx context.Context, a uint32, b uint32) (uint32, error) {
+
+func (w *calcWrapper) Add(ctx context.Context, a, b uint32) (uint32, error) {
 	var resVal_ uint32
 	arg0_ := a
 	arg1_ := b

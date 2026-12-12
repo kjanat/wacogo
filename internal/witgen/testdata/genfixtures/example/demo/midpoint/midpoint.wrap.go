@@ -26,7 +26,8 @@ func WrapInstance(caller *host.ComponentInstance, callee *wacogo.ComponentInstan
 	w_.fnAvg = host.WrapExportedFunc(callee.ExportedFunc("avg"))
 	return w_
 }
-func (w *midpointWrapper) Avg(ctx context.Context, a Point, b Point) (Point, error) {
+
+func (w *midpointWrapper) Avg(ctx context.Context, a, b Point) (Point, error) {
 	var resVal_ Point
 	arg0_ := a
 	arg1_ := b

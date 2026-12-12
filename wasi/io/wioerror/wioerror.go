@@ -25,6 +25,7 @@ type (
 func NewErrorResourceHandle(impl ErrorResource) *ErrorResourceHandle {
 	return gen.NewErrorResourceHandle(impl)
 }
+
 func NewErrorResourceHandleIn(definer *host.ComponentInstance, impl ErrorResource) *ErrorResourceHandle {
 	return gen.NewErrorResourceHandleIn(definer, impl)
 }

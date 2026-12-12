@@ -26,6 +26,7 @@ func WrapInstance(caller *host.ComponentInstance, callee *wacogo.ComponentInstan
 	w_.fnGrant = host.WrapExportedFunc(callee.ExportedFunc("grant"))
 	return w_
 }
+
 func (w *aclWrapper) Grant(ctx context.Context, p Perms) (Perms, error) {
 	var resVal_ Perms
 	arg0_ := p

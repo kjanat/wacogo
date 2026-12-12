@@ -30,6 +30,7 @@ func WrapInstance(caller *host.ComponentInstance, callee *wacogo.ComponentInstan
 	w_.fnDataStreamWrite = host.WrapExportedFunc(callee.ExportedFunc("[method]data-stream.write"))
 	return w_
 }
+
 func (w *streamsWrapper) NewDataStream(ctx context.Context, seed uint32) (*DataStreamHandle, error) {
 	var resVal_ *DataStreamHandle
 	arg0_ := seed

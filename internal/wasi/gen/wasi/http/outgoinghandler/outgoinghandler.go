@@ -47,11 +47,14 @@ func NoneRequestOptions() OptionRequestOptions {
 }
 
 // ResultFutureIncomingResponseTypesErrorCode corresponds to a WIT result<...> type.
-type ResultFutureIncomingResponseTypesErrorCode interface{ isResultFutureIncomingResponseTypesErrorCode() }
-type ResultFutureIncomingResponseTypesErrorCodeOk struct {
-	Value *types.FutureIncomingResponseHandle
-}
+type (
+	ResultFutureIncomingResponseTypesErrorCode   interface{ isResultFutureIncomingResponseTypesErrorCode() }
+	ResultFutureIncomingResponseTypesErrorCodeOk struct {
+		Value *types.FutureIncomingResponseHandle
+	}
+)
 type ResultFutureIncomingResponseTypesErrorCodeErr struct{ Value types.ErrorCode }
 
-func (ResultFutureIncomingResponseTypesErrorCodeOk) isResultFutureIncomingResponseTypesErrorCode()  {}
+func (ResultFutureIncomingResponseTypesErrorCodeOk) isResultFutureIncomingResponseTypesErrorCode() {}
+
 func (ResultFutureIncomingResponseTypesErrorCodeErr) isResultFutureIncomingResponseTypesErrorCode() {}

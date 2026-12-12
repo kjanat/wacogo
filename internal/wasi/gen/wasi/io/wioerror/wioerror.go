@@ -20,8 +20,7 @@ const InterfaceName = "wasi:io/error@0.2.8"
 // instance to WrapInstance to obtain a Error that calls into wasm.
 // Resource-typed parameters and results appear as *<R>Handle values that can
 // be passed across component boundaries.
-type Error interface {
-}
+type Error interface{}
 
 // A resource which represents some error information.
 //

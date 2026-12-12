@@ -27,9 +27,7 @@ func (impl) InstanceNetwork(_ context.Context) (*network.NetworkResourceHandle, 
 	return nil, fmt.Errorf("wasi:sockets/instance-network.instance-network: %w", wasierr.ErrNotImplemented)
 }
 
-var (
-	_ gen.InstanceNetwork = impl{}
-)
+var _ gen.InstanceNetwork = impl{}
 
 func NewInstance(
 	ctx context.Context,

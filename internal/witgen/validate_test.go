@@ -48,8 +48,10 @@ func TestValidate_AnyTypeResultErr(t *testing.T) {
 	iface := &Interface{
 		Name: "foo", GoName: "Foo", GoPackage: "foo",
 		Funcs: []*Func{
-			{WitName: "f", GoName: "F",
-				Result: &TypeResult{OK: PrimU32, Err: PrimU32}},
+			{
+				WitName: "f", GoName: "F",
+				Result: &TypeResult{OK: PrimU32, Err: PrimU32},
+			},
 		},
 	}
 	pkg := &Package{Interfaces: []*Interface{iface}}

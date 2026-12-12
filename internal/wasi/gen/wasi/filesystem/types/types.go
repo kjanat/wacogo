@@ -88,7 +88,7 @@ type Descriptor interface {
 	// Provide file advisory information on a descriptor.
 	//
 	// This is similar to `posix_fadvise` in POSIX.
-	Advise(ctx context.Context, offset uint64, length uint64, advice Advice) (Result_ErrorCode, error)
+	Advise(ctx context.Context, offset, length uint64, advice Advice) (Result_ErrorCode, error)
 	// Return a stream for appending to a file, if available.
 	//
 	// May fail with an error-code describing why the file cannot be appended.
@@ -182,7 +182,7 @@ type Descriptor interface {
 	// In the future, this may change to return a `stream<u8, error-code>`.
 	//
 	// Note: This is similar to `pread` in POSIX.
-	Read(ctx context.Context, length uint64, offset uint64) (ResultTupleListU8BoolErrorCode, error)
+	Read(ctx context.Context, length, offset uint64) (ResultTupleListU8BoolErrorCode, error)
 	// Read directory entries from a directory.
 	//
 	// On filesystems where directories contain entries referring to themselves
@@ -229,14 +229,14 @@ type Descriptor interface {
 	// Note: This is similar to `futimens` in POSIX.
 	//
 	// Note: This was called `fd_filestat_set_times` in earlier versions of WASI.
-	SetTimes(ctx context.Context, dataAccessTimestamp NewTimestamp, dataModificationTimestamp NewTimestamp) (Result_ErrorCode, error)
+	SetTimes(ctx context.Context, dataAccessTimestamp, dataModificationTimestamp NewTimestamp) (Result_ErrorCode, error)
 	// Adjust the timestamps of a file or directory.
 	//
 	// Note: This is similar to `utimensat` in POSIX.
 	//
 	// Note: This was called `path_filestat_set_times` in earlier versions of
 	// WASI.
-	SetTimesAt(ctx context.Context, pathFlags PathFlags, path string, dataAccessTimestamp NewTimestamp, dataModificationTimestamp NewTimestamp) (Result_ErrorCode, error)
+	SetTimesAt(ctx context.Context, pathFlags PathFlags, path string, dataAccessTimestamp, dataModificationTimestamp NewTimestamp) (Result_ErrorCode, error)
 	// Return the attributes of an open file or directory.
 	//
 	// Note: This is similar to `fstat` in POSIX, except that it does not return
@@ -261,7 +261,7 @@ type Descriptor interface {
 	// `error-code::not-permitted`.
 	//
 	// Note: This is similar to `symlinkat` in POSIX.
-	SymlinkAt(ctx context.Context, oldPath string, newPath string) (Result_ErrorCode, error)
+	SymlinkAt(ctx context.Context, oldPath, newPath string) (Result_ErrorCode, error)
 	// Synchronize the data and metadata of a file to disk.
 	//
 	// This function succeeds with no effect if the file descriptor is not
@@ -1026,105 +1026,131 @@ func NoneWallclockDatetime() OptionWallclockDatetime {
 }
 
 // ResultDescriptorErrorCode corresponds to a WIT result<...> type.
-type ResultDescriptorErrorCode interface{ isResultDescriptorErrorCode() }
-type ResultDescriptorErrorCodeOk struct{ Value *DescriptorHandle }
-type ResultDescriptorErrorCodeErr struct{ Value ErrorCode }
+type (
+	ResultDescriptorErrorCode    interface{ isResultDescriptorErrorCode() }
+	ResultDescriptorErrorCodeOk  struct{ Value *DescriptorHandle }
+	ResultDescriptorErrorCodeErr struct{ Value ErrorCode }
+)
 
 func (ResultDescriptorErrorCodeOk) isResultDescriptorErrorCode()  {}
 func (ResultDescriptorErrorCodeErr) isResultDescriptorErrorCode() {}
 
 // ResultDescriptorFlagsErrorCode corresponds to a WIT result<...> type.
-type ResultDescriptorFlagsErrorCode interface{ isResultDescriptorFlagsErrorCode() }
-type ResultDescriptorFlagsErrorCodeOk struct{ Value DescriptorFlags }
-type ResultDescriptorFlagsErrorCodeErr struct{ Value ErrorCode }
+type (
+	ResultDescriptorFlagsErrorCode    interface{ isResultDescriptorFlagsErrorCode() }
+	ResultDescriptorFlagsErrorCodeOk  struct{ Value DescriptorFlags }
+	ResultDescriptorFlagsErrorCodeErr struct{ Value ErrorCode }
+)
 
 func (ResultDescriptorFlagsErrorCodeOk) isResultDescriptorFlagsErrorCode()  {}
 func (ResultDescriptorFlagsErrorCodeErr) isResultDescriptorFlagsErrorCode() {}
 
 // ResultDescriptorStatErrorCode corresponds to a WIT result<...> type.
-type ResultDescriptorStatErrorCode interface{ isResultDescriptorStatErrorCode() }
-type ResultDescriptorStatErrorCodeOk struct{ Value DescriptorStat }
-type ResultDescriptorStatErrorCodeErr struct{ Value ErrorCode }
+type (
+	ResultDescriptorStatErrorCode    interface{ isResultDescriptorStatErrorCode() }
+	ResultDescriptorStatErrorCodeOk  struct{ Value DescriptorStat }
+	ResultDescriptorStatErrorCodeErr struct{ Value ErrorCode }
+)
 
 func (ResultDescriptorStatErrorCodeOk) isResultDescriptorStatErrorCode()  {}
 func (ResultDescriptorStatErrorCodeErr) isResultDescriptorStatErrorCode() {}
 
 // ResultDescriptorTypeErrorCode corresponds to a WIT result<...> type.
-type ResultDescriptorTypeErrorCode interface{ isResultDescriptorTypeErrorCode() }
-type ResultDescriptorTypeErrorCodeOk struct{ Value DescriptorType }
-type ResultDescriptorTypeErrorCodeErr struct{ Value ErrorCode }
+type (
+	ResultDescriptorTypeErrorCode    interface{ isResultDescriptorTypeErrorCode() }
+	ResultDescriptorTypeErrorCodeOk  struct{ Value DescriptorType }
+	ResultDescriptorTypeErrorCodeErr struct{ Value ErrorCode }
+)
 
 func (ResultDescriptorTypeErrorCodeOk) isResultDescriptorTypeErrorCode()  {}
 func (ResultDescriptorTypeErrorCodeErr) isResultDescriptorTypeErrorCode() {}
 
 // ResultDirectoryEntryStreamErrorCode corresponds to a WIT result<...> type.
-type ResultDirectoryEntryStreamErrorCode interface{ isResultDirectoryEntryStreamErrorCode() }
-type ResultDirectoryEntryStreamErrorCodeOk struct{ Value *DirectoryEntryStreamHandle }
-type ResultDirectoryEntryStreamErrorCodeErr struct{ Value ErrorCode }
+type (
+	ResultDirectoryEntryStreamErrorCode    interface{ isResultDirectoryEntryStreamErrorCode() }
+	ResultDirectoryEntryStreamErrorCodeOk  struct{ Value *DirectoryEntryStreamHandle }
+	ResultDirectoryEntryStreamErrorCodeErr struct{ Value ErrorCode }
+)
 
 func (ResultDirectoryEntryStreamErrorCodeOk) isResultDirectoryEntryStreamErrorCode()  {}
 func (ResultDirectoryEntryStreamErrorCodeErr) isResultDirectoryEntryStreamErrorCode() {}
 
 // ResultInputStreamErrorCode corresponds to a WIT result<...> type.
-type ResultInputStreamErrorCode interface{ isResultInputStreamErrorCode() }
-type ResultInputStreamErrorCodeOk struct{ Value *streams.InputStreamHandle }
-type ResultInputStreamErrorCodeErr struct{ Value ErrorCode }
+type (
+	ResultInputStreamErrorCode    interface{ isResultInputStreamErrorCode() }
+	ResultInputStreamErrorCodeOk  struct{ Value *streams.InputStreamHandle }
+	ResultInputStreamErrorCodeErr struct{ Value ErrorCode }
+)
 
 func (ResultInputStreamErrorCodeOk) isResultInputStreamErrorCode()  {}
 func (ResultInputStreamErrorCodeErr) isResultInputStreamErrorCode() {}
 
 // ResultMetadataHashValueErrorCode corresponds to a WIT result<...> type.
-type ResultMetadataHashValueErrorCode interface{ isResultMetadataHashValueErrorCode() }
-type ResultMetadataHashValueErrorCodeOk struct{ Value MetadataHashValue }
-type ResultMetadataHashValueErrorCodeErr struct{ Value ErrorCode }
+type (
+	ResultMetadataHashValueErrorCode    interface{ isResultMetadataHashValueErrorCode() }
+	ResultMetadataHashValueErrorCodeOk  struct{ Value MetadataHashValue }
+	ResultMetadataHashValueErrorCodeErr struct{ Value ErrorCode }
+)
 
 func (ResultMetadataHashValueErrorCodeOk) isResultMetadataHashValueErrorCode()  {}
 func (ResultMetadataHashValueErrorCodeErr) isResultMetadataHashValueErrorCode() {}
 
 // ResultOptionDirectoryEntryErrorCode corresponds to a WIT result<...> type.
-type ResultOptionDirectoryEntryErrorCode interface{ isResultOptionDirectoryEntryErrorCode() }
-type ResultOptionDirectoryEntryErrorCodeOk struct{ Value OptionDirectoryEntry }
-type ResultOptionDirectoryEntryErrorCodeErr struct{ Value ErrorCode }
+type (
+	ResultOptionDirectoryEntryErrorCode    interface{ isResultOptionDirectoryEntryErrorCode() }
+	ResultOptionDirectoryEntryErrorCodeOk  struct{ Value OptionDirectoryEntry }
+	ResultOptionDirectoryEntryErrorCodeErr struct{ Value ErrorCode }
+)
 
 func (ResultOptionDirectoryEntryErrorCodeOk) isResultOptionDirectoryEntryErrorCode()  {}
 func (ResultOptionDirectoryEntryErrorCodeErr) isResultOptionDirectoryEntryErrorCode() {}
 
 // ResultOutputStreamErrorCode corresponds to a WIT result<...> type.
-type ResultOutputStreamErrorCode interface{ isResultOutputStreamErrorCode() }
-type ResultOutputStreamErrorCodeOk struct{ Value *streams.OutputStreamHandle }
-type ResultOutputStreamErrorCodeErr struct{ Value ErrorCode }
+type (
+	ResultOutputStreamErrorCode    interface{ isResultOutputStreamErrorCode() }
+	ResultOutputStreamErrorCodeOk  struct{ Value *streams.OutputStreamHandle }
+	ResultOutputStreamErrorCodeErr struct{ Value ErrorCode }
+)
 
 func (ResultOutputStreamErrorCodeOk) isResultOutputStreamErrorCode()  {}
 func (ResultOutputStreamErrorCodeErr) isResultOutputStreamErrorCode() {}
 
 // ResultStringErrorCode corresponds to a WIT result<...> type.
-type ResultStringErrorCode interface{ isResultStringErrorCode() }
-type ResultStringErrorCodeOk struct{ Value string }
-type ResultStringErrorCodeErr struct{ Value ErrorCode }
+type (
+	ResultStringErrorCode    interface{ isResultStringErrorCode() }
+	ResultStringErrorCodeOk  struct{ Value string }
+	ResultStringErrorCodeErr struct{ Value ErrorCode }
+)
 
 func (ResultStringErrorCodeOk) isResultStringErrorCode()  {}
 func (ResultStringErrorCodeErr) isResultStringErrorCode() {}
 
 // ResultTupleListU8BoolErrorCode corresponds to a WIT result<...> type.
-type ResultTupleListU8BoolErrorCode interface{ isResultTupleListU8BoolErrorCode() }
-type ResultTupleListU8BoolErrorCodeOk struct{ Value TupleListU8Bool }
-type ResultTupleListU8BoolErrorCodeErr struct{ Value ErrorCode }
+type (
+	ResultTupleListU8BoolErrorCode    interface{ isResultTupleListU8BoolErrorCode() }
+	ResultTupleListU8BoolErrorCodeOk  struct{ Value TupleListU8Bool }
+	ResultTupleListU8BoolErrorCodeErr struct{ Value ErrorCode }
+)
 
 func (ResultTupleListU8BoolErrorCodeOk) isResultTupleListU8BoolErrorCode()  {}
 func (ResultTupleListU8BoolErrorCodeErr) isResultTupleListU8BoolErrorCode() {}
 
 // ResultU64ErrorCode corresponds to a WIT result<...> type.
-type ResultU64ErrorCode interface{ isResultU64ErrorCode() }
-type ResultU64ErrorCodeOk struct{ Value uint64 }
-type ResultU64ErrorCodeErr struct{ Value ErrorCode }
+type (
+	ResultU64ErrorCode    interface{ isResultU64ErrorCode() }
+	ResultU64ErrorCodeOk  struct{ Value uint64 }
+	ResultU64ErrorCodeErr struct{ Value ErrorCode }
+)
 
 func (ResultU64ErrorCodeOk) isResultU64ErrorCode()  {}
 func (ResultU64ErrorCodeErr) isResultU64ErrorCode() {}
 
 // Result_ErrorCode corresponds to a WIT result<...> type.
-type Result_ErrorCode interface{ isResult_ErrorCode() }
-type Result_ErrorCodeOk struct{}
-type Result_ErrorCodeErr struct{ Value ErrorCode }
+type (
+	Result_ErrorCode    interface{ isResult_ErrorCode() }
+	Result_ErrorCodeOk  struct{}
+	Result_ErrorCodeErr struct{ Value ErrorCode }
+)
 
 func (Result_ErrorCodeOk) isResult_ErrorCode()  {}
 func (Result_ErrorCodeErr) isResult_ErrorCode() {}
@@ -1178,15 +1204,13 @@ type MetadataHashValue struct {
 type NewTimestamp interface{ isNewTimestamp() }
 
 // Leave the timestamp set to its previous value.
-type NewTimestampNoChange struct {
-}
+type NewTimestampNoChange struct{}
 
 func (NewTimestampNoChange) isNewTimestamp() {}
 
 // Set the timestamp to the current time of the system clock associated
 // with the filesystem.
-type NewTimestampNow struct {
-}
+type NewTimestampNow struct{}
 
 func (NewTimestampNow) isNewTimestamp() {}
 

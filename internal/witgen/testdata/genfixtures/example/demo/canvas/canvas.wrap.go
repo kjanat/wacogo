@@ -27,6 +27,7 @@ func WrapInstance(caller *host.ComponentInstance, callee *wacogo.ComponentInstan
 	w_.fnArea = host.WrapExportedFunc(callee.ExportedFunc("area"))
 	return w_
 }
+
 func (w *canvasWrapper) Area(ctx context.Context, d shapes.Drawing) (uint32, error) {
 	var resVal_ uint32
 	arg0_ := d

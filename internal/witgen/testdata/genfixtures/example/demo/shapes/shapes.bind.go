@@ -23,8 +23,7 @@ type instanceState struct {
 
 // Deps groups the cross-component dependencies required to instantiate
 // Shapes. Pass a populated value via NewInstance.
-type Deps struct {
-}
+type Deps struct{}
 
 // NewFactory creates a Factory bound to e. A single Factory may be
 // reused to build multiple instances backed by different implementations.

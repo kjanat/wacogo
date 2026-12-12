@@ -338,7 +338,6 @@ type ShapeCircle struct {
 func (ShapeCircle) isShape() {}
 
 // A square, with no payload.
-type ShapeSquare struct {
-}
+type ShapeSquare struct{}
 
 func (ShapeSquare) isShape() {}

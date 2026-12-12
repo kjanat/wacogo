@@ -329,8 +329,7 @@ func wrapGetTerminalStdin(f *Factory) host.Func {
 // terminalinputTerminalInputResourceFwdFns holds precomputed *host.ExportedFunc per method of terminalinput.TerminalInputResource,
 // resolved against the lender instance at NewInstance time. Shared by
 // every terminalinputTerminalInputResourceForwarder constructed under this importer instance.
-type terminalinputTerminalInputResourceFwdFns struct {
-}
+type terminalinputTerminalInputResourceFwdFns struct{}
 
 // terminalinputTerminalInputResourceForwarder satisfies terminalinput.TerminalInputResource by forwarding each method to the lender
 // instance via the precomputed fns table.

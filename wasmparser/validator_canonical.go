@@ -437,7 +437,7 @@ func (v *Validator) liftRequirements(ft *FuncTypeDesc) (needsMemory, needsReallo
 	// (the component needs to allocate space for incoming args)
 	needsRealloc = paramsPtr || paramsFlat > maxFlatParams
 
-	return
+	return needsMemory, needsRealloc
 }
 
 // lowerRequirements returns whether a canon lower needs memory and realloc.
@@ -459,7 +459,7 @@ func (v *Validator) lowerRequirements(ft *FuncTypeDesc) (needsMemory, needsReall
 	// require realloc.
 	needsRealloc = resultsPtr
 
-	return
+	return needsMemory, needsRealloc
 }
 
 // flattenFuncType computes the canonical ABI core signature of a component

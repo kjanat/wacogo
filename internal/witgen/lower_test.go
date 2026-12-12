@@ -517,10 +517,14 @@ func TestCollectImports_NominalsCollected(t *testing.T) {
 		Namespace: "x", Package: "y", Name: "defs",
 		GoName: "Defs", WrapName: "Defs", ImplName: "DefsImpl", GoPackage: "defs",
 	}
-	point := &TypeRecord{Name: "point", GoName: "Point", OwnerInterface: defs,
-		Fields: []RecordField{{Name: "x", GoName: "X", Type: PrimU32}, {Name: "y", GoName: "Y", Type: PrimU32}}}
-	color := &TypeEnum{Name: "color", GoName: "Color", OwnerInterface: defs,
-		Cases: []EnumCase{{Name: "red", GoName: "ColorRed"}}}
+	point := &TypeRecord{
+		Name: "point", GoName: "Point", OwnerInterface: defs,
+		Fields: []RecordField{{Name: "x", GoName: "X", Type: PrimU32}, {Name: "y", GoName: "Y", Type: PrimU32}},
+	}
+	color := &TypeEnum{
+		Name: "color", GoName: "Color", OwnerInterface: defs,
+		Cases: []EnumCase{{Name: "red", GoName: "ColorRed"}},
+	}
 	defs.Records = append(defs.Records, point)
 	defs.Enums = append(defs.Enums, color)
 
@@ -557,10 +561,14 @@ func TestRewriteImports_QualifierTaggedCopies(t *testing.T) {
 		Namespace: "x", Package: "y", Name: "defs",
 		GoName: "Defs", WrapName: "Defs", ImplName: "DefsImpl", GoPackage: "defs",
 	}
-	point := &TypeRecord{Name: "point", GoName: "Point", OwnerInterface: defs,
-		Fields: []RecordField{{Name: "x", GoName: "X", Type: PrimU32}}}
-	color := &TypeEnum{Name: "color", GoName: "Color", OwnerInterface: defs,
-		Cases: []EnumCase{{Name: "red", GoName: "ColorRed"}}}
+	point := &TypeRecord{
+		Name: "point", GoName: "Point", OwnerInterface: defs,
+		Fields: []RecordField{{Name: "x", GoName: "X", Type: PrimU32}},
+	}
+	color := &TypeEnum{
+		Name: "color", GoName: "Color", OwnerInterface: defs,
+		Cases: []EnumCase{{Name: "red", GoName: "ColorRed"}},
+	}
 	defs.Records = append(defs.Records, point)
 	defs.Enums = append(defs.Enums, color)
 

@@ -38,8 +38,7 @@ type Network interface {
 // An opaque resource that represents access to (a subset of) the network.
 // This enables context-based security for networking.
 // There is no need for this to map 1:1 to a physical network interface.
-type NetworkResource interface {
-}
+type NetworkResource interface{}
 
 // NetworkResourceHandle is a Go-side reference to a network resource. It embeds
 // NetworkResource, so resource methods can be called directly on the handle.

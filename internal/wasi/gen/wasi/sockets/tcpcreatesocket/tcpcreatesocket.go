@@ -44,9 +44,11 @@ type TcpCreateSocket interface {
 }
 
 // ResultTcpSocketNetworkErrorCode corresponds to a WIT result<...> type.
-type ResultTcpSocketNetworkErrorCode interface{ isResultTcpSocketNetworkErrorCode() }
-type ResultTcpSocketNetworkErrorCodeOk struct{ Value *tcp.TcpSocketHandle }
-type ResultTcpSocketNetworkErrorCodeErr struct{ Value network.ErrorCode }
+type (
+	ResultTcpSocketNetworkErrorCode    interface{ isResultTcpSocketNetworkErrorCode() }
+	ResultTcpSocketNetworkErrorCodeOk  struct{ Value *tcp.TcpSocketHandle }
+	ResultTcpSocketNetworkErrorCodeErr struct{ Value network.ErrorCode }
+)
 
 func (ResultTcpSocketNetworkErrorCodeOk) isResultTcpSocketNetworkErrorCode()  {}
 func (ResultTcpSocketNetworkErrorCodeErr) isResultTcpSocketNetworkErrorCode() {}

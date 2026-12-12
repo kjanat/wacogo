@@ -26,6 +26,7 @@ func WrapInstance(caller *host.ComponentInstance, callee *wacogo.ComponentInstan
 	w_.fnSum = host.WrapExportedFunc(callee.ExportedFunc("sum"))
 	return w_
 }
+
 func (w *sumlistWrapper) Sum(ctx context.Context, xs []uint32) (uint32, error) {
 	var resVal_ uint32
 	arg0_ := xs

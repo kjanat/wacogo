@@ -12,7 +12,7 @@ import (
 // myCalc implements the generated Calc interface.
 type myCalc struct{}
 
-func (myCalc) Add(ctx context.Context, a uint32, b uint32) (uint32, error) { return a + b, nil }
+func (myCalc) Add(ctx context.Context, a, b uint32) (uint32, error) { return a + b, nil }
 
 func TestCalc_RoundTripThroughWasm(t *testing.T) {
 	ctx := context.Background()

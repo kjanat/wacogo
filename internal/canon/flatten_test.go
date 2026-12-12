@@ -126,17 +126,19 @@ func TestJoinCoreValueType(t *testing.T) {
 
 // --- minimal stub types implementing canon.Type for tests ---
 
-type testTypeBool struct{}
-type testTypeS32 struct{}
-type testTypeU64 struct{}
-type testTypeF32 struct{}
-type testTypeF64 struct{}
-type testTypeString struct{}
-type testTypeList struct{ elem Type }
-type testTypeRecord struct{ fields []RecordField }
-type testTypeVariant struct{ cases []VariantCase }
-type testTypeOption struct{ inner Type }
-type testTypeResult struct{ ok, err Type }
+type (
+	testTypeBool    struct{}
+	testTypeS32     struct{}
+	testTypeU64     struct{}
+	testTypeF32     struct{}
+	testTypeF64     struct{}
+	testTypeString  struct{}
+	testTypeList    struct{ elem Type }
+	testTypeRecord  struct{ fields []RecordField }
+	testTypeVariant struct{ cases []VariantCase }
+	testTypeOption  struct{ inner Type }
+	testTypeResult  struct{ ok, err Type }
+)
 
 func (testTypeBool) Accept(v TypeVisitor)   { v.VisitBool() }
 func (testTypeS32) Accept(v TypeVisitor)    { v.VisitS32() }

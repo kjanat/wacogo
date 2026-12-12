@@ -21,6 +21,7 @@ func TestAuditUTF16TransferOverflow(t *testing.T) {
 	}
 	t.Logf("rejected: %v", caught)
 }
+
 func TestAuditZeroReallocPointer(t *testing.T) {
 	m := setupMem(t, 0)
 	var caught any
@@ -65,6 +66,7 @@ func TestAuditRawWriteFailureStopsCall(t *testing.T) {
 		t.Fatalf("poisoned reentry ran callbacks: writers=%d guests=%d post-returns=%d", writerCalls, calls, posts)
 	}
 }
+
 func TestAuditCancelledLift(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
@@ -101,7 +103,6 @@ func TestAuditUTF16DecodeAllocations(t *testing.T) {
 	if len(result) != 1000 {
 		t.Fatal("bad output length")
 	}
-
 }
 
 type auditPoisonInstance struct {

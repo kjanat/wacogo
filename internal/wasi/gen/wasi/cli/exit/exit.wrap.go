@@ -28,6 +28,7 @@ func WrapInstance(caller *host.ComponentInstance, callee *wacogo.ComponentInstan
 	w_.fnExitWithCode = host.WrapExportedFunc(callee.ExportedFunc("exit-with-code"))
 	return w_
 }
+
 func (w *exitWrapper) Exit(ctx context.Context, status Result__) error {
 	arg0_ := status
 	{

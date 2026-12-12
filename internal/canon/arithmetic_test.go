@@ -75,5 +75,4 @@ func TestTaggedLatin1UTF16Length(t *testing.T) {
 	if got := stringByteLen(latin1UTF16HighBit|0x7fffffff, EncLatin1UTF16); got != 0xfffffffe {
 		t.Fatalf("maximum tagged UTF-16 byte length = %#x, want 0xfffffffe", got)
 	}
-
 }

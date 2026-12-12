@@ -26,6 +26,7 @@ func WrapInstance(caller *host.ComponentInstance, callee *wacogo.ComponentInstan
 	w_.fnJoin = host.WrapExportedFunc(callee.ExportedFunc("join"))
 	return w_
 }
+
 func (w *concatWrapper) Join(ctx context.Context, parts []string, sep string) (string, error) {
 	var resVal_ string
 	arg0_ := parts

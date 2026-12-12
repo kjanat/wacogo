@@ -27,6 +27,7 @@ func WrapInstance(caller *host.ComponentInstance, callee *wacogo.ComponentInstan
 	w_.fnGetStderr = host.WrapExportedFunc(callee.ExportedFunc("get-stderr"))
 	return w_
 }
+
 func (w *stderrWrapper) GetStderr(ctx context.Context) (*streams.OutputStreamHandle, error) {
 	var resVal_ *streams.OutputStreamHandle
 	{

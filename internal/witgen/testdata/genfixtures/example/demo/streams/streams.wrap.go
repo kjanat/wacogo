@@ -28,6 +28,7 @@ func WrapInstance(caller *host.ComponentInstance, callee *wacogo.ComponentInstan
 	w_.fnHandleRead = host.WrapExportedFunc(callee.ExportedFunc("[method]handle.read"))
 	return w_
 }
+
 func (w *streamsWrapper) NewHandle(ctx context.Context) (*HandleHandle, error) {
 	var resVal_ *HandleHandle
 	{

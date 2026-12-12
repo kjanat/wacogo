@@ -186,7 +186,8 @@ func (v *memTransferVisitor) VisitString() {
 			if !tc.callee.Memory.WriteUint32Le(dstBase+lenOff, outCoded) {
 				panic(&Trap{msg: "oob string len write"})
 			}
-		})
+		},
+	)
 }
 
 func (v *memTransferVisitor) VisitList(elem Type) {
@@ -231,7 +232,8 @@ func (v *memTransferVisitor) VisitList(elem Type) {
 				if !tc.callee.Memory.WriteUint32Le(dstBase+lenOff, outN) {
 					panic(&Trap{msg: "oob list len write"})
 				}
-			})
+			},
+		)
 		return
 	}
 
@@ -264,7 +266,8 @@ func (v *memTransferVisitor) VisitList(elem Type) {
 			if !tc.callee.Memory.WriteUint32Le(dstBase+lenOff, outN) {
 				panic(&Trap{msg: "oob list len write"})
 			}
-		})
+		},
+	)
 }
 
 func (v *memTransferVisitor) VisitRecord(fields []RecordField) {
@@ -527,7 +530,8 @@ func (v *memTransferVisitor) VisitVariant(cases []VariantCase) {
 			for _, step := range entries[disc].steps {
 				step.transfer(ctx, tc, subSrc, subDst, src)
 			}
-		})
+		},
+	)
 }
 
 func (v *memTransferVisitor) VisitOption(inner Type) {

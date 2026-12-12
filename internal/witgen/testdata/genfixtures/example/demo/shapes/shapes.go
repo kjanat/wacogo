@@ -36,9 +36,11 @@ func NoneShape() OptionShape {
 }
 
 // ResultDrawingShape corresponds to a WIT result<...> type.
-type ResultDrawingShape interface{ isResultDrawingShape() }
-type ResultDrawingShapeOk struct{ Value Drawing }
-type ResultDrawingShapeErr struct{ Value Shape }
+type (
+	ResultDrawingShape    interface{ isResultDrawingShape() }
+	ResultDrawingShapeOk  struct{ Value Drawing }
+	ResultDrawingShapeErr struct{ Value Shape }
+)
 
 func (ResultDrawingShapeOk) isResultDrawingShape()  {}
 func (ResultDrawingShapeErr) isResultDrawingShape() {}
@@ -86,8 +88,7 @@ type LayerDrawn struct {
 func (LayerDrawn) isLayer() {}
 
 // LayerEmpty is the "empty" case of Layer.
-type LayerEmpty struct {
-}
+type LayerEmpty struct{}
 
 func (LayerEmpty) isLayer() {}
 

@@ -78,7 +78,7 @@ You get an interface to implement:
 package calc
 
 type Calc interface {
-    Add(a uint32, b uint32) uint32
+	Add(a, b uint32) uint32
 }
 
 func NewFactory(e *wacogo.Engine) (*Factory, error)

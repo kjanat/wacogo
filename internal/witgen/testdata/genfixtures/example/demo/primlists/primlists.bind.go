@@ -25,8 +25,7 @@ type instanceState struct {
 
 // Deps groups the cross-component dependencies required to instantiate
 // Primlists. Pass a populated value via NewInstance.
-type Deps struct {
-}
+type Deps struct{}
 
 // NewFactory creates a Factory bound to e. A single Factory may be
 // reused to build multiple instances backed by different implementations.
@@ -2265,7 +2264,7 @@ func toGoMemListU64(ctx context.Context, cc *host.CallContext, h *host.Component
 	return out_, nil
 }
 
-func fromGoFlatListU64(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, stack []uint64, v []uint64) error {
+func fromGoFlatListU64(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, stack, v []uint64) error {
 	ln_ := uint32(len(v))
 	ptr_, err_ := cc.Realloc(ctx, 0, 0, 8, ln_*8)
 	if err_ != nil {
@@ -2367,7 +2366,7 @@ func liftMemListU64(ctx context.Context, caller, callee *host.CallContext, h *ho
 	return out_, nil
 }
 
-func lowerFlatListU64(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, stack []uint64, v []uint64) error {
+func lowerFlatListU64(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, stack, v []uint64) error {
 	lstT_ := ty.(wacogo.TypeList)
 	_ = lstT_
 	ln_ := uint32(len(v))

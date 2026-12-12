@@ -26,6 +26,7 @@ func WrapInstance(caller *host.ComponentInstance, callee *wacogo.ComponentInstan
 	w_.fnFind = host.WrapExportedFunc(callee.ExportedFunc("find"))
 	return w_
 }
+
 func (w *maybeWrapper) Find(ctx context.Context, key uint32) (OptionString, error) {
 	var resVal_ OptionString
 	arg0_ := key

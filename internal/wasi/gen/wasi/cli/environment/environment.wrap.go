@@ -30,6 +30,7 @@ func WrapInstance(caller *host.ComponentInstance, callee *wacogo.ComponentInstan
 	w_.fnInitialCwd = host.WrapExportedFunc(callee.ExportedFunc("initial-cwd"))
 	return w_
 }
+
 func (w *environmentWrapper) GetArguments(ctx context.Context) ([]string, error) {
 	var resVal_ []string
 	{

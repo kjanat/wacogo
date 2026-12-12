@@ -27,6 +27,7 @@ func WrapInstance(caller *host.ComponentInstance, callee *wacogo.ComponentInstan
 	w_.fnInstanceNetwork = host.WrapExportedFunc(callee.ExportedFunc("instance-network"))
 	return w_
 }
+
 func (w *instanceNetworkWrapper) InstanceNetwork(ctx context.Context) (*network.NetworkResourceHandle, error) {
 	var resVal_ *network.NetworkResourceHandle
 	{

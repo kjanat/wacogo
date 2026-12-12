@@ -30,6 +30,7 @@ func WrapInstance(caller *host.ComponentInstance, callee *wacogo.ComponentInstan
 	w_.fnCounterIncrement = host.WrapExportedFunc(callee.ExportedFunc("[method]counter.increment"))
 	return w_
 }
+
 func (w *counterhostWrapper) NewCounter(ctx context.Context, initial uint32) (*CounterHandle, error) {
 	var resVal_ *CounterHandle
 	arg0_ := initial

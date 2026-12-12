@@ -43,6 +43,7 @@ type (
 func NewNetworkResourceHandle(impl NetworkResource) *NetworkResourceHandle {
 	return gen.NewNetworkResourceHandle(impl)
 }
+
 func NewNetworkResourceHandleIn(definer *host.ComponentInstance, impl NetworkResource) *NetworkResourceHandle {
 	return gen.NewNetworkResourceHandleIn(definer, impl)
 }

@@ -28,6 +28,7 @@ func WrapInstance(caller *host.ComponentInstance, callee *wacogo.ComponentInstan
 	w_.fnGetRandomU64 = host.WrapExportedFunc(callee.ExportedFunc("get-random-u64"))
 	return w_
 }
+
 func (w *randomWrapper) GetRandomBytes(ctx context.Context, len uint64) ([]uint8, error) {
 	var resVal_ []uint8
 	arg0_ := len

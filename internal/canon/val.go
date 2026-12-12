@@ -426,6 +426,7 @@ func (h *ValOwnHandle) Rep() uint32 {
 	}
 	return h.rep
 }
+
 func (h *ValOwnHandle) Type() ResourceType {
 	if h.state == valHandleDropped {
 		return nil
@@ -578,9 +579,11 @@ func (c *repCarrier) Type() ResourceType { return nil }
 func (c *repCarrier) LendTo(ResourceTable, *Task) (ResourceHandle, error) {
 	panic("LendTo on repCarrier")
 }
+
 func (c *repCarrier) TransferOwn(TransferTarget) (ResourceHandle, error) {
 	panic("TransferOwn on repCarrier")
 }
+
 func (c *repCarrier) Drop(context.Context) error {
 	panic("Drop on repCarrier")
 }

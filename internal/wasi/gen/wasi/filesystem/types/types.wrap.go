@@ -83,6 +83,7 @@ func WrapInstance(caller *host.ComponentInstance, callee *wacogo.ComponentInstan
 	w_.fnDirectoryEntryStreamReadDirectoryEntry = host.WrapExportedFunc(callee.ExportedFunc("[method]directory-entry-stream.read-directory-entry"))
 	return w_
 }
+
 func (w *typesWrapper) FilesystemErrorCode(ctx context.Context, err *wioerror.ErrorResourceHandle) (OptionErrorCode, error) {
 	var resVal_ OptionErrorCode
 	arg0_ := err
@@ -128,7 +129,7 @@ type descriptorRemote struct {
 	h *DescriptorHandle
 }
 
-func (d_ *descriptorRemote) Advise(ctx context.Context, offset uint64, length uint64, advice Advice) (Result_ErrorCode, error) {
+func (d_ *descriptorRemote) Advise(ctx context.Context, offset, length uint64, advice Advice) (Result_ErrorCode, error) {
 	var resVal_ Result_ErrorCode
 	arg0_ := offset
 	arg1_ := length
@@ -584,7 +585,7 @@ func (d_ *descriptorRemote) OpenAt(ctx context.Context, pathFlags PathFlags, pat
 	return resVal_, nil
 }
 
-func (d_ *descriptorRemote) Read(ctx context.Context, length uint64, offset uint64) (ResultTupleListU8BoolErrorCode, error) {
+func (d_ *descriptorRemote) Read(ctx context.Context, length, offset uint64) (ResultTupleListU8BoolErrorCode, error) {
 	var resVal_ ResultTupleListU8BoolErrorCode
 	arg0_ := length
 	arg1_ := offset
@@ -898,7 +899,7 @@ func (d_ *descriptorRemote) SetSize(ctx context.Context, size uint64) (Result_Er
 	return resVal_, nil
 }
 
-func (d_ *descriptorRemote) SetTimes(ctx context.Context, dataAccessTimestamp NewTimestamp, dataModificationTimestamp NewTimestamp) (Result_ErrorCode, error) {
+func (d_ *descriptorRemote) SetTimes(ctx context.Context, dataAccessTimestamp, dataModificationTimestamp NewTimestamp) (Result_ErrorCode, error) {
 	var resVal_ Result_ErrorCode
 	arg0_ := dataAccessTimestamp
 	arg1_ := dataModificationTimestamp
@@ -945,7 +946,7 @@ func (d_ *descriptorRemote) SetTimes(ctx context.Context, dataAccessTimestamp Ne
 	return resVal_, nil
 }
 
-func (d_ *descriptorRemote) SetTimesAt(ctx context.Context, pathFlags PathFlags, path string, dataAccessTimestamp NewTimestamp, dataModificationTimestamp NewTimestamp) (Result_ErrorCode, error) {
+func (d_ *descriptorRemote) SetTimesAt(ctx context.Context, pathFlags PathFlags, path string, dataAccessTimestamp, dataModificationTimestamp NewTimestamp) (Result_ErrorCode, error) {
 	var resVal_ Result_ErrorCode
 	arg0_ := pathFlags
 	arg1_ := path
@@ -1082,7 +1083,7 @@ func (d_ *descriptorRemote) StatAt(ctx context.Context, pathFlags PathFlags, pat
 	return resVal_, nil
 }
 
-func (d_ *descriptorRemote) SymlinkAt(ctx context.Context, oldPath string, newPath string) (Result_ErrorCode, error) {
+func (d_ *descriptorRemote) SymlinkAt(ctx context.Context, oldPath, newPath string) (Result_ErrorCode, error) {
 	var resVal_ Result_ErrorCode
 	arg0_ := oldPath
 	arg1_ := newPath

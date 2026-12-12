@@ -4,10 +4,11 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"github.com/kjanat/wazero"
 	"runtime"
 	"strings"
 	"testing"
+
+	"github.com/kjanat/wazero"
 )
 
 type cleanupLiftInstance struct {
@@ -24,6 +25,7 @@ func (i *cleanupLiftInstance) Enter(context.Context) error {
 	i.entered = true
 	return nil
 }
+
 func (i *cleanupLiftInstance) Exit(context.Context) {
 	i.entered = false
 	if err := i.exitErr; err != nil {
@@ -146,8 +148,10 @@ func TestHostSourcePreflightBeforeTranscoding(t *testing.T) {
 			validator := NewLiftValidator(params, LiftLimits{MaxBytes: 1024})
 			tc := &transferContext{
 				caller: &transferSide{Instance: &testInstance{}, Memory: source, StringEncoding: enc},
-				callee: &transferSide{Instance: &testInstance{}, Memory: destination, StringEncoding: EncUTF8, Arguments: validator,
-					Realloc: func(context.Context, uint32, uint32, uint32, uint32) (uint32, error) { reallocs++; return 0, nil }},
+				callee: &transferSide{
+					Instance: &testInstance{}, Memory: destination, StringEncoding: EncUTF8, Arguments: validator,
+					Realloc: func(context.Context, uint32, uint32, uint32, uint32) (uint32, error) { reallocs++; return 0, nil },
+				},
 				registers: []uint64{0, uint64(coded)},
 			}
 			plan := compileTransferPlan(params, nil, nil)

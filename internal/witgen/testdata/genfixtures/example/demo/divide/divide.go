@@ -17,13 +17,15 @@ const InterfaceName = "example:demo/divide"
 // Resource-typed parameters and results appear as *<R>Handle values that can
 // be passed across component boundaries.
 type Divide interface {
-	Divide(ctx context.Context, a uint32, b uint32) (ResultU32String, error)
+	Divide(ctx context.Context, a, b uint32) (ResultU32String, error)
 }
 
 // ResultU32String corresponds to a WIT result<...> type.
-type ResultU32String interface{ isResultU32String() }
-type ResultU32StringOk struct{ Value uint32 }
-type ResultU32StringErr struct{ Value string }
+type (
+	ResultU32String    interface{ isResultU32String() }
+	ResultU32StringOk  struct{ Value uint32 }
+	ResultU32StringErr struct{ Value string }
+)
 
 func (ResultU32StringOk) isResultU32String()  {}
 func (ResultU32StringErr) isResultU32String() {}

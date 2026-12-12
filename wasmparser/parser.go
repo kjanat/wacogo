@@ -357,24 +357,31 @@ type resettablePayload interface {
 func (p *ComponentTypeSectionPayload) resetReader() {
 	p.reader = p.reader.sectionReader(p.data, p.dataOffset)
 }
+
 func (p *ComponentImportSectionPayload) resetReader() {
 	p.reader = p.reader.sectionReader(p.data, p.dataOffset)
 }
+
 func (p *ComponentExportSectionPayload) resetReader() {
 	p.reader = p.reader.sectionReader(p.data, p.dataOffset)
 }
+
 func (p *ComponentInstanceSectionPayload) resetReader() {
 	p.reader = p.reader.sectionReader(p.data, p.dataOffset)
 }
+
 func (p *ComponentAliasSectionPayload) resetReader() {
 	p.reader = p.reader.sectionReader(p.data, p.dataOffset)
 }
+
 func (p *ComponentCanonicalSectionPayload) resetReader() {
 	p.reader = p.reader.sectionReader(p.data, p.dataOffset)
 }
+
 func (p *CoreTypeSectionPayload) resetReader() {
 	p.reader = p.reader.sectionReader(p.data, p.dataOffset)
 }
+
 func (p *CoreInstanceSectionPayload) resetReader() {
 	p.reader = p.reader.sectionReader(p.data, p.dataOffset)
 }

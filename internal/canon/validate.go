@@ -5,9 +5,7 @@ import (
 	"fmt"
 )
 
-var (
-	errListByteLength = errors.New("list byte length exceeds max or overflows")
-)
+var errListByteLength = errors.New("list byte length exceeds max or overflows")
 
 // validateChar checks that r is a valid Unicode scalar value. The error
 // messages carry the substring "invalid `char` bit pattern" so spec tests

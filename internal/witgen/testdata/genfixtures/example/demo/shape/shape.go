@@ -45,7 +45,6 @@ type ShapeKindRect struct {
 func (ShapeKindRect) isShapeKind() {}
 
 // ShapeKindNone is the "none" case of ShapeKind.
-type ShapeKindNone struct {
-}
+type ShapeKindNone struct{}
 
 func (ShapeKindNone) isShapeKind() {}

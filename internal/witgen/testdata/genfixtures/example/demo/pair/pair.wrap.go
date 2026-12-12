@@ -26,6 +26,7 @@ func WrapInstance(caller *host.ComponentInstance, callee *wacogo.ComponentInstan
 	w_.fnSwap = host.WrapExportedFunc(callee.ExportedFunc("swap"))
 	return w_
 }
+
 func (w *pairWrapper) Swap(ctx context.Context, p TupleU32U32) (TupleU32U32, error) {
 	var resVal_ TupleU32U32
 	arg0_ := p

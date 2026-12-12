@@ -28,6 +28,7 @@ func WrapInstance(caller *host.ComponentInstance, callee *wacogo.ComponentInstan
 	w_.fnDepth = host.WrapExportedFunc(callee.ExportedFunc("depth"))
 	return w_
 }
+
 func (w *shapesWrapper) Count(ctx context.Context, d Drawing) (uint32, error) {
 	var resVal_ uint32
 	arg0_ := d

@@ -203,6 +203,7 @@ func (h holderHandle) Instance() *ComponentInstance { return nil }
 func (h holderHandle) LendTo(TransferTarget, *canon.Task) (ResourceHandle, error) {
 	panic("LendTo on holderHandle")
 }
+
 func (h holderHandle) TransferOwn(TransferTarget) (ResourceHandle, error) {
 	panic("TransferOwn on holderHandle")
 }

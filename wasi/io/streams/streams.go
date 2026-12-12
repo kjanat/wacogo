@@ -44,12 +44,15 @@ type (
 func NewInputStreamHandle(impl InputStream) *InputStreamHandle {
 	return gen.NewInputStreamHandle(impl)
 }
+
 func NewInputStreamHandleIn(definer *host.ComponentInstance, impl InputStream) *InputStreamHandle {
 	return gen.NewInputStreamHandleIn(definer, impl)
 }
+
 func NewOutputStreamHandle(impl OutputStream) *OutputStreamHandle {
 	return gen.NewOutputStreamHandle(impl)
 }
+
 func NewOutputStreamHandleIn(definer *host.ComponentInstance, impl OutputStream) *OutputStreamHandle {
 	return gen.NewOutputStreamHandleIn(definer, impl)
 }
@@ -61,15 +64,19 @@ type inputStreamImpl struct{}
 func (inputStreamImpl) Read(_ context.Context, _ uint64) (ResultListU8StreamError, error) {
 	return nil, fmt.Errorf("wasi:io/streams.input-stream.read: %w", wasierr.ErrNotImplemented)
 }
+
 func (inputStreamImpl) BlockingRead(_ context.Context, _ uint64) (ResultListU8StreamError, error) {
 	return nil, fmt.Errorf("wasi:io/streams.input-stream.blocking-read: %w", wasierr.ErrNotImplemented)
 }
+
 func (inputStreamImpl) Skip(_ context.Context, _ uint64) (ResultU64StreamError, error) {
 	return nil, fmt.Errorf("wasi:io/streams.input-stream.skip: %w", wasierr.ErrNotImplemented)
 }
+
 func (inputStreamImpl) BlockingSkip(_ context.Context, _ uint64) (ResultU64StreamError, error) {
 	return nil, fmt.Errorf("wasi:io/streams.input-stream.blocking-skip: %w", wasierr.ErrNotImplemented)
 }
+
 func (inputStreamImpl) Subscribe(_ context.Context) (*poll.PollableHandle, error) {
 	return nil, fmt.Errorf("wasi:io/streams.input-stream.subscribe: %w", wasierr.ErrNotImplemented)
 }
@@ -79,30 +86,39 @@ type outputStreamImpl struct{}
 func (outputStreamImpl) CheckWrite(_ context.Context) (ResultU64StreamError, error) {
 	return nil, fmt.Errorf("wasi:io/streams.output-stream.check-write: %w", wasierr.ErrNotImplemented)
 }
+
 func (outputStreamImpl) Write(_ context.Context, _ []uint8) (Result_StreamError, error) {
 	return nil, fmt.Errorf("wasi:io/streams.output-stream.write: %w", wasierr.ErrNotImplemented)
 }
+
 func (outputStreamImpl) BlockingWriteAndFlush(_ context.Context, _ []uint8) (Result_StreamError, error) {
 	return nil, fmt.Errorf("wasi:io/streams.output-stream.blocking-write-and-flush: %w", wasierr.ErrNotImplemented)
 }
+
 func (outputStreamImpl) Flush(_ context.Context) (Result_StreamError, error) {
 	return nil, fmt.Errorf("wasi:io/streams.output-stream.flush: %w", wasierr.ErrNotImplemented)
 }
+
 func (outputStreamImpl) BlockingFlush(_ context.Context) (Result_StreamError, error) {
 	return nil, fmt.Errorf("wasi:io/streams.output-stream.blocking-flush: %w", wasierr.ErrNotImplemented)
 }
+
 func (outputStreamImpl) WriteZeroes(_ context.Context, _ uint64) (Result_StreamError, error) {
 	return nil, fmt.Errorf("wasi:io/streams.output-stream.write-zeroes: %w", wasierr.ErrNotImplemented)
 }
+
 func (outputStreamImpl) BlockingWriteZeroesAndFlush(_ context.Context, _ uint64) (Result_StreamError, error) {
 	return nil, fmt.Errorf("wasi:io/streams.output-stream.blocking-write-zeroes-and-flush: %w", wasierr.ErrNotImplemented)
 }
+
 func (outputStreamImpl) Splice(_ context.Context, _ *InputStreamHandle, _ uint64) (ResultU64StreamError, error) {
 	return nil, fmt.Errorf("wasi:io/streams.output-stream.splice: %w", wasierr.ErrNotImplemented)
 }
+
 func (outputStreamImpl) BlockingSplice(_ context.Context, _ *InputStreamHandle, _ uint64) (ResultU64StreamError, error) {
 	return nil, fmt.Errorf("wasi:io/streams.output-stream.blocking-splice: %w", wasierr.ErrNotImplemented)
 }
+
 func (outputStreamImpl) Subscribe(_ context.Context) (*poll.PollableHandle, error) {
 	return nil, fmt.Errorf("wasi:io/streams.output-stream.subscribe: %w", wasierr.ErrNotImplemented)
 }

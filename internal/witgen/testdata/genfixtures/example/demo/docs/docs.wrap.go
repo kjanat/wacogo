@@ -34,6 +34,7 @@ func WrapInstance(caller *host.ComponentInstance, callee *wacogo.ComponentInstan
 	w_.fnCounterFromOne = host.WrapExportedFunc(callee.ExportedFunc("[static]counter.from-one"))
 	return w_
 }
+
 func (w *docsWrapper) Greet(ctx context.Context, name string) (string, error) {
 	var resVal_ string
 	arg0_ := name

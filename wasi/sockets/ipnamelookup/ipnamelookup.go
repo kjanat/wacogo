@@ -37,6 +37,7 @@ type (
 func NewResolveAddressStreamHandle(impl ResolveAddressStream) *ResolveAddressStreamHandle {
 	return gen.NewResolveAddressStreamHandle(impl)
 }
+
 func NewResolveAddressStreamHandleIn(definer *host.ComponentInstance, impl ResolveAddressStream) *ResolveAddressStreamHandle {
 	return gen.NewResolveAddressStreamHandleIn(definer, impl)
 }
@@ -52,6 +53,7 @@ type resolveAddressStreamImpl struct{}
 func (resolveAddressStreamImpl) ResolveNextAddress(_ context.Context) (ResultOptionNetworkIpAddressNetworkErrorCode, error) {
 	return nil, fmt.Errorf("wasi:sockets/ip-name-lookup.resolve-address-stream.resolve-next-address: %w", wasierr.ErrNotImplemented)
 }
+
 func (resolveAddressStreamImpl) Subscribe(_ context.Context) (*poll.PollableHandle, error) {
 	return nil, fmt.Errorf("wasi:sockets/ip-name-lookup.resolve-address-stream.subscribe: %w", wasierr.ErrNotImplemented)
 }

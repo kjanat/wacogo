@@ -27,6 +27,7 @@ func WrapInstance(caller *host.ComponentInstance, callee *wacogo.ComponentInstan
 	w_.fnGetStdout = host.WrapExportedFunc(callee.ExportedFunc("get-stdout"))
 	return w_
 }
+
 func (w *stdoutWrapper) GetStdout(ctx context.Context) (*streams.OutputStreamHandle, error) {
 	var resVal_ *streams.OutputStreamHandle
 	{

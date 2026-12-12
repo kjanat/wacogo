@@ -32,6 +32,7 @@ func WrapInstance(caller *host.ComponentInstance, callee *wacogo.ComponentInstan
 	w_.fnCounterGet = host.WrapExportedFunc(callee.ExportedFunc("[method]counter.get"))
 	return w_
 }
+
 func (w *compoundsWrapper) BoxCounter(ctx context.Context, c *CounterHandle) (RecordWithCounter, error) {
 	var resVal_ RecordWithCounter
 	arg0_ := c

@@ -63,18 +63,23 @@ type (
 func NewUdpSocketHandle(impl UdpSocket) *UdpSocketHandle {
 	return gen.NewUdpSocketHandle(impl)
 }
+
 func NewUdpSocketHandleIn(definer *host.ComponentInstance, impl UdpSocket) *UdpSocketHandle {
 	return gen.NewUdpSocketHandleIn(definer, impl)
 }
+
 func NewIncomingDatagramStreamHandle(impl IncomingDatagramStream) *IncomingDatagramStreamHandle {
 	return gen.NewIncomingDatagramStreamHandle(impl)
 }
+
 func NewIncomingDatagramStreamHandleIn(definer *host.ComponentInstance, impl IncomingDatagramStream) *IncomingDatagramStreamHandle {
 	return gen.NewIncomingDatagramStreamHandleIn(definer, impl)
 }
+
 func NewOutgoingDatagramStreamHandle(impl OutgoingDatagramStream) *OutgoingDatagramStreamHandle {
 	return gen.NewOutgoingDatagramStreamHandle(impl)
 }
+
 func NewOutgoingDatagramStreamHandleIn(definer *host.ComponentInstance, impl OutgoingDatagramStream) *OutgoingDatagramStreamHandle {
 	return gen.NewOutgoingDatagramStreamHandleIn(definer, impl)
 }
@@ -86,39 +91,51 @@ type udpSocketImpl struct{}
 func (udpSocketImpl) AddressFamily(_ context.Context) (network.IpAddressFamily, error) {
 	return 0, fmt.Errorf("wasi:sockets/udp.udp-socket.address-family: %w", wasierr.ErrNotImplemented)
 }
+
 func (udpSocketImpl) FinishBind(_ context.Context) (Result_NetworkErrorCode, error) {
 	return nil, fmt.Errorf("wasi:sockets/udp.udp-socket.finish-bind: %w", wasierr.ErrNotImplemented)
 }
+
 func (udpSocketImpl) LocalAddress(_ context.Context) (ResultNetworkIpSocketAddressNetworkErrorCode, error) {
 	return nil, fmt.Errorf("wasi:sockets/udp.udp-socket.local-address: %w", wasierr.ErrNotImplemented)
 }
+
 func (udpSocketImpl) ReceiveBufferSize(_ context.Context) (ResultU64NetworkErrorCode, error) {
 	return nil, fmt.Errorf("wasi:sockets/udp.udp-socket.receive-buffer-size: %w", wasierr.ErrNotImplemented)
 }
+
 func (udpSocketImpl) RemoteAddress(_ context.Context) (ResultNetworkIpSocketAddressNetworkErrorCode, error) {
 	return nil, fmt.Errorf("wasi:sockets/udp.udp-socket.remote-address: %w", wasierr.ErrNotImplemented)
 }
+
 func (udpSocketImpl) SendBufferSize(_ context.Context) (ResultU64NetworkErrorCode, error) {
 	return nil, fmt.Errorf("wasi:sockets/udp.udp-socket.send-buffer-size: %w", wasierr.ErrNotImplemented)
 }
+
 func (udpSocketImpl) SetReceiveBufferSize(_ context.Context, _ uint64) (Result_NetworkErrorCode, error) {
 	return nil, fmt.Errorf("wasi:sockets/udp.udp-socket.set-receive-buffer-size: %w", wasierr.ErrNotImplemented)
 }
+
 func (udpSocketImpl) SetSendBufferSize(_ context.Context, _ uint64) (Result_NetworkErrorCode, error) {
 	return nil, fmt.Errorf("wasi:sockets/udp.udp-socket.set-send-buffer-size: %w", wasierr.ErrNotImplemented)
 }
+
 func (udpSocketImpl) SetUnicastHopLimit(_ context.Context, _ uint8) (Result_NetworkErrorCode, error) {
 	return nil, fmt.Errorf("wasi:sockets/udp.udp-socket.set-unicast-hop-limit: %w", wasierr.ErrNotImplemented)
 }
+
 func (udpSocketImpl) StartBind(_ context.Context, _ *network.NetworkResourceHandle, _ network.IpSocketAddress) (Result_NetworkErrorCode, error) {
 	return nil, fmt.Errorf("wasi:sockets/udp.udp-socket.start-bind: %w", wasierr.ErrNotImplemented)
 }
+
 func (udpSocketImpl) Stream(_ context.Context, _ OptionNetworkIpSocketAddress) (ResultTupleIncomingDatagramStreamOutgoingDatagramStreamNetworkErrorCode, error) {
 	return nil, fmt.Errorf("wasi:sockets/udp.udp-socket.stream: %w", wasierr.ErrNotImplemented)
 }
+
 func (udpSocketImpl) Subscribe(_ context.Context) (*poll.PollableHandle, error) {
 	return nil, fmt.Errorf("wasi:sockets/udp.udp-socket.subscribe: %w", wasierr.ErrNotImplemented)
 }
+
 func (udpSocketImpl) UnicastHopLimit(_ context.Context) (ResultU8NetworkErrorCode, error) {
 	return nil, fmt.Errorf("wasi:sockets/udp.udp-socket.unicast-hop-limit: %w", wasierr.ErrNotImplemented)
 }
@@ -128,6 +145,7 @@ type incomingDatagramStreamImpl struct{}
 func (incomingDatagramStreamImpl) Receive(_ context.Context, _ uint64) (ResultListIncomingDatagramNetworkErrorCode, error) {
 	return nil, fmt.Errorf("wasi:sockets/udp.incoming-datagram-stream.receive: %w", wasierr.ErrNotImplemented)
 }
+
 func (incomingDatagramStreamImpl) Subscribe(_ context.Context) (*poll.PollableHandle, error) {
 	return nil, fmt.Errorf("wasi:sockets/udp.incoming-datagram-stream.subscribe: %w", wasierr.ErrNotImplemented)
 }
@@ -137,9 +155,11 @@ type outgoingDatagramStreamImpl struct{}
 func (outgoingDatagramStreamImpl) CheckSend(_ context.Context) (ResultU64NetworkErrorCode, error) {
 	return nil, fmt.Errorf("wasi:sockets/udp.outgoing-datagram-stream.check-send: %w", wasierr.ErrNotImplemented)
 }
+
 func (outgoingDatagramStreamImpl) Send(_ context.Context, _ []OutgoingDatagram) (ResultU64NetworkErrorCode, error) {
 	return nil, fmt.Errorf("wasi:sockets/udp.outgoing-datagram-stream.send: %w", wasierr.ErrNotImplemented)
 }
+
 func (outgoingDatagramStreamImpl) Subscribe(_ context.Context) (*poll.PollableHandle, error) {
 	return nil, fmt.Errorf("wasi:sockets/udp.outgoing-datagram-stream.subscribe: %w", wasierr.ErrNotImplemented)
 }

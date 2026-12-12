@@ -205,6 +205,7 @@ var (
 func NewFieldsHandle(impl Fields) *FieldsHandle {
 	return gen.NewFieldsHandle(impl)
 }
+
 func NewFieldsHandleIn(definer *host.ComponentInstance, impl Fields) *FieldsHandle {
 	return gen.NewFieldsHandleIn(definer, impl)
 }
@@ -212,6 +213,7 @@ func NewFieldsHandleIn(definer *host.ComponentInstance, impl Fields) *FieldsHand
 func NewIncomingRequestHandle(impl IncomingRequest) *IncomingRequestHandle {
 	return gen.NewIncomingRequestHandle(impl)
 }
+
 func NewIncomingRequestHandleIn(definer *host.ComponentInstance, impl IncomingRequest) *IncomingRequestHandle {
 	return gen.NewIncomingRequestHandleIn(definer, impl)
 }
@@ -219,6 +221,7 @@ func NewIncomingRequestHandleIn(definer *host.ComponentInstance, impl IncomingRe
 func NewOutgoingRequestHandle(impl OutgoingRequest) *OutgoingRequestHandle {
 	return gen.NewOutgoingRequestHandle(impl)
 }
+
 func NewOutgoingRequestHandleIn(definer *host.ComponentInstance, impl OutgoingRequest) *OutgoingRequestHandle {
 	return gen.NewOutgoingRequestHandleIn(definer, impl)
 }
@@ -226,6 +229,7 @@ func NewOutgoingRequestHandleIn(definer *host.ComponentInstance, impl OutgoingRe
 func NewRequestOptionsHandle(impl RequestOptions) *RequestOptionsHandle {
 	return gen.NewRequestOptionsHandle(impl)
 }
+
 func NewRequestOptionsHandleIn(definer *host.ComponentInstance, impl RequestOptions) *RequestOptionsHandle {
 	return gen.NewRequestOptionsHandleIn(definer, impl)
 }
@@ -233,6 +237,7 @@ func NewRequestOptionsHandleIn(definer *host.ComponentInstance, impl RequestOpti
 func NewResponseOutparamHandle(impl ResponseOutparam) *ResponseOutparamHandle {
 	return gen.NewResponseOutparamHandle(impl)
 }
+
 func NewResponseOutparamHandleIn(definer *host.ComponentInstance, impl ResponseOutparam) *ResponseOutparamHandle {
 	return gen.NewResponseOutparamHandleIn(definer, impl)
 }
@@ -240,6 +245,7 @@ func NewResponseOutparamHandleIn(definer *host.ComponentInstance, impl ResponseO
 func NewIncomingResponseHandle(impl IncomingResponse) *IncomingResponseHandle {
 	return gen.NewIncomingResponseHandle(impl)
 }
+
 func NewIncomingResponseHandleIn(definer *host.ComponentInstance, impl IncomingResponse) *IncomingResponseHandle {
 	return gen.NewIncomingResponseHandleIn(definer, impl)
 }
@@ -247,6 +253,7 @@ func NewIncomingResponseHandleIn(definer *host.ComponentInstance, impl IncomingR
 func NewIncomingBodyHandle(impl IncomingBody) *IncomingBodyHandle {
 	return gen.NewIncomingBodyHandle(impl)
 }
+
 func NewIncomingBodyHandleIn(definer *host.ComponentInstance, impl IncomingBody) *IncomingBodyHandle {
 	return gen.NewIncomingBodyHandleIn(definer, impl)
 }
@@ -254,6 +261,7 @@ func NewIncomingBodyHandleIn(definer *host.ComponentInstance, impl IncomingBody)
 func NewFutureTrailersHandle(impl FutureTrailers) *FutureTrailersHandle {
 	return gen.NewFutureTrailersHandle(impl)
 }
+
 func NewFutureTrailersHandleIn(definer *host.ComponentInstance, impl FutureTrailers) *FutureTrailersHandle {
 	return gen.NewFutureTrailersHandleIn(definer, impl)
 }
@@ -261,6 +269,7 @@ func NewFutureTrailersHandleIn(definer *host.ComponentInstance, impl FutureTrail
 func NewOutgoingResponseHandle(impl OutgoingResponse) *OutgoingResponseHandle {
 	return gen.NewOutgoingResponseHandle(impl)
 }
+
 func NewOutgoingResponseHandleIn(definer *host.ComponentInstance, impl OutgoingResponse) *OutgoingResponseHandle {
 	return gen.NewOutgoingResponseHandleIn(definer, impl)
 }
@@ -268,6 +277,7 @@ func NewOutgoingResponseHandleIn(definer *host.ComponentInstance, impl OutgoingR
 func NewOutgoingBodyHandle(impl OutgoingBody) *OutgoingBodyHandle {
 	return gen.NewOutgoingBodyHandle(impl)
 }
+
 func NewOutgoingBodyHandleIn(definer *host.ComponentInstance, impl OutgoingBody) *OutgoingBodyHandle {
 	return gen.NewOutgoingBodyHandleIn(definer, impl)
 }
@@ -275,6 +285,7 @@ func NewOutgoingBodyHandleIn(definer *host.ComponentInstance, impl OutgoingBody)
 func NewFutureIncomingResponseHandle(impl FutureIncomingResponse) *FutureIncomingResponseHandle {
 	return gen.NewFutureIncomingResponseHandle(impl)
 }
+
 func NewFutureIncomingResponseHandleIn(definer *host.ComponentInstance, impl FutureIncomingResponse) *FutureIncomingResponseHandle {
 	return gen.NewFutureIncomingResponseHandleIn(definer, impl)
 }
@@ -285,18 +296,23 @@ type incomingRequestImpl struct{}
 func (incomingRequestImpl) Authority(_ context.Context) (OptionString, error) {
 	return OptionString{}, fmt.Errorf("wasi:http/types.incoming-request.authority: %w", wasierr.ErrNotImplemented)
 }
+
 func (incomingRequestImpl) Consume(_ context.Context) (ResultIncomingBody_, error) {
 	return nil, fmt.Errorf("wasi:http/types.incoming-request.consume: %w", wasierr.ErrNotImplemented)
 }
+
 func (incomingRequestImpl) Headers(_ context.Context) (*FieldsHandle, error) {
 	return nil, fmt.Errorf("wasi:http/types.incoming-request.headers: %w", wasierr.ErrNotImplemented)
 }
+
 func (incomingRequestImpl) Method(_ context.Context) (Method, error) {
 	return nil, fmt.Errorf("wasi:http/types.incoming-request.method: %w", wasierr.ErrNotImplemented)
 }
+
 func (incomingRequestImpl) PathWithQuery(_ context.Context) (OptionString, error) {
 	return OptionString{}, fmt.Errorf("wasi:http/types.incoming-request.path-with-query: %w", wasierr.ErrNotImplemented)
 }
+
 func (incomingRequestImpl) Scheme(_ context.Context) (OptionScheme, error) {
 	return OptionScheme{}, fmt.Errorf("wasi:http/types.incoming-request.scheme: %w", wasierr.ErrNotImplemented)
 }
@@ -314,12 +330,15 @@ type outgoingResponseImpl struct{}
 func (outgoingResponseImpl) Body(_ context.Context) (ResultOutgoingBody_, error) {
 	return nil, fmt.Errorf("wasi:http/types.outgoing-response.body: %w", wasierr.ErrNotImplemented)
 }
+
 func (outgoingResponseImpl) Headers(_ context.Context) (*FieldsHandle, error) {
 	return nil, fmt.Errorf("wasi:http/types.outgoing-response.headers: %w", wasierr.ErrNotImplemented)
 }
+
 func (outgoingResponseImpl) SetStatusCode(_ context.Context, _ uint16) (Result__, error) {
 	return nil, fmt.Errorf("wasi:http/types.outgoing-response.set-status-code: %w", wasierr.ErrNotImplemented)
 }
+
 func (outgoingResponseImpl) StatusCode(_ context.Context) (uint16, error) {
 	return 0, fmt.Errorf("wasi:http/types.outgoing-response.status-code: %w", wasierr.ErrNotImplemented)
 }
@@ -330,6 +349,7 @@ type futureIncomingResponseImpl struct{}
 func (futureIncomingResponseImpl) Get(_ context.Context) (OptionResultResultIncomingResponseErrorCode_, error) {
 	return OptionResultResultIncomingResponseErrorCode_{}, fmt.Errorf("wasi:http/types.future-incoming-response.get: %w", wasierr.ErrNotImplemented)
 }
+
 func (futureIncomingResponseImpl) Subscribe(_ context.Context) (*poll.PollableHandle, error) {
 	return nil, fmt.Errorf("wasi:http/types.future-incoming-response.subscribe: %w", wasierr.ErrNotImplemented)
 }

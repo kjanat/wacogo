@@ -30,7 +30,8 @@ func WrapInstance(caller *host.ComponentInstance, callee *wacogo.ComponentInstan
 	w_.fnSubtract = host.WrapExportedFunc(callee.ExportedFunc("subtract"))
 	return w_
 }
-func (w *calcWrapper) Add(ctx context.Context, a uint32, b uint32) (uint32, error) {
+
+func (w *calcWrapper) Add(ctx context.Context, a, b uint32) (uint32, error) {
 	var resVal_ uint32
 	arg0_ := a
 	arg1_ := b
@@ -53,7 +54,7 @@ func (w *calcWrapper) Add(ctx context.Context, a uint32, b uint32) (uint32, erro
 	return resVal_, nil
 }
 
-func (w *calcWrapper) Multiply(ctx context.Context, a uint32, b uint32) (uint32, error) {
+func (w *calcWrapper) Multiply(ctx context.Context, a, b uint32) (uint32, error) {
 	var resVal_ uint32
 	arg0_ := a
 	arg1_ := b
@@ -76,7 +77,7 @@ func (w *calcWrapper) Multiply(ctx context.Context, a uint32, b uint32) (uint32,
 	return resVal_, nil
 }
 
-func (w *calcWrapper) Subtract(ctx context.Context, a uint32, b uint32) (uint32, error) {
+func (w *calcWrapper) Subtract(ctx context.Context, a, b uint32) (uint32, error) {
 	var resVal_ uint32
 	arg0_ := a
 	arg1_ := b

@@ -16,7 +16,7 @@ func (e *ErrNotValidExternName) Error() string { return e.msg }
 
 // ValidateExternName validates a component extern name (used for both imports and exports).
 // kind should be "import" or "export".
-func ValidateExternName(raw string, kind string) error {
+func ValidateExternName(raw, kind string) error {
 	if raw == "" {
 		return fmt.Errorf("`` is not in kebab case")
 	}

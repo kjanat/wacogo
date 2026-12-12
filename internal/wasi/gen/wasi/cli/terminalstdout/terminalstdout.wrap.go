@@ -26,6 +26,7 @@ func WrapInstance(caller *host.ComponentInstance, callee *wacogo.ComponentInstan
 	w_.fnGetTerminalStdout = host.WrapExportedFunc(callee.ExportedFunc("get-terminal-stdout"))
 	return w_
 }
+
 func (w *terminalStdoutWrapper) GetTerminalStdout(ctx context.Context) (OptionTerminalOutputResource, error) {
 	var resVal_ OptionTerminalOutputResource
 	{

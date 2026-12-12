@@ -399,17 +399,21 @@ func HandleValueFor(cc *host.CallContext, owner *host.ComponentInstance, h handl
 }
 
 // ResultCounterString corresponds to a WIT result<...> type.
-type ResultCounterString interface{ isResultCounterString() }
-type ResultCounterStringOk struct{ Value *CounterHandle }
-type ResultCounterStringErr struct{ Value string }
+type (
+	ResultCounterString    interface{ isResultCounterString() }
+	ResultCounterStringOk  struct{ Value *CounterHandle }
+	ResultCounterStringErr struct{ Value string }
+)
 
 func (ResultCounterStringOk) isResultCounterString()  {}
 func (ResultCounterStringErr) isResultCounterString() {}
 
 // ResultGaugeFailuresFailure corresponds to a WIT result<...> type.
-type ResultGaugeFailuresFailure interface{ isResultGaugeFailuresFailure() }
-type ResultGaugeFailuresFailureOk struct{ Value *GaugeHandle }
-type ResultGaugeFailuresFailureErr struct{ Value failures.Failure }
+type (
+	ResultGaugeFailuresFailure    interface{ isResultGaugeFailuresFailure() }
+	ResultGaugeFailuresFailureOk  struct{ Value *GaugeHandle }
+	ResultGaugeFailuresFailureErr struct{ Value failures.Failure }
+)
 
 func (ResultGaugeFailuresFailureOk) isResultGaugeFailuresFailure()  {}
 func (ResultGaugeFailuresFailureErr) isResultGaugeFailuresFailure() {}

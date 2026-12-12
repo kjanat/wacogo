@@ -31,9 +31,11 @@ type Exit interface {
 }
 
 // Result__ corresponds to a WIT result<...> type.
-type Result__ interface{ isResult__() }
-type Result__Ok struct{}
-type Result__Err struct{}
+type (
+	Result__    interface{ isResult__() }
+	Result__Ok  struct{}
+	Result__Err struct{}
+)
 
 func (Result__Ok) isResult__()  {}
 func (Result__Err) isResult__() {}

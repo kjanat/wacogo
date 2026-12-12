@@ -17,7 +17,7 @@ const InterfaceName = "example:demo/midpoint"
 // Resource-typed parameters and results appear as *<R>Handle values that can
 // be passed across component boundaries.
 type Midpoint interface {
-	Avg(ctx context.Context, a Point, b Point) (Point, error)
+	Avg(ctx context.Context, a, b Point) (Point, error)
 }
 
 // Point corresponds to the WIT record point.

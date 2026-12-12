@@ -34,6 +34,7 @@ func WrapInstance(caller *host.ComponentInstance, callee *wacogo.ComponentInstan
 	w_.fnGaugeLevel = host.WrapExportedFunc(callee.ExportedFunc("[method]gauge.level"))
 	return w_
 }
+
 func (w *countersWrapper) NewCounter(ctx context.Context, start uint32) (ResultCounterString, error) {
 	var resVal_ ResultCounterString
 	arg0_ := start

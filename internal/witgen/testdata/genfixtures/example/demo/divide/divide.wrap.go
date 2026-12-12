@@ -26,7 +26,8 @@ func WrapInstance(caller *host.ComponentInstance, callee *wacogo.ComponentInstan
 	w_.fnDivide = host.WrapExportedFunc(callee.ExportedFunc("divide"))
 	return w_
 }
-func (w *divideWrapper) Divide(ctx context.Context, a uint32, b uint32) (ResultU32String, error) {
+
+func (w *divideWrapper) Divide(ctx context.Context, a, b uint32) (ResultU32String, error) {
 	var resVal_ ResultU32String
 	arg0_ := a
 	arg1_ := b

@@ -27,6 +27,7 @@ func WrapInstance(caller *host.ComponentInstance, callee *wacogo.ComponentInstan
 	w_.fnCreateTcpSocket = host.WrapExportedFunc(callee.ExportedFunc("create-tcp-socket"))
 	return w_
 }
+
 func (w *tcpCreateSocketWrapper) CreateTcpSocket(ctx context.Context, addressFamily network.IpAddressFamily) (ResultTcpSocketNetworkErrorCode, error) {
 	var resVal_ ResultTcpSocketNetworkErrorCode
 	arg0_ := addressFamily

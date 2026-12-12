@@ -27,6 +27,7 @@ func WrapInstance(caller *host.ComponentInstance, callee *wacogo.ComponentInstan
 	w_.fnAdopt = host.WrapExportedFunc(callee.ExportedFunc("adopt"))
 	return w_
 }
+
 func (w *registryWrapper) Adopt(ctx context.Context, g *counters.GaugeHandle) (int32, error) {
 	var resVal_ int32
 	arg0_ := g

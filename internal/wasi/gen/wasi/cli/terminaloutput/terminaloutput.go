@@ -26,12 +26,10 @@ const InterfaceName = "wasi:cli/terminal-output@0.2.8"
 // In the future, this may include functions for querying the terminal
 // size, being notified of terminal size changes, querying supported
 // features, and so on.
-type TerminalOutput interface {
-}
+type TerminalOutput interface{}
 
 // The output side of a terminal.
-type TerminalOutputResource interface {
-}
+type TerminalOutputResource interface{}
 
 // TerminalOutputResourceHandle is a Go-side reference to a terminal-output resource. It embeds
 // TerminalOutputResource, so resource methods can be called directly on the handle.

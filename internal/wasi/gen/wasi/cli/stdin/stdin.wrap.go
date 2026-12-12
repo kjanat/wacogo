@@ -27,6 +27,7 @@ func WrapInstance(caller *host.ComponentInstance, callee *wacogo.ComponentInstan
 	w_.fnGetStdin = host.WrapExportedFunc(callee.ExportedFunc("get-stdin"))
 	return w_
 }
+
 func (w *stdinWrapper) GetStdin(ctx context.Context) (*streams.InputStreamHandle, error) {
 	var resVal_ *streams.InputStreamHandle
 	{

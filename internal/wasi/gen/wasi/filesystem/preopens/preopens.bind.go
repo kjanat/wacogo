@@ -5835,7 +5835,7 @@ type typesDescriptorForwarder struct {
 	fns    *typesDescriptorFwdFns
 }
 
-func (f *typesDescriptorForwarder) Advise(ctx context.Context, offset uint64, length uint64, advice types.Advice) (types.Result_ErrorCode, error) {
+func (f *typesDescriptorForwarder) Advise(ctx context.Context, offset, length uint64, advice types.Advice) (types.Result_ErrorCode, error) {
 	var resVal_ types.Result_ErrorCode
 	arg0_ := offset
 	arg1_ := length
@@ -6141,7 +6141,7 @@ func (f *typesDescriptorForwarder) OpenAt(ctx context.Context, pathFlags types.P
 	return resVal_, nil
 }
 
-func (f *typesDescriptorForwarder) Read(ctx context.Context, length uint64, offset uint64) (types.ResultTupleListU8BoolErrorCode, error) {
+func (f *typesDescriptorForwarder) Read(ctx context.Context, length, offset uint64) (types.ResultTupleListU8BoolErrorCode, error) {
 	var resVal_ types.ResultTupleListU8BoolErrorCode
 	arg0_ := length
 	arg1_ := offset
@@ -6350,7 +6350,7 @@ func (f *typesDescriptorForwarder) SetSize(ctx context.Context, size uint64) (ty
 	return resVal_, nil
 }
 
-func (f *typesDescriptorForwarder) SetTimes(ctx context.Context, dataAccessTimestamp types.NewTimestamp, dataModificationTimestamp types.NewTimestamp) (types.Result_ErrorCode, error) {
+func (f *typesDescriptorForwarder) SetTimes(ctx context.Context, dataAccessTimestamp, dataModificationTimestamp types.NewTimestamp) (types.Result_ErrorCode, error) {
 	var resVal_ types.Result_ErrorCode
 	arg0_ := dataAccessTimestamp
 	arg1_ := dataModificationTimestamp
@@ -6382,7 +6382,7 @@ func (f *typesDescriptorForwarder) SetTimes(ctx context.Context, dataAccessTimes
 	return resVal_, nil
 }
 
-func (f *typesDescriptorForwarder) SetTimesAt(ctx context.Context, pathFlags types.PathFlags, path string, dataAccessTimestamp types.NewTimestamp, dataModificationTimestamp types.NewTimestamp) (types.Result_ErrorCode, error) {
+func (f *typesDescriptorForwarder) SetTimesAt(ctx context.Context, pathFlags types.PathFlags, path string, dataAccessTimestamp, dataModificationTimestamp types.NewTimestamp) (types.Result_ErrorCode, error) {
 	var resVal_ types.Result_ErrorCode
 	arg0_ := pathFlags
 	arg1_ := path
@@ -6474,7 +6474,7 @@ func (f *typesDescriptorForwarder) StatAt(ctx context.Context, pathFlags types.P
 	return resVal_, nil
 }
 
-func (f *typesDescriptorForwarder) SymlinkAt(ctx context.Context, oldPath string, newPath string) (types.Result_ErrorCode, error) {
+func (f *typesDescriptorForwarder) SymlinkAt(ctx context.Context, oldPath, newPath string) (types.Result_ErrorCode, error) {
 	var resVal_ types.Result_ErrorCode
 	arg0_ := oldPath
 	arg1_ := newPath

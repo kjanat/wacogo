@@ -142,7 +142,8 @@ func (v *flatTransferVisitor) VisitString() {
 			dstPtr, outCoded := transferStringContent(ctx, tc, srcPtr, srcCoded, src)
 			tc.registers[ptrSlot] = uint64(dstPtr)
 			tc.registers[lenSlot] = uint64(outCoded)
-		})
+		},
+	)
 }
 
 func (v *flatTransferVisitor) VisitList(elem Type) {
@@ -168,7 +169,8 @@ func (v *flatTransferVisitor) VisitList(elem Type) {
 				dstPtr, outN := transferListBulk(ctx, tc, srcPtr, n, elemSize, elemAlign, src)
 				tc.registers[ptrSlot] = uint64(dstPtr)
 				tc.registers[lenSlot] = uint64(outN)
-			})
+			},
+		)
 		return
 	}
 	subSteps := child.out
@@ -184,7 +186,8 @@ func (v *flatTransferVisitor) VisitList(elem Type) {
 			dstPtr, outN := transferListContent(ctx, tc, srcPtr, n, elemSize, elemAlign, subSteps, src)
 			tc.registers[ptrSlot] = uint64(dstPtr)
 			tc.registers[lenSlot] = uint64(outN)
-		})
+		},
+	)
 }
 
 func (v *flatTransferVisitor) VisitRecord(fields []RecordField) {
@@ -314,7 +317,8 @@ func (v *flatTransferVisitor) VisitVariant(cases []VariantCase) {
 			for i := entries[disc].caseLocalSlots; i < joinedSlots; i++ {
 				tc.registers[payloadStart+i] = 0
 			}
-		})
+		},
+	)
 }
 
 func (v *flatTransferVisitor) VisitOption(inner Type) {

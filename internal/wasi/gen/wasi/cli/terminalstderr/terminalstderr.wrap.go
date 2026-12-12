@@ -26,6 +26,7 @@ func WrapInstance(caller *host.ComponentInstance, callee *wacogo.ComponentInstan
 	w_.fnGetTerminalStderr = host.WrapExportedFunc(callee.ExportedFunc("get-terminal-stderr"))
 	return w_
 }
+
 func (w *terminalStderrWrapper) GetTerminalStderr(ctx context.Context) (OptionTerminalOutputResource, error) {
 	var resVal_ OptionTerminalOutputResource
 	{

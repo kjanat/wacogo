@@ -130,6 +130,7 @@ func WrapInstance(caller *host.ComponentInstance, callee *wacogo.ComponentInstan
 	w_.fnFutureIncomingResponseSubscribe = host.WrapExportedFunc(callee.ExportedFunc("[method]future-incoming-response.subscribe"))
 	return w_
 }
+
 func (w *typesWrapper) HTTPErrorCode(ctx context.Context, err *wioerror.ErrorResourceHandle) (OptionErrorCode, error) {
 	var resVal_ OptionErrorCode
 	arg0_ := err

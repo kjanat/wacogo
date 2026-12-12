@@ -448,7 +448,8 @@ func optU32ToU64(o Optional[uint32]) Optional[uint64] {
 // For imports: the actual (provided) limits must be at least as restrictive.
 // actual.min >= expected.min, and if expected has max, actual must have max <= expected.max
 func checkCoreLimitsMatch(entity string, expectedMin uint64, expectedMax Optional[uint64],
-	actualMin uint64, actualMax Optional[uint64]) error {
+	actualMin uint64, actualMax Optional[uint64],
+) error {
 	if actualMin < expectedMin {
 		return fmt.Errorf("mismatch in %s limits: expected min %d, got %d", entity, expectedMin, actualMin)
 	}

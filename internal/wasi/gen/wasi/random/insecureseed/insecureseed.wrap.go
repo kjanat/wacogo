@@ -26,6 +26,7 @@ func WrapInstance(caller *host.ComponentInstance, callee *wacogo.ComponentInstan
 	w_.fnInsecureSeed = host.WrapExportedFunc(callee.ExportedFunc("insecure-seed"))
 	return w_
 }
+
 func (w *insecureSeedWrapper) InsecureSeed(ctx context.Context) (TupleU64U64, error) {
 	var resVal_ TupleU64U64
 	{

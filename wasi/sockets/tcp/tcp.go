@@ -64,6 +64,7 @@ type (
 func NewTcpSocketHandle(impl TcpSocket) *TcpSocketHandle {
 	return gen.NewTcpSocketHandle(impl)
 }
+
 func NewTcpSocketHandleIn(definer *host.ComponentInstance, impl TcpSocket) *TcpSocketHandle {
 	return gen.NewTcpSocketHandleIn(definer, impl)
 }
@@ -75,84 +76,111 @@ type tcpSocketImpl struct{}
 func (tcpSocketImpl) Accept(_ context.Context) (ResultTupleTcpSocketInputStreamOutputStreamNetworkErrorCode, error) {
 	return nil, fmt.Errorf("wasi:sockets/tcp.tcp-socket.accept: %w", wasierr.ErrNotImplemented)
 }
+
 func (tcpSocketImpl) AddressFamily(_ context.Context) (network.IpAddressFamily, error) {
 	return 0, fmt.Errorf("wasi:sockets/tcp.tcp-socket.address-family: %w", wasierr.ErrNotImplemented)
 }
+
 func (tcpSocketImpl) FinishBind(_ context.Context) (Result_NetworkErrorCode, error) {
 	return nil, fmt.Errorf("wasi:sockets/tcp.tcp-socket.finish-bind: %w", wasierr.ErrNotImplemented)
 }
+
 func (tcpSocketImpl) FinishConnect(_ context.Context) (ResultTupleInputStreamOutputStreamNetworkErrorCode, error) {
 	return nil, fmt.Errorf("wasi:sockets/tcp.tcp-socket.finish-connect: %w", wasierr.ErrNotImplemented)
 }
+
 func (tcpSocketImpl) FinishListen(_ context.Context) (Result_NetworkErrorCode, error) {
 	return nil, fmt.Errorf("wasi:sockets/tcp.tcp-socket.finish-listen: %w", wasierr.ErrNotImplemented)
 }
+
 func (tcpSocketImpl) HopLimit(_ context.Context) (ResultU8NetworkErrorCode, error) {
 	return nil, fmt.Errorf("wasi:sockets/tcp.tcp-socket.hop-limit: %w", wasierr.ErrNotImplemented)
 }
+
 func (tcpSocketImpl) IsListening(_ context.Context) (bool, error) {
 	return false, fmt.Errorf("wasi:sockets/tcp.tcp-socket.is-listening: %w", wasierr.ErrNotImplemented)
 }
+
 func (tcpSocketImpl) KeepAliveCount(_ context.Context) (ResultU32NetworkErrorCode, error) {
 	return nil, fmt.Errorf("wasi:sockets/tcp.tcp-socket.keep-alive-count: %w", wasierr.ErrNotImplemented)
 }
+
 func (tcpSocketImpl) KeepAliveEnabled(_ context.Context) (ResultBoolNetworkErrorCode, error) {
 	return nil, fmt.Errorf("wasi:sockets/tcp.tcp-socket.keep-alive-enabled: %w", wasierr.ErrNotImplemented)
 }
+
 func (tcpSocketImpl) KeepAliveIdleTime(_ context.Context) (ResultU64NetworkErrorCode, error) {
 	return nil, fmt.Errorf("wasi:sockets/tcp.tcp-socket.keep-alive-idle-time: %w", wasierr.ErrNotImplemented)
 }
+
 func (tcpSocketImpl) KeepAliveInterval(_ context.Context) (ResultU64NetworkErrorCode, error) {
 	return nil, fmt.Errorf("wasi:sockets/tcp.tcp-socket.keep-alive-interval: %w", wasierr.ErrNotImplemented)
 }
+
 func (tcpSocketImpl) LocalAddress(_ context.Context) (ResultNetworkIpSocketAddressNetworkErrorCode, error) {
 	return nil, fmt.Errorf("wasi:sockets/tcp.tcp-socket.local-address: %w", wasierr.ErrNotImplemented)
 }
+
 func (tcpSocketImpl) ReceiveBufferSize(_ context.Context) (ResultU64NetworkErrorCode, error) {
 	return nil, fmt.Errorf("wasi:sockets/tcp.tcp-socket.receive-buffer-size: %w", wasierr.ErrNotImplemented)
 }
+
 func (tcpSocketImpl) RemoteAddress(_ context.Context) (ResultNetworkIpSocketAddressNetworkErrorCode, error) {
 	return nil, fmt.Errorf("wasi:sockets/tcp.tcp-socket.remote-address: %w", wasierr.ErrNotImplemented)
 }
+
 func (tcpSocketImpl) SendBufferSize(_ context.Context) (ResultU64NetworkErrorCode, error) {
 	return nil, fmt.Errorf("wasi:sockets/tcp.tcp-socket.send-buffer-size: %w", wasierr.ErrNotImplemented)
 }
+
 func (tcpSocketImpl) SetHopLimit(_ context.Context, _ uint8) (Result_NetworkErrorCode, error) {
 	return nil, fmt.Errorf("wasi:sockets/tcp.tcp-socket.set-hop-limit: %w", wasierr.ErrNotImplemented)
 }
+
 func (tcpSocketImpl) SetKeepAliveCount(_ context.Context, _ uint32) (Result_NetworkErrorCode, error) {
 	return nil, fmt.Errorf("wasi:sockets/tcp.tcp-socket.set-keep-alive-count: %w", wasierr.ErrNotImplemented)
 }
+
 func (tcpSocketImpl) SetKeepAliveEnabled(_ context.Context, _ bool) (Result_NetworkErrorCode, error) {
 	return nil, fmt.Errorf("wasi:sockets/tcp.tcp-socket.set-keep-alive-enabled: %w", wasierr.ErrNotImplemented)
 }
+
 func (tcpSocketImpl) SetKeepAliveIdleTime(_ context.Context, _ uint64) (Result_NetworkErrorCode, error) {
 	return nil, fmt.Errorf("wasi:sockets/tcp.tcp-socket.set-keep-alive-idle-time: %w", wasierr.ErrNotImplemented)
 }
+
 func (tcpSocketImpl) SetKeepAliveInterval(_ context.Context, _ uint64) (Result_NetworkErrorCode, error) {
 	return nil, fmt.Errorf("wasi:sockets/tcp.tcp-socket.set-keep-alive-interval: %w", wasierr.ErrNotImplemented)
 }
+
 func (tcpSocketImpl) SetListenBacklogSize(_ context.Context, _ uint64) (Result_NetworkErrorCode, error) {
 	return nil, fmt.Errorf("wasi:sockets/tcp.tcp-socket.set-listen-backlog-size: %w", wasierr.ErrNotImplemented)
 }
+
 func (tcpSocketImpl) SetReceiveBufferSize(_ context.Context, _ uint64) (Result_NetworkErrorCode, error) {
 	return nil, fmt.Errorf("wasi:sockets/tcp.tcp-socket.set-receive-buffer-size: %w", wasierr.ErrNotImplemented)
 }
+
 func (tcpSocketImpl) SetSendBufferSize(_ context.Context, _ uint64) (Result_NetworkErrorCode, error) {
 	return nil, fmt.Errorf("wasi:sockets/tcp.tcp-socket.set-send-buffer-size: %w", wasierr.ErrNotImplemented)
 }
+
 func (tcpSocketImpl) Shutdown(_ context.Context, _ ShutdownType) (Result_NetworkErrorCode, error) {
 	return nil, fmt.Errorf("wasi:sockets/tcp.tcp-socket.shutdown: %w", wasierr.ErrNotImplemented)
 }
+
 func (tcpSocketImpl) StartBind(_ context.Context, _ *network.NetworkResourceHandle, _ network.IpSocketAddress) (Result_NetworkErrorCode, error) {
 	return nil, fmt.Errorf("wasi:sockets/tcp.tcp-socket.start-bind: %w", wasierr.ErrNotImplemented)
 }
+
 func (tcpSocketImpl) StartConnect(_ context.Context, _ *network.NetworkResourceHandle, _ network.IpSocketAddress) (Result_NetworkErrorCode, error) {
 	return nil, fmt.Errorf("wasi:sockets/tcp.tcp-socket.start-connect: %w", wasierr.ErrNotImplemented)
 }
+
 func (tcpSocketImpl) StartListen(_ context.Context) (Result_NetworkErrorCode, error) {
 	return nil, fmt.Errorf("wasi:sockets/tcp.tcp-socket.start-listen: %w", wasierr.ErrNotImplemented)
 }
+
 func (tcpSocketImpl) Subscribe(_ context.Context) (*poll.PollableHandle, error) {
 	return nil, fmt.Errorf("wasi:sockets/tcp.tcp-socket.subscribe: %w", wasierr.ErrNotImplemented)
 }

@@ -189,12 +189,15 @@ var (
 func NewDescriptorHandle(impl Descriptor) *DescriptorHandle {
 	return gen.NewDescriptorHandle(impl)
 }
+
 func NewDescriptorHandleIn(definer *host.ComponentInstance, impl Descriptor) *DescriptorHandle {
 	return gen.NewDescriptorHandleIn(definer, impl)
 }
+
 func NewDirectoryEntryStreamHandle(impl DirectoryEntryStream) *DirectoryEntryStreamHandle {
 	return gen.NewDirectoryEntryStreamHandle(impl)
 }
+
 func NewDirectoryEntryStreamHandleIn(definer *host.ComponentInstance, impl DirectoryEntryStream) *DirectoryEntryStreamHandle {
 	return gen.NewDirectoryEntryStreamHandleIn(definer, impl)
 }
@@ -207,84 +210,110 @@ func (impl) FilesystemErrorCode(_ context.Context, _ *wioerror.ErrorResourceHand
 
 type descriptorImpl struct{}
 
-func (descriptorImpl) Advise(_ context.Context, _ uint64, _ uint64, _ Advice) (Result_ErrorCode, error) {
+func (descriptorImpl) Advise(_ context.Context, _, _ uint64, _ Advice) (Result_ErrorCode, error) {
 	return nil, fmt.Errorf("wasi:filesystem/types.descriptor.advise: %w", wasierr.ErrNotImplemented)
 }
+
 func (descriptorImpl) AppendViaStream(_ context.Context) (ResultOutputStreamErrorCode, error) {
 	return nil, fmt.Errorf("wasi:filesystem/types.descriptor.append-via-stream: %w", wasierr.ErrNotImplemented)
 }
+
 func (descriptorImpl) CreateDirectoryAt(_ context.Context, _ string) (Result_ErrorCode, error) {
 	return nil, fmt.Errorf("wasi:filesystem/types.descriptor.create-directory-at: %w", wasierr.ErrNotImplemented)
 }
+
 func (descriptorImpl) GetFlags(_ context.Context) (ResultDescriptorFlagsErrorCode, error) {
 	return nil, fmt.Errorf("wasi:filesystem/types.descriptor.get-flags: %w", wasierr.ErrNotImplemented)
 }
+
 func (descriptorImpl) GetType(_ context.Context) (ResultDescriptorTypeErrorCode, error) {
 	return nil, fmt.Errorf("wasi:filesystem/types.descriptor.get-type: %w", wasierr.ErrNotImplemented)
 }
+
 func (descriptorImpl) IsSameObject(_ context.Context, _ *DescriptorHandle) (bool, error) {
 	return false, fmt.Errorf("wasi:filesystem/types.descriptor.is-same-object: %w", wasierr.ErrNotImplemented)
 }
+
 func (descriptorImpl) LinkAt(_ context.Context, _ PathFlags, _ string, _ *DescriptorHandle, _ string) (Result_ErrorCode, error) {
 	return nil, fmt.Errorf("wasi:filesystem/types.descriptor.link-at: %w", wasierr.ErrNotImplemented)
 }
+
 func (descriptorImpl) MetadataHash(_ context.Context) (ResultMetadataHashValueErrorCode, error) {
 	return nil, fmt.Errorf("wasi:filesystem/types.descriptor.metadata-hash: %w", wasierr.ErrNotImplemented)
 }
+
 func (descriptorImpl) MetadataHashAt(_ context.Context, _ PathFlags, _ string) (ResultMetadataHashValueErrorCode, error) {
 	return nil, fmt.Errorf("wasi:filesystem/types.descriptor.metadata-hash-at: %w", wasierr.ErrNotImplemented)
 }
+
 func (descriptorImpl) OpenAt(_ context.Context, _ PathFlags, _ string, _ OpenFlags, _ DescriptorFlags) (ResultDescriptorErrorCode, error) {
 	return nil, fmt.Errorf("wasi:filesystem/types.descriptor.open-at: %w", wasierr.ErrNotImplemented)
 }
-func (descriptorImpl) Read(_ context.Context, _ uint64, _ uint64) (ResultTupleListU8BoolErrorCode, error) {
+
+func (descriptorImpl) Read(_ context.Context, _, _ uint64) (ResultTupleListU8BoolErrorCode, error) {
 	return nil, fmt.Errorf("wasi:filesystem/types.descriptor.read: %w", wasierr.ErrNotImplemented)
 }
+
 func (descriptorImpl) ReadDirectory(_ context.Context) (ResultDirectoryEntryStreamErrorCode, error) {
 	return nil, fmt.Errorf("wasi:filesystem/types.descriptor.read-directory: %w", wasierr.ErrNotImplemented)
 }
+
 func (descriptorImpl) ReadViaStream(_ context.Context, _ uint64) (ResultInputStreamErrorCode, error) {
 	return nil, fmt.Errorf("wasi:filesystem/types.descriptor.read-via-stream: %w", wasierr.ErrNotImplemented)
 }
+
 func (descriptorImpl) ReadlinkAt(_ context.Context, _ string) (ResultStringErrorCode, error) {
 	return nil, fmt.Errorf("wasi:filesystem/types.descriptor.readlink-at: %w", wasierr.ErrNotImplemented)
 }
+
 func (descriptorImpl) RemoveDirectoryAt(_ context.Context, _ string) (Result_ErrorCode, error) {
 	return nil, fmt.Errorf("wasi:filesystem/types.descriptor.remove-directory-at: %w", wasierr.ErrNotImplemented)
 }
+
 func (descriptorImpl) RenameAt(_ context.Context, _ string, _ *DescriptorHandle, _ string) (Result_ErrorCode, error) {
 	return nil, fmt.Errorf("wasi:filesystem/types.descriptor.rename-at: %w", wasierr.ErrNotImplemented)
 }
+
 func (descriptorImpl) SetSize(_ context.Context, _ uint64) (Result_ErrorCode, error) {
 	return nil, fmt.Errorf("wasi:filesystem/types.descriptor.set-size: %w", wasierr.ErrNotImplemented)
 }
-func (descriptorImpl) SetTimes(_ context.Context, _ NewTimestamp, _ NewTimestamp) (Result_ErrorCode, error) {
+
+func (descriptorImpl) SetTimes(_ context.Context, _, _ NewTimestamp) (Result_ErrorCode, error) {
 	return nil, fmt.Errorf("wasi:filesystem/types.descriptor.set-times: %w", wasierr.ErrNotImplemented)
 }
-func (descriptorImpl) SetTimesAt(_ context.Context, _ PathFlags, _ string, _ NewTimestamp, _ NewTimestamp) (Result_ErrorCode, error) {
+
+func (descriptorImpl) SetTimesAt(_ context.Context, _ PathFlags, _ string, _, _ NewTimestamp) (Result_ErrorCode, error) {
 	return nil, fmt.Errorf("wasi:filesystem/types.descriptor.set-times-at: %w", wasierr.ErrNotImplemented)
 }
+
 func (descriptorImpl) Stat(_ context.Context) (ResultDescriptorStatErrorCode, error) {
 	return nil, fmt.Errorf("wasi:filesystem/types.descriptor.stat: %w", wasierr.ErrNotImplemented)
 }
+
 func (descriptorImpl) StatAt(_ context.Context, _ PathFlags, _ string) (ResultDescriptorStatErrorCode, error) {
 	return nil, fmt.Errorf("wasi:filesystem/types.descriptor.stat-at: %w", wasierr.ErrNotImplemented)
 }
-func (descriptorImpl) SymlinkAt(_ context.Context, _ string, _ string) (Result_ErrorCode, error) {
+
+func (descriptorImpl) SymlinkAt(_ context.Context, _, _ string) (Result_ErrorCode, error) {
 	return nil, fmt.Errorf("wasi:filesystem/types.descriptor.symlink-at: %w", wasierr.ErrNotImplemented)
 }
+
 func (descriptorImpl) Sync(_ context.Context) (Result_ErrorCode, error) {
 	return nil, fmt.Errorf("wasi:filesystem/types.descriptor.sync: %w", wasierr.ErrNotImplemented)
 }
+
 func (descriptorImpl) SyncData(_ context.Context) (Result_ErrorCode, error) {
 	return nil, fmt.Errorf("wasi:filesystem/types.descriptor.sync-data: %w", wasierr.ErrNotImplemented)
 }
+
 func (descriptorImpl) UnlinkFileAt(_ context.Context, _ string) (Result_ErrorCode, error) {
 	return nil, fmt.Errorf("wasi:filesystem/types.descriptor.unlink-file-at: %w", wasierr.ErrNotImplemented)
 }
+
 func (descriptorImpl) Write(_ context.Context, _ []uint8, _ uint64) (ResultU64ErrorCode, error) {
 	return nil, fmt.Errorf("wasi:filesystem/types.descriptor.write: %w", wasierr.ErrNotImplemented)
 }
+
 func (descriptorImpl) WriteViaStream(_ context.Context, _ uint64) (ResultOutputStreamErrorCode, error) {
 	return nil, fmt.Errorf("wasi:filesystem/types.descriptor.write-via-stream: %w", wasierr.ErrNotImplemented)
 }

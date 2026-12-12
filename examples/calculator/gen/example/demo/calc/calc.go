@@ -17,7 +17,7 @@ const InterfaceName = "example:demo/calc"
 // Resource-typed parameters and results appear as *<R>Handle values that can
 // be passed across component boundaries.
 type Calc interface {
-	Add(ctx context.Context, a uint32, b uint32) (uint32, error)
-	Multiply(ctx context.Context, a uint32, b uint32) (uint32, error)
-	Subtract(ctx context.Context, a uint32, b uint32) (uint32, error)
+	Add(ctx context.Context, a, b uint32) (uint32, error)
+	Multiply(ctx context.Context, a, b uint32) (uint32, error)
+	Subtract(ctx context.Context, a, b uint32) (uint32, error)
 }

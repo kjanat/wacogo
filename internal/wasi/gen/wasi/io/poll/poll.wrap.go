@@ -30,6 +30,7 @@ func WrapInstance(caller *host.ComponentInstance, callee *wacogo.ComponentInstan
 	w_.fnPollableReady = host.WrapExportedFunc(callee.ExportedFunc("[method]pollable.ready"))
 	return w_
 }
+
 func (w *pollWrapper) Poll(ctx context.Context, in []*PollableHandle) ([]uint32, error) {
 	var resVal_ []uint32
 	arg0_ := in

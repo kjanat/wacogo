@@ -23,6 +23,7 @@ type (
 func NewTerminalInputResourceHandle(impl TerminalInputResource) *TerminalInputResourceHandle {
 	return gen.NewTerminalInputResourceHandle(impl)
 }
+
 func NewTerminalInputResourceHandleIn(definer *host.ComponentInstance, impl TerminalInputResource) *TerminalInputResourceHandle {
 	return gen.NewTerminalInputResourceHandleIn(definer, impl)
 }

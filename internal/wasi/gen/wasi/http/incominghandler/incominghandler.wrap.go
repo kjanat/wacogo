@@ -27,6 +27,7 @@ func WrapInstance(caller *host.ComponentInstance, callee *wacogo.ComponentInstan
 	w_.fnHandle = host.WrapExportedFunc(callee.ExportedFunc("handle"))
 	return w_
 }
+
 func (w *incomingHandlerWrapper) Handle(ctx context.Context, request *types.IncomingRequestHandle, responseOut *types.ResponseOutparamHandle) error {
 	arg0_ := request
 	arg1_ := responseOut

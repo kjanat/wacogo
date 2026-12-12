@@ -27,6 +27,7 @@ func WrapInstance(caller *host.ComponentInstance, callee *wacogo.ComponentInstan
 	w_.fnCreateUdpSocket = host.WrapExportedFunc(callee.ExportedFunc("create-udp-socket"))
 	return w_
 }
+
 func (w *udpCreateSocketWrapper) CreateUdpSocket(ctx context.Context, addressFamily network.IpAddressFamily) (ResultUdpSocketNetworkErrorCode, error) {
 	var resVal_ ResultUdpSocketNetworkErrorCode
 	arg0_ := addressFamily

@@ -31,9 +31,7 @@ func (impl) CreateTcpSocket(_ context.Context, _ network.IpAddressFamily) (Resul
 	return nil, fmt.Errorf("wasi:sockets/tcp-create-socket.create-tcp-socket: %w", wasierr.ErrNotImplemented)
 }
 
-var (
-	_ gen.TcpCreateSocket = impl{}
-)
+var _ gen.TcpCreateSocket = impl{}
 
 func NewInstance(
 	ctx context.Context,
