@@ -43,3 +43,7 @@
 - Dropping an incoming body or its stream closes the response without reading the rest of it.
 - `blocking-write-and-flush` reports a write failure as `last-operation-failed`.
 - `syncspec` confines archive extraction to the fixture mirror and rejects duplicate `.wast` entries without overwriting the first copy.
+
+[Unreleased]: https://github.com/kjanat/wacogo/compare/v0.3.10...HEAD
+[0.3.10]: https://github.com/kjanat/wacogo/compare/v0.3.9...v0.3.10
+[0.3.9]: https://github.com/kjanat/wacogo/compare/v0.3.8...v0.3.9
