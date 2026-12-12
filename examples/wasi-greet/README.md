@@ -29,8 +29,15 @@ go run github.com/kjanat/wacogo/examples/wasi-greet <component.wasm> <name> [exp
 - `iface#fn`: function `fn` in the exported instance `iface`
 - `fn`: the top-level export `fn`
 
-The repository has no prebuilt guest component. `main_test.go` builds one
-from WAT that imports `example:people/people` and returns `hello, <name>`.
+[`guest/greet.wat`](guest/greet.wat) is a guest that imports
+`example:people/people` and returns `hello, <name>`. Build and run it with:
+
+```sh
+wasm-tools parse examples/wasi-greet/guest/greet.wat -o greet.wasm
+go run github.com/kjanat/wacogo/examples/wasi-greet greet.wasm Bob
+```
+
+Expected: `hello, Bob`.
 
 ## Test
 
