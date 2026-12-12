@@ -3,27 +3,49 @@ package main
 import (
 	"bytes"
 	"context"
+	"os"
 	"strings"
 	"testing"
 )
 
+func wrappers(t *testing.T) map[string][]byte {
+	t.Helper()
+	out := map[string][]byte{"embedded": wrapperWasm}
+	if path := os.Getenv("JSINTERP_WRAPPER"); path != "" {
+		built, err := os.ReadFile(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		out["built"] = built
+	}
+	return out
+}
+
 func TestRun(t *testing.T) {
 	script := []byte("const greet = (who) => `hello, ${who}!`;\nconsole.log(greet('world'));\nconsole.log('1 + 2 =', 1 + 2);\n")
-	var stdout, stderr bytes.Buffer
-	if err := run(context.Background(), script, strings.NewReader(""), &stdout, &stderr); err != nil {
-		t.Fatalf("run: %v\nstderr:\n%s", err, stderr.String())
-	}
-	if want := "hello, world!\n1 + 2 = 3\n"; stdout.String() != want {
-		t.Errorf("stdout = %q, want %q", stdout.String(), want)
+	for name, wrapper := range wrappers(t) {
+		t.Run(name, func(t *testing.T) {
+			var stdout, stderr bytes.Buffer
+			if err := run(context.Background(), wrapper, script, strings.NewReader(""), &stdout, &stderr); err != nil {
+				t.Fatalf("run: %v\nstderr:\n%s", err, stderr.String())
+			}
+			if want := "hello, world!\n1 + 2 = 3\n"; stdout.String() != want {
+				t.Errorf("stdout = %q, want %q", stdout.String(), want)
+			}
+		})
 	}
 }
 
 func TestRun_ScriptThrows(t *testing.T) {
-	var stdout, stderr bytes.Buffer
-	if err := run(context.Background(), []byte("throw new Error('boom');\n"), strings.NewReader(""), &stdout, &stderr); err != nil {
-		t.Fatalf("run: %v", err)
-	}
-	if got := stderr.String(); !strings.Contains(got, "Error evaluating code:") || !strings.Contains(got, "boom") {
-		t.Errorf("stderr = %q, want the wrapper's evaluation error for boom", got)
+	for name, wrapper := range wrappers(t) {
+		t.Run(name, func(t *testing.T) {
+			var stdout, stderr bytes.Buffer
+			if err := run(context.Background(), wrapper, []byte("throw new Error('boom');\n"), strings.NewReader(""), &stdout, &stderr); err != nil {
+				t.Fatalf("run: %v", err)
+			}
+			if got := stderr.String(); !strings.Contains(got, "Error evaluating code:") || !strings.Contains(got, "boom") {
+				t.Errorf("stderr = %q, want the wrapper's evaluation error for boom", got)
+			}
+		})
 	}
 }
