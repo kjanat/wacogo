@@ -24,6 +24,7 @@ type engineConfig struct {
 	runtimeConfig wazero.RuntimeConfig
 	liftLimits    canon.LiftLimits
 	parseLimits   wasmparser.ParseLimits
+	mapTypes      bool
 }
 
 type LiftLimits = canon.LiftLimits
@@ -57,6 +58,11 @@ func WithParseLimits(limits ParseLimits) EngineOption {
 
 var ErrInstanceLimitExceeded = wasmparser.ErrInstanceLimitExceeded
 
+// WithMapTypes accepts components that use the map<K, V> value type.
+func WithMapTypes() EngineOption {
+	return func(c *engineConfig) { c.mapTypes = true }
+}
+
 // Engine owns the wazero runtime and is the entry point for loading components.
 type Engine struct {
 	runtime     wazero.Runtime
@@ -83,10 +89,14 @@ func NewEngine(ctx context.Context, opts ...EngineOption) *Engine {
 		cnf = wazero.NewRuntimeConfig().WithCoreFeatures(api.CoreFeaturesV2 | experimental.CoreFeaturesExtendedConst)
 	}
 	rt := wazero.NewRuntimeWithConfig(ctx, cnf)
+	features := wasmparser.DefaultFeatures()
+	if cfg.mapTypes {
+		features[wasmparser.FeatureMap] = struct{}{}
+	}
 	return &Engine{
 		runtime:     rt,
 		canonHost:   canon.NewHost(rt),
-		features:    wasmparser.DefaultFeatures(),
+		features:    features,
 		liftLimits:  cfg.liftLimits,
 		parseLimits: cfg.parseLimits,
 	}

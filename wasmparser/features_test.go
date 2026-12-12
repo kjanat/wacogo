@@ -31,6 +31,7 @@ func TestFeatureGates(t *testing.T) {
 		wat     string
 	}{
 		"error-context type":  {FeatureErrorContext, `(component (type (list error-context)))`},
+		"map type":            {FeatureMap, `(component (type (map string u32)))`},
 		"error-context param": {FeatureErrorContext, `(component (import "f" (func (param "x" error-context))))`},
 		"value import":        {FeatureValues, `(component (import "v" (value $v string)) (export "e" (value $v)))`},
 		"start": {FeatureValues, `(component

@@ -114,6 +114,27 @@ func (lt *ListType) unmarshalBinary(r *BinaryReader) error {
 	return nil
 }
 
+// MapType is a map from a key type to a value type.
+type MapType struct {
+	Key   ComponentValType
+	Value ComponentValType
+}
+
+func (*MapType) componentDefinedType() {}
+
+func (mt *MapType) unmarshalBinary(r *BinaryReader) error {
+	key, err := readComponentValType(r)
+	if err != nil {
+		return err
+	}
+	value, err := readComponentValType(r)
+	if err != nil {
+		return err
+	}
+	mt.Key, mt.Value = key, value
+	return nil
+}
+
 // TupleType is a fixed-length tuple of value types.
 type TupleType struct {
 	Types []ComponentValType
@@ -299,6 +320,7 @@ const (
 	opcodeResult  = 0x6a
 	opcodeOwn     = 0x69
 	opcodeBorrow  = 0x68
+	opcodeMap     = 0x63
 )
 
 // readComponentDefinedType reads a ComponentDefinedType from the reader.
@@ -317,6 +339,12 @@ func readComponentDefinedType(r *BinaryReader) (ComponentDefinedType, error) {
 	// Consume the opcode byte (already validated by Peek above)
 	_, _ = r.ReadByte()
 	switch b {
+	case opcodeMap:
+		mt := &MapType{}
+		if err := mt.unmarshalBinary(r); err != nil {
+			return nil, err
+		}
+		return mt, nil
 	case opcodeRecord:
 		rt := &RecordType{}
 		if err := rt.unmarshalBinary(r); err != nil {

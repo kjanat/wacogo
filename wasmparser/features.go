@@ -12,6 +12,7 @@ const (
 	FeatureGC
 	FeatureNestedNames
 	FeatureFixedLengthLists
+	FeatureMap
 	featureCount
 )
 

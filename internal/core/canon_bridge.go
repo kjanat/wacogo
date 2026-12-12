@@ -269,6 +269,9 @@ func (ct canonType) Accept(v canon.TypeVisitor) {
 		v.VisitBorrow(resourceType{rt: t.ResourceType})
 	case TypeList:
 		v.VisitList(canonType{t: t.Elem})
+	case TypeMap:
+		// CanonicalABI.md despecializes (map K V) to (list (tuple K V)).
+		v.VisitList(canonType{t: TypeTuple{Types: []Type{t.Key, t.Value}}})
 	case TypeRecord:
 		fields := make([]canon.RecordField, len(t.Fields))
 		for i, f := range t.Fields {

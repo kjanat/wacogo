@@ -46,6 +46,15 @@ type TypeList struct{ Elem Type }
 
 func (TypeList) typ() {}
 
+// TypeMap is a map from Key to Value. Its values are lists of (key, value)
+// tuples, which may repeat a key.
+type TypeMap struct {
+	Key   Type
+	Value Type
+}
+
+func (TypeMap) typ() {}
+
 // TypeRecord is a record (struct) with named fields.
 type TypeRecord struct{ Fields []FieldType }
 

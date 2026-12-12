@@ -8,7 +8,6 @@
 			"path": "validation/attributes.wast",
 			"reason": "🏷️ implements and external-id attributes — gated post-MVP feature"
 		},
-		{ "path": "validation/map.wast", "reason": "🗺️ map — gated post-MVP feature (#26)" },
 		{ "path": "validation/max-value-size.wast", "reason": "🔧 fixed-length lists — gated post-MVP feature" },
 		{ "path": "validation/version-suffix.wast", "reason": "🔗 version-suffix — gated post-MVP feature" },
 		{ "path": "values/transcode-memory64.wast", "reason": "🐘 memory64 — gated post-MVP feature" }
@@ -21,7 +20,6 @@
 			"reason": "🔀 async — stream, future and async func types (#38)"
 		},
 		{ "path": "binary/binary.wast", "lines": [978], "reason": "🔧 fixed-length lists — gated post-MVP feature" },
-		{ "path": "binary/binary.wast", "lines": [985], "reason": "🗺️ map — gated post-MVP feature (#26)" },
 		{
 			"path": "binary/binary.wast",
 			"lines": [1178, 1187, 1198, 1220, 1251],
@@ -81,9 +79,9 @@
 			"reason": "upstream expects `foob-ar` for the import `FOOB-ar`; wasm-tools 1.264.0 also reports the name as written"
 		},
 		{
-			"path": "values/concat.wast",
-			"lines": [463, 723, 729, 732, 741, 748, 755, 762, 770, 788],
-			"reason": "🗺️ map — gated post-MVP feature (#26)"
+			"path": "validation/map.wast",
+			"lines": [3, 58, 62, 66],
+			"reason": "🔀 async — maps inside or of stream and future types (#38)"
 		},
 		{
 			"path": "values/post-return.wast",

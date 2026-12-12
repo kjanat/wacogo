@@ -477,6 +477,8 @@ func definedTypeStr(dt wasmparser.ComponentDefinedType) string {
 		return fmt.Sprintf("(variant %s)", strings.Join(cases, " "))
 	case *wasmparser.ListType:
 		return fmt.Sprintf("(list %s)", valTypeStr(t.Element))
+	case *wasmparser.MapType:
+		return fmt.Sprintf("(map %s %s)", valTypeStr(t.Key), valTypeStr(t.Value))
 	case *wasmparser.TupleType:
 		elems := make([]string, len(t.Types))
 		for i, e := range t.Types {

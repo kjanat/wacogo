@@ -50,6 +50,8 @@ func (v *Validator) walkDefinedType(dt *DefinedTypeDesc, visit func(*DefinedType
 		}
 	case DefinedKindList:
 		return v.walkValType(dt.List, visit)
+	case DefinedKindMap:
+		return v.walkValType(dt.MapKey, visit) || v.walkValType(dt.MapValue, visit)
 	case DefinedKindTuple:
 		for _, t := range dt.Tuple {
 			if v.walkValType(t, visit) {
@@ -293,6 +295,8 @@ func (v *Validator) allValTypesNamedInDefined(id ComponentDefinedTypeID, defined
 		return true
 	case DefinedKindList:
 		return v.typeNamedValType(dt.List, definedSet, resourceSet)
+	case DefinedKindMap:
+		return v.typeNamedValType(dt.MapKey, definedSet, resourceSet) && v.typeNamedValType(dt.MapValue, definedSet, resourceSet)
 	case DefinedKindTuple:
 		for _, t := range dt.Tuple {
 			if !v.typeNamedValType(t, definedSet, resourceSet) {
@@ -383,6 +387,8 @@ func (v *Validator) typeNamedTypeID(id ComponentDefinedTypeID, definedSet map[Co
 		return definedSet[id]
 	case DefinedKindList:
 		return v.typeNamedValType(dt.List, definedSet, resourceSet)
+	case DefinedKindMap:
+		return v.typeNamedValType(dt.MapKey, definedSet, resourceSet) && v.typeNamedValType(dt.MapValue, definedSet, resourceSet)
 	case DefinedKindTuple:
 		for _, t := range dt.Tuple {
 			if !v.typeNamedValType(t, definedSet, resourceSet) {

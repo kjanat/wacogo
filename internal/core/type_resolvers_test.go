@@ -182,3 +182,25 @@ func TestComponentTypeResolverReturnsPlaceholder(t *testing.T) {
 		t.Fatalf("want *ComponentType, got %T", got)
 	}
 }
+
+func TestMapResolver(t *testing.T) {
+	rc := makeTestCtx([]Type{TypeString{}, TypeU32{}, nil})
+	got, ok := mapResolver{key: indexResolver{idx: 0}, value: indexResolver{idx: 1}}.resolve(rc).(TypeMap)
+	if !ok {
+		t.Fatalf("want TypeMap")
+	}
+	if _, ok := got.Key.(TypeString); !ok {
+		t.Fatalf("want TypeString key, got %T", got.Key)
+	}
+	if _, ok := got.Value.(TypeU32); !ok {
+		t.Fatalf("want TypeU32 value, got %T", got.Value)
+	}
+	for name, r := range map[string]mapResolver{
+		"unresolved key":   {key: indexResolver{idx: 2}, value: indexResolver{idx: 1}},
+		"unresolved value": {key: indexResolver{idx: 0}, value: indexResolver{idx: 2}},
+	} {
+		if got := r.resolve(rc); got != nil {
+			t.Errorf("%s: want nil, got %T", name, got)
+		}
+	}
+}
