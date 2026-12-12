@@ -201,8 +201,15 @@ func runTransferPlan(
 	// 10. Exit callee — fires via defer above.
 }
 
-// runPhasedTransfer batches reallocs when the callee has a helper and both
-// sides use the same string encoding. In the batched path:
+// stringTransfersKeepByteLength reports whether every string crosses from the
+// caller's encoding to the callee's with its byte length unchanged. A
+// Latin-1+UTF-16 string can be deflated from UTF-16 to Latin-1 on the way.
+func stringTransfersKeepByteLength(callerEncoding, calleeEncoding StringEncoding) bool {
+	return callerEncoding == calleeEncoding && callerEncoding != EncLatin1UTF16
+}
+
+// runPhasedTransfer batches reallocs when the callee has a helper and every
+// string keeps its byte length. In the batched path:
 //
 //  1. Discovery: walk every step's sizeStep (if non-nil), writing each
 //     requested (size, align) into the helper's scratch input region.
@@ -215,7 +222,7 @@ func runTransferPlan(
 // Without a helper, the same allocSource issues cabi_realloc on each request.
 func runPhasedTransfer(ctx context.Context, tc *transferContext, steps []transferPlanStep, srcBase, dstBase uint32) {
 	helper := tc.callee.BatchHelper
-	if tc.caller.StringEncoding != tc.callee.StringEncoding {
+	if !stringTransfersKeepByteLength(tc.caller.StringEncoding, tc.callee.StringEncoding) {
 		// Transcode each string into owned bytes before realloc. Even the
 		// same source length can encode to a different destination size if
 		// guest realloc changes the source bytes between sizing and copying.

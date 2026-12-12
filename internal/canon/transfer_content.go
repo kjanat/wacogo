@@ -37,12 +37,15 @@ func transferStringContent(ctx context.Context, tc *transferContext, srcPtr, src
 			outBytes, outCoded = srcBytes, srcCoded
 		case EncLatin1UTF16:
 			// Per spec, the Latin-1 sub-encoding has no validation work to
-			// do (every byte is a valid code point); the UTF-16 sub-encoding
-			// validates surrogate pairing.
+			// do (every byte is a valid code point). UTF-16 content is
+			// validated and, as in store_probably_utf16_to_latin1_or_utf16,
+			// deflated to Latin-1 when every code point fits.
 			if _, isUTF16 := latin1UTF16Decode(srcCoded); isUTF16 {
 				validateUTF16Bytes(srcBytes)
+				outBytes, outCoded = encodeString(decodeStringBytes(srcBytes, srcCoded, srcEnc), dstEnc)
+			} else {
+				outBytes, outCoded = srcBytes, srcCoded
 			}
-			outBytes, outCoded = srcBytes, srcCoded
 		default:
 			outBytes, outCoded = srcBytes, srcCoded
 		}
