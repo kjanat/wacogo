@@ -1,7 +1,7 @@
 ;; Local-only tests: instantiating a component or importing an instance replaces
 ;; only the resources it creates or its imports bind. Everything else keeps its
 ;; identity, however deep in a type it is referred to.
-;; Each expectation was checked against wasm-tools 1.254.0. Where wasmtime 50.0.1
+;; Each expectation was checked against wasm-tools 1.264.0. Where wasmtime 50.0.1
 ;; differs, a comment says so: it refuses to compile any type export that isn't a
 ;; resource or value type ("unsupported type export"), whatever its contents.
 
@@ -160,62 +160,6 @@
     (import "q" (type (eq $want))))
   (instance (instantiate $need (with "p" (type $ar)) (with "q" (type $ft)))))
 
-;; --- Instantiating a declared component keeps a resource from outside its type.
-
-;; its export is the outer resource
-(component
-  (component $wrap
-    (import "r" (type $r (sub resource)))
-    (import "c" (component $c
-      (alias outer 1 $r (type $r2))
-      (export "x" (type (eq $r2)))))
-    (instance $i (instantiate $c))
-    (alias export $i "x" (type $x))
-    (component $need
-      (import "a" (type $a (sub resource)))
-      (import "b" (type (eq $a))))
-    (instance (instantiate $need (with "a" (type $r)) (with "b" (type $x))))))
-
-;; and not some other one
-(assert_invalid
-  (component
-    (component $wrap
-      (import "r" (type $r (sub resource)))
-      (import "s" (type $s (sub resource)))
-      (import "c" (component $c
-        (alias outer 1 $r (type $r2))
-        (export "x" (type (eq $r2)))))
-      (instance $i (instantiate $c))
-      (alias export $i "x" (type $x))
-      (component $need
-        (import "a" (type $a (sub resource)))
-        (import "b" (type (eq $a))))
-      (instance (instantiate $need (with "a" (type $s)) (with "b" (type $x))))))
-  "resource types are not the same")
-
-;; --- An exported component type follows what its parent's imports were given.
-
-(component
-  (component $wrap
-    (import "r" (type $r (sub resource)))
-    (component $k
-      (import "s" (type $s (sub resource)))
-      (import "c" (component $c
-        (alias outer 1 $s (type $s2))
-        (export "x" (type (eq $s2)))))
-      (export "c" (component $c)))
-    (import "c" (component $c
-      (alias outer 1 $r (type $r2))
-      (export "x" (type (eq $r2)))))
-    (instance $i (instantiate $k (with "s" (type $r)) (with "c" (component $c))))
-    (alias export $i "c" (component $d))
-    (instance $j (instantiate $d))
-    (alias export $j "x" (type $x))
-    (component $need
-      (import "a" (type $a (sub resource)))
-      (import "b" (type (eq $a))))
-    (instance (instantiate $need (with "a" (type $r)) (with "b" (type $x))))))
-
 ;; --- What a component creates is new with each instantiation.
 
 (assert_invalid
@@ -302,31 +246,6 @@
     (import "q" (type (eq $want))))
   (instance (instantiate $need (with "p" (type $ar)) (with "q" (type $t)))))
 
-;; --- A nested instance whose only tie to the resource is a component follows it.
-
-(component
-  (component $wrap
-    (import "r" (type $r (sub resource)))
-    (component $k
-      (import "s" (type $s (sub resource)))
-      (import "c" (component $c
-        (alias outer 1 $s (type $s2))
-        (export "x" (type (eq $s2)))))
-      (instance $h (export "c" (component $c)))
-      (export "h" (instance $h)))
-    (import "c" (component $c
-      (alias outer 1 $r (type $r2))
-      (export "x" (type (eq $r2)))))
-    (instance $i (instantiate $k (with "s" (type $r)) (with "c" (component $c))))
-    (alias export $i "h" (instance $ih))
-    (alias export $ih "c" (component $d))
-    (instance $j (instantiate $d))
-    (alias export $j "x" (type $x))
-    (component $need
-      (import "a" (type $a (sub resource)))
-      (import "b" (type (eq $a))))
-    (instance (instantiate $need (with "a" (type $r)) (with "b" (type $x))))))
-
 ;; --- A component type that was copied still creates its resources anew.
 
 (assert_invalid
@@ -334,17 +253,10 @@
     (component $wrap
       (import "r" (type $r (sub resource)))
       (component $k
-        (import "s" (type $s (sub resource)))
-        (import "c" (component $c
-          (alias outer 1 $s (type $s2))
-          (export "x" (type (eq $s2)))
-          (export "y" (type (sub resource)))))
+        (import "c" (component $c (export "y" (type (sub resource)))))
         (export "c" (component $c)))
-      (import "c" (component $c
-        (alias outer 1 $r (type $r2))
-        (export "x" (type (eq $r2)))
-        (export "y" (type (sub resource)))))
-      (instance $i (instantiate $k (with "s" (type $r)) (with "c" (component $c))))
+      (import "c" (component $c (export "y" (type (sub resource)))))
+      (instance $i (instantiate $k (with "c" (component $c))))
       (alias export $i "c" (component $d))
       (instance $p (instantiate $d))
       (instance $q (instantiate $d))
@@ -355,34 +267,3 @@
         (import "b" (type (eq $a))))
       (instance (instantiate $need (with "a" (type $py)) (with "b" (type $qy))))))
   "resource types are not the same")
-
-;; --- An (eq) type import isn't left to the instantiator: it's the resource it names.
-
-(assert_invalid
-  (component
-    (component $wrap
-      (import "r" (type $r (sub resource)))
-      (import "s" (type $s (sub resource)))
-      (import "k" (component $k
-        (alias outer 1 $s (type $s2))
-        (import "c" (component
-          (alias outer 1 $s2 (type $s3))
-          (import "x" (type (eq $s3)))))))
-      (import "c" (component $c
-        (alias outer 1 $r (type $r2))
-        (import "x" (type (eq $r2)))))
-      (instance (instantiate $k (with "c" (component $c))))))
-  "resource types are not the same")
-
-(component
-  (component $wrap
-    (import "r" (type $r (sub resource)))
-    (import "k" (component $k
-      (alias outer 1 $r (type $s2))
-      (import "c" (component
-        (alias outer 1 $s2 (type $s3))
-        (import "x" (type (eq $s3)))))))
-    (import "c" (component $c
-      (alias outer 1 $r (type $r2))
-      (import "x" (type (eq $r2)))))
-    (instance (instantiate $k (with "c" (component $c))))))

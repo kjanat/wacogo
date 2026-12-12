@@ -10,3 +10,17 @@
     ))
   )
   "aliases in a component or instance type may only refer to types or instances")
+
+(assert_invalid
+  (component $C
+    (component $D)
+    (type (component (alias outer $C $D (component $a))))
+  )
+  "aliases in a component or instance type may only refer to types or instances")
+
+(assert_invalid
+  (component $C
+    (component $D)
+    (type (instance (alias outer $C $D (component $a))))
+  )
+  "aliases in a component or instance type may only refer to types or instances")

@@ -481,9 +481,7 @@ func (v *Validator) checkAliasInTypeDecl(alias ComponentAlias) error {
 			return fmt.Errorf("aliases in a component or instance type may only refer to types or instances")
 		}
 	case AliasOuter:
-		// Outer aliases to types (core or component) are allowed
-		// OuterAliasKindCoreType, OuterAliasKindType, OuterAliasKindComponent are OK
-		if a.Kind == OuterAliasKindCoreModule {
+		if a.Kind != OuterAliasKindCoreType && a.Kind != OuterAliasKindType {
 			return fmt.Errorf("aliases in a component or instance type may only refer to types or instances")
 		}
 	case AliasCoreInstanceExport:
@@ -620,17 +618,14 @@ func (v *Validator) aliasOuter(cs *ComponentState, a AliasOuter) error {
 }
 
 // checkOuterAliasResourceScope rejects an outer alias that carries a resource
-// into a component from outside it, which keeps each component an isolated unit
-// that could be extracted from those around it. Aliases that only enter type
-// declarations cross no component boundary.
+// across the boundary of a component or a component type, which keeps each
+// component an isolated unit that could be extracted from those around it.
+// Instance type boundaries are transparent.
 func (v *Validator) checkOuterAliasResourceScope(ty ComponentAnyTypeID, count uint32) error {
-	if count == 0 {
-		return nil
-	}
-	// Type declarations can only nest at the bottom of the stack, so the alias
-	// crosses a component boundary exactly when the state just inside its target
-	// is a component.
-	if v.components[len(v.components)-int(count)].kind != ComponentKindComponent {
+	crossesComponentBoundary := slices.ContainsFunc(v.components[len(v.components)-int(count):], func(cs *ComponentState) bool {
+		return cs.kind == ComponentKindComponent || cs.kind == ComponentKindComponentType
+	})
+	if !crossesComponentBoundary {
 		return nil
 	}
 	if len(v.freeResources(ty)) > 0 {
