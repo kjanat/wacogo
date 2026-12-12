@@ -55,7 +55,9 @@ func cmdGenerate(args []string) {
 		pkgRoot      = fs.String("package-root", "", "Go module path prefix that maps to --out (required)")
 		pkgRootShort = fs.String("p", "", "short alias for --package-root")
 		dryRun       = fs.Bool("dry-run", false, "print files that would be written; no disk writes")
+		format       witgen.Format
 	)
+	fs.Var(&format, "format", "formatter for generated files: gofmt or gofumpt")
 	fs.Usage = func() {
 		fmt.Fprintln(os.Stderr, `wacogo-witgen generate — generate Go bindings from a WIT file
 
@@ -68,6 +70,7 @@ Required flags:
     -p, --package-root <path>  Go module path prefix mapping to --out
 
 Options:
+    --format <gofmt|gofumpt>   Formatter for generated files (default gofmt)
     --dry-run                  Print files that would be written; no disk writes`)
 		fmt.Fprintln(os.Stderr)
 		fmt.Fprintln(os.Stderr, "Flag details:")
@@ -95,6 +98,7 @@ Options:
 		World:       pick(*worldShort, *world),
 		OutDir:      pick(*outDirShort, *outDir),
 		PackageRoot: pick(*pkgRootShort, *pkgRoot),
+		Format:      format,
 		DryRun:      *dryRun,
 	}
 

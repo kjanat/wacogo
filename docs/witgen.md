@@ -26,6 +26,7 @@ WIT file
    │     emitBindFile   → <iface>.bind.go      emit_factory.go
    │     emitWrapperFile→ <iface>.wrap.go      emit_wrapper.go
    ▼  formatGoSource (AST prune + go/format)   emit.go
+   ▼  outputFormatter (gofmt or gofumpt)       format.go
    ▼  Write to disk (or return as map)         witgen.go
 ```
 
@@ -38,6 +39,13 @@ canonical reformatting. Avoiding `goimports`' full module-resolver
 walk keeps generation fast in tests. Statement-level emission is
 plain Go in the `emit_*.go` files, not templates — recursion through
 the type tree happens where it can be debugged.
+
+`Options.Format` (`--format` on the CLI) picks a final pass. `gofmt`, the
+default, keeps the `formatGoSource` output. `gofumpt` runs
+`mvdan.cc/gofumpt/format` with all extra rules, taking the language version
+and module path from the `go.mod` that contains `OutDir` (`gomod.go`).
+Generation fails when no such `go.mod` exists. This repo generates its
+bindings and golden fixtures with `gofumpt`.
 
 ## Why three files per interface
 

@@ -2,6 +2,30 @@
 
 ## [Unreleased]
 
+## [0.3.10] - 2026-12-12
+
+### Added
+
+- `wacogo-witgen generate --format gofumpt` formats generated bindings with gofumpt v0.12.0 and all of its extra rules. The language version and module path come from the `go.mod` that contains `--out`, and generation fails when there is none. `--format gofmt` is the default.
+
+### Changed
+
+- Require `mvdan.cc/gofumpt` v0.12.0 and `golang.org/x/mod` v0.44.0.
+- Update `github.com/kjanat/wazero` from v1.12.2 to v1.12.3.
+- Update `github.com/kjanat/go-modules` from v0.11.1 to v0.13.1.
+- Update `golang.org/x/sys` from v0.50.0 to v0.51.0.
+- Update `golang.org/x/tools` from v0.53.0 to v0.54.0.
+- Build with Go 1.27.5.
+- Go sources and generated WASI bindings group adjacent parameters of the same type and separate top-level declarations with blank lines. Exported signatures keep their types.
+- The `python-json` example prefixes formatter errors with `format-json:`.
+
+### Fixed
+
+- On amd64 without AVX2, a zero `memory.fill` in compiled code clears every byte when all vector registers are live.
+- In compiled code, `memory.size` returns 65536 for a memory of 65536 pages.
+- The interpreter traps a misaligned atomic access past the end of memory as out of bounds, as compiled code does.
+- The compiler runs on Android.
+
 ## [0.3.9] - 2026-11-24
 
 ### Changed
