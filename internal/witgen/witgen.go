@@ -21,6 +21,9 @@ type Options struct {
 	// PackageRoot is the Go module path prefix that maps to OutDir for
 	// package declarations and import paths.
 	PackageRoot string
+	// Format selects the formatter for the emitted files. The zero value is
+	// FormatGofmt.
+	Format Format
 	// DryRun, when true, returns the file map without writing.
 	DryRun bool
 }
@@ -40,6 +43,10 @@ func Generate(opts Options) (map[string][]byte, error) {
 }
 
 func generateFromResolve(res *wit.Resolve, opts Options) (map[string][]byte, error) {
+	format, err := outputFormatter(opts.Format, opts.OutDir)
+	if err != nil {
+		return nil, err
+	}
 	pkg, err := LowerWorld(res, opts.World, opts.PackageRoot)
 	if err != nil {
 		return nil, err
@@ -66,6 +73,13 @@ func generateFromResolve(res *wit.Resolve, opts Options) (map[string][]byte, err
 		out[filepath.Join(relDir, iface.GoPackage+".go")] = ifaceFile
 		out[filepath.Join(relDir, iface.GoPackage+".bind.go")] = bindFile
 		out[filepath.Join(relDir, iface.GoPackage+".wrap.go")] = wrapFile
+	}
+	for relPath, src := range out {
+		formatted, err := format(relPath, src)
+		if err != nil {
+			return nil, err
+		}
+		out[relPath] = formatted
 	}
 	if !opts.DryRun {
 		for _, relPath := range slices.Sorted(maps.Keys(out)) {

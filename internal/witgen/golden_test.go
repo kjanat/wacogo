@@ -140,6 +140,7 @@ func TestGolden(t *testing.T) {
 				World:       c.world,
 				OutDir:      "testdata/genfixtures",
 				PackageRoot: c.packageRoot,
+				Format:      FormatGofumpt,
 				DryRun:      true,
 			})
 			if err != nil {

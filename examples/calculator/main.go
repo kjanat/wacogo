@@ -15,7 +15,7 @@ import (
 	"github.com/kjanat/wacogo/wasmtools"
 )
 
-//go:generate go run github.com/kjanat/wacogo/cmd/wacogo-witgen generate -w example:demo/arith -o ./gen -p github.com/kjanat/wacogo/examples/calculator/gen ./calculator.wit
+//go:generate go run github.com/kjanat/wacogo/cmd/wacogo-witgen generate --format gofumpt -w example:demo/arith -o ./gen -p github.com/kjanat/wacogo/examples/calculator/gen ./calculator.wit
 
 type myCalc struct{}
 
