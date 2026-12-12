@@ -314,9 +314,8 @@ type VariantTypeDesc struct {
 }
 
 type VariantCaseDesc struct {
-	Name    string
-	Type    Optional[ValTypeDesc]
-	Refines Optional[uint32]
+	Name string
+	Type Optional[ValTypeDesc]
 }
 
 // FuncTypeDesc is the resolved form of a component function type.

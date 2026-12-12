@@ -43,9 +43,8 @@ func (rt *RecordType) unmarshalBinary(r *BinaryReader) error {
 
 // VariantCase is a single case in a VariantType.
 type VariantCase struct {
-	Name    string
-	Type    Optional[ComponentValType]
-	Refines Optional[uint32]
+	Name string
+	Type Optional[ComponentValType]
 }
 
 // VariantType is a variant (sum/union) type.
@@ -87,25 +86,14 @@ func (vt *VariantType) unmarshalBinary(r *BinaryReader) error {
 		default:
 			return errfAt(r.Offset()-1, "invalid variant case type flag: 0x%02x", typeFlag)
 		}
-		// Optional refines: 0x00 = no refines, 0x01 = refines index present
-		refinesFlag, err := r.ReadByte()
+		zero, err := r.ReadByte()
 		if err != nil {
 			return err
 		}
-		var refines Optional[uint32]
-		switch refinesFlag {
-		case 0x00:
-			// no refines
-		case 0x01:
-			idx, err := r.ReadU32()
-			if err != nil {
-				return err
-			}
-			refines = Some(idx)
-		default:
-			return errfAt(r.Offset()-1, "invalid variant case refines flag: 0x%02x", refinesFlag)
+		if zero != 0x00 {
+			return errfAt(r.Offset()-1, "invalid leading byte (0x%x) for zero byte required", zero)
 		}
-		vt.Cases = append(vt.Cases, VariantCase{Name: name, Type: caseType, Refines: refines})
+		vt.Cases = append(vt.Cases, VariantCase{Name: name, Type: caseType})
 	}
 	return nil
 }
@@ -390,6 +378,6 @@ func readComponentDefinedType(r *BinaryReader) (ComponentDefinedType, error) {
 		}
 		return bt, nil
 	default:
-		return nil, errfAt(r.Offset()-1, "unknown defined type opcode: 0x%02x", b)
+		return nil, errfAt(r.Offset()-1, "invalid leading byte (0x%x) for component defined type", b)
 	}
 }

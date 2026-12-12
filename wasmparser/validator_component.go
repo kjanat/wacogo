@@ -190,12 +190,7 @@ func (v *Validator) resolveDefinedType(cs *ComponentState, dt ComponentDefinedTy
 				}
 				caseType = Some(ivt)
 			}
-			if c.Refines.Valid {
-				if c.Refines.Value >= uint32(i) {
-					return DefinedTypeDesc{}, fmt.Errorf("variant case refines index out of bounds")
-				}
-			}
-			cases[i] = VariantCaseDesc{Name: c.Name, Type: caseType, Refines: c.Refines}
+			cases[i] = VariantCaseDesc{Name: c.Name, Type: caseType}
 		}
 		return DefinedTypeDesc{
 			Kind:    DefinedKindVariant,

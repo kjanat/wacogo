@@ -438,10 +438,21 @@ const (
 	sectionExport       = 11
 )
 
+// headerRequirement is the encoding a nested module or component section
+// requires its header to declare.
+type headerRequirement uint8
+
+const (
+	acceptAnyHeader headerRequirement = iota
+	requireModuleHeader
+	requireComponentHeader
+)
+
 // Parser reads a WebAssembly binary and yields Payload values one at a time.
 type Parser struct {
 	reader          *BinaryReader
 	state           parserState
+	header          headerRequirement
 	encoding        Encoding
 	lastSectionRank int // canonical-order rank of the last non-custom core module section seen; 0 = none
 }
@@ -457,10 +468,11 @@ func NewParser(r io.Reader, opts ...ParseOption) *Parser {
 }
 
 // newParserFromBytes creates a parser from a byte slice at a given offset.
-func newParserFromBytes(data []byte, offset uint64, limits *ParseLimits) *Parser {
+func newParserFromBytes(data []byte, offset uint64, limits *ParseLimits, header headerRequirement) *Parser {
 	return &Parser{
 		reader: newBinaryReaderAt(bytes.NewReader(data), offset, limits),
 		state:  stateHeader,
+		header: header,
 	}
 }
 
@@ -504,7 +516,13 @@ func (p *Parser) readHeader() (Payload, error) {
 	case version == 0x0d && layer == 1:
 		enc = EncodingComponent
 	default:
-		return nil, errfAt(start+4, "unknown version %d layer %d", version, layer)
+		return nil, errfAt(start+4, "unknown binary version %d with layer %d", version, layer)
+	}
+	if p.header == requireModuleHeader && enc != EncodingModule {
+		return nil, errAt(start+4, "expected a version header for a module")
+	}
+	if p.header == requireComponentHeader && enc != EncodingComponent {
+		return nil, errAt(start+4, "expected a version header for a component")
 	}
 
 	p.encoding = enc
@@ -534,7 +552,7 @@ func (p *Parser) readSection() (Payload, error) {
 		return nil, errfAt(start, "failed to read section ID: %v", err)
 	}
 	if id&0x80 != 0 {
-		return nil, errfAt(start, "section ID has high bit set: 0x%02x", id)
+		return nil, errfAt(start, "malformed section id: 0x%x", id)
 	}
 
 	// Read section length (LEB128 u32)
@@ -587,7 +605,11 @@ func (p *Parser) dispatchComponentSection(id byte, length int, dataOffset uint64
 		if err != nil {
 			return nil, errfAt(dataOffset, "section data truncated: %v", err)
 		}
-		sub := newParserFromBytes(sectionData, dataOffset, p.reader.limits)
+		header := requireComponentHeader
+		if id == sectionCoreModule {
+			header = requireModuleHeader
+		}
+		sub := newParserFromBytes(sectionData, dataOffset, p.reader.limits, header)
 		sub.reader.nesting = p.reader.nesting + 1
 		if uint32(sub.reader.nesting) > p.reader.limits.NestingDepth {
 			return nil, errfAt(dataOffset, "nested component/module depth %d exceeds maximum %d", sub.reader.nesting, p.reader.limits.NestingDepth)
@@ -711,7 +733,7 @@ func (p *Parser) dispatchComponentSectionFromData(id byte, data []byte, dataOffs
 		}, nil
 
 	default:
-		return nil, errfAt(rng.Start, "unknown component section ID: %d", id)
+		return nil, errfAt(rng.Start, "malformed section id: %d", id)
 	}
 }
 

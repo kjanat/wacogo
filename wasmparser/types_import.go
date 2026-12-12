@@ -28,7 +28,7 @@ func (n *ComponentImportName) unmarshalBinary(r *BinaryReader) error {
 	case 0x02:
 		n.Kind = ImportNameVersioned
 	default:
-		return errfAt(r.Offset()-1, "unknown import name kind: 0x%02x", b)
+		return errfAt(r.Offset()-1, "invalid leading byte (0x%x) for component name", b)
 	}
 	name, err := r.ReadString()
 	if err != nil {
@@ -88,7 +88,7 @@ func readComponentTypeRef(r *BinaryReader) (ComponentTypeRef, error) {
 			return nil, err
 		}
 		if b2 != 0x11 {
-			return nil, errfAt(r.Offset()-1, "expected 0x11 after 0x00 for module type ref, got 0x%02x", b2)
+			return nil, errfAt(r.Offset()-2, "invalid leading byte (0x0) for component external kind")
 		}
 		idx, err := r.ReadU32()
 		if err != nil {
@@ -126,7 +126,7 @@ func readComponentTypeRef(r *BinaryReader) (ComponentTypeRef, error) {
 		}
 		return TypeRefInstance{Index: idx}, nil
 	default:
-		return nil, errfAt(r.Offset()-1, "unknown component type ref kind: 0x%02x", b)
+		return nil, errfAt(r.Offset()-1, "invalid leading byte (0x%x) for component external kind", b)
 	}
 }
 
@@ -162,7 +162,7 @@ func readTypeBounds(r *BinaryReader) (TypeBounds, error) {
 	case 0x01:
 		return TypeBoundsSubResource{}, nil
 	default:
-		return nil, errfAt(r.Offset()-1, "unknown type bounds kind: 0x%02x", b)
+		return nil, errfAt(r.Offset()-1, "invalid leading byte (0x%x) for type bound", b)
 	}
 }
 

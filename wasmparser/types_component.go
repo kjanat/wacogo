@@ -247,7 +247,7 @@ func readInstanceTypeDeclaration(r *BinaryReader) (InstanceTypeDeclaration, erro
 		}
 		return InstanceDeclExport{Export: exp}, nil
 	default:
-		return nil, errfAt(r.Offset()-1, "unknown instance type declaration kind: 0x%02x", b)
+		return nil, errfAt(r.Offset()-1, "invalid leading byte (0x%x) for component or instance type declaration", b)
 	}
 }
 

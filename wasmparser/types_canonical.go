@@ -115,7 +115,7 @@ func readCanonicalOptions(r *BinaryReader) ([]CanonicalOption, error) {
 			}
 			opts = append(opts, CanonOptPostReturn{Index: idx})
 		default:
-			return nil, errfAt(r.Offset()-1, "unknown canonical option: 0x%02x", b)
+			return nil, errfAt(r.Offset()-1, "invalid leading byte (0x%x) for canonical option", b)
 		}
 	}
 	return opts, nil
@@ -135,7 +135,7 @@ func readCanonicalFunction(r *BinaryReader) (CanonicalFunction, error) {
 			return nil, err
 		}
 		if flagByte != 0x00 {
-			return nil, errfAt(r.Offset()-1, "expected 0x00 core func flag in canon lift, got 0x%02x", flagByte)
+			return nil, errfAt(r.Offset()-1, "invalid leading byte (0x%x) for canonical function lift", flagByte)
 		}
 		coreFuncIdx, err := r.ReadU32()
 		if err != nil {
@@ -157,7 +157,7 @@ func readCanonicalFunction(r *BinaryReader) (CanonicalFunction, error) {
 			return nil, err
 		}
 		if flagByte != 0x00 {
-			return nil, errfAt(r.Offset()-1, "expected 0x00 sub-type byte in canon lower, got 0x%02x", flagByte)
+			return nil, errfAt(r.Offset()-1, "invalid leading byte (0x%x) for canonical function lower", flagByte)
 		}
 		funcIdx, err := r.ReadU32()
 		if err != nil {
@@ -190,6 +190,6 @@ func readCanonicalFunction(r *BinaryReader) (CanonicalFunction, error) {
 		}
 		return CanonResourceRep{TypeIndex: typeIdx}, nil
 	default:
-		return nil, errfAt(r.Offset()-1, "unknown canonical function kind: 0x%02x", b)
+		return nil, errfAt(r.Offset()-1, "invalid leading byte (0x%x) for canonical function", b)
 	}
 }

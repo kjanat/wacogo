@@ -84,7 +84,7 @@ func readComponentInstance(r *BinaryReader) (ComponentInstance, error) {
 		}
 		return InstantiateFromExports{Exports: exports}, nil
 	default:
-		return nil, errfAt(r.Offset()-1, "unknown component instance kind: 0x%02x", b)
+		return nil, errfAt(r.Offset()-1, "invalid leading byte (0x%x) for instance", b)
 	}
 }
 
@@ -149,15 +149,18 @@ func readInstance(r *BinaryReader) (Instance, error) {
 			if err != nil {
 				return nil, err
 			}
-			kind, err := readCoreSort(r)
+			kind, err := r.ReadByte()
 			if err != nil {
 				return nil, err
+			}
+			if kind != 0x12 {
+				return nil, errfAt(r.Offset()-1, "invalid leading byte (0x%x) for instantiation arg kind", kind)
 			}
 			idx, err := r.ReadU32()
 			if err != nil {
 				return nil, err
 			}
-			args = append(args, CoreInstantiationArg{Name: name, Kind: kind, Index: idx})
+			args = append(args, CoreInstantiationArg{Name: name, Kind: CoreSortInstance, Index: idx})
 		}
 		return CoreInstantiate{ModuleIndex: modIdx, Args: args}, nil
 	case 0x01:
@@ -187,6 +190,6 @@ func readInstance(r *BinaryReader) (Instance, error) {
 		}
 		return CoreInstantiateFromExports{Exports: exports}, nil
 	default:
-		return nil, errfAt(r.Offset()-1, "unknown core instance kind: 0x%02x", b)
+		return nil, errfAt(r.Offset()-1, "invalid leading byte (0x%x) for core instance", b)
 	}
 }

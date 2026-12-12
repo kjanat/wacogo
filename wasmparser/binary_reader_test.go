@@ -2,6 +2,7 @@ package wasmparser
 
 import (
 	"bytes"
+	"errors"
 	"io"
 	"math"
 	"testing"
@@ -65,7 +66,7 @@ func TestReadByte(t *testing.T) {
 func TestReadByteEOF(t *testing.T) {
 	r := newBinaryReaderAt(bytes.NewReader([]byte{}), 0, &defaultParseLimits)
 	_, err := r.ReadByte()
-	if err != io.ErrUnexpectedEOF {
+	if !errors.Is(err, io.ErrUnexpectedEOF) {
 		t.Fatalf("expected io.ErrUnexpectedEOF, got %v", err)
 	}
 }
@@ -88,7 +89,7 @@ func TestPeek(t *testing.T) {
 func TestPeekEOF(t *testing.T) {
 	r := newBinaryReaderAt(bytes.NewReader([]byte{}), 0, &defaultParseLimits)
 	_, err := r.Peek()
-	if err != io.ErrUnexpectedEOF {
+	if !errors.Is(err, io.ErrUnexpectedEOF) {
 		t.Fatalf("expected io.ErrUnexpectedEOF, got %v", err)
 	}
 }
@@ -113,7 +114,7 @@ func TestReadBytes(t *testing.T) {
 func TestReadBytesPartialEOF(t *testing.T) {
 	r := newBinaryReaderAt(bytes.NewReader([]byte{0x01, 0x02}), 0, &defaultParseLimits)
 	_, err := r.ReadBytes(5)
-	if err != io.ErrUnexpectedEOF {
+	if !errors.Is(err, io.ErrUnexpectedEOF) {
 		t.Fatalf("expected io.ErrUnexpectedEOF, got %v", err)
 	}
 }
@@ -190,7 +191,7 @@ func TestReadU32Invalid(t *testing.T) {
 		data := []byte{0x80} // continuation bit set, no more bytes
 		r := newBinaryReaderAt(bytes.NewReader(data), 0, &defaultParseLimits)
 		_, err := r.ReadU32()
-		if err != io.ErrUnexpectedEOF {
+		if !errors.Is(err, io.ErrUnexpectedEOF) {
 			t.Fatalf("expected io.ErrUnexpectedEOF, got %v", err)
 		}
 	})
@@ -234,7 +235,7 @@ func TestReadU64Invalid(t *testing.T) {
 		data := []byte{0x80}
 		r := newBinaryReaderAt(bytes.NewReader(data), 0, &defaultParseLimits)
 		_, err := r.ReadU64()
-		if err != io.ErrUnexpectedEOF {
+		if !errors.Is(err, io.ErrUnexpectedEOF) {
 			t.Fatalf("expected io.ErrUnexpectedEOF, got %v", err)
 		}
 	})
@@ -383,7 +384,7 @@ func TestReadF32(t *testing.T) {
 func TestReadF32EOF(t *testing.T) {
 	r := newBinaryReaderAt(bytes.NewReader([]byte{0x00, 0x00}), 0, &defaultParseLimits)
 	_, err := r.ReadF32()
-	if err != io.ErrUnexpectedEOF {
+	if !errors.Is(err, io.ErrUnexpectedEOF) {
 		t.Fatalf("expected io.ErrUnexpectedEOF, got %v", err)
 	}
 }
@@ -404,7 +405,14 @@ func TestReadF64(t *testing.T) {
 func TestReadF64EOF(t *testing.T) {
 	r := newBinaryReaderAt(bytes.NewReader([]byte{0x00, 0x00, 0x00, 0x00}), 0, &defaultParseLimits)
 	_, err := r.ReadF64()
-	if err != io.ErrUnexpectedEOF {
+	if !errors.Is(err, io.ErrUnexpectedEOF) {
 		t.Fatalf("expected io.ErrUnexpectedEOF, got %v", err)
+	}
+}
+
+func TestUnexpectedEndOfFileUsesWasmToolsWording(t *testing.T) {
+	_, err := NewBinaryReader(bytes.NewReader(nil)).ReadByte()
+	if err == nil || err.Error() != "unexpected end-of-file" {
+		t.Fatalf("ReadByte on empty input = %v", err)
 	}
 }

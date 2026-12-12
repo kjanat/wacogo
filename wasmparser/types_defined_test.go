@@ -242,8 +242,8 @@ func TestFlagsType(t *testing.T) {
 }
 
 // TestVariantType tests decoding a variant with 2 cases
-// Case 0: "some" with type string (present), no refines
-// Case 1: "none" with no type, no refines
+// Case 0: "some" with type string (present)
+// Case 1: "none" with no type
 func TestVariantType(t *testing.T) {
 	data := []byte{
 		0x71,                     // opcode: variant
@@ -251,10 +251,10 @@ func TestVariantType(t *testing.T) {
 		0x04, 's', 'o', 'm', 'e', // case name "some"
 		0x01,                     // type present
 		0x73,                     // type: string
-		0x00,                     // no refines
+		0x00,                     // required zero byte
 		0x04, 'n', 'o', 'n', 'e', // case name "none"
 		0x00, // no type
-		0x00, // no refines
+		0x00, // required zero byte
 	}
 	r := newBinaryReaderAt(bytes.NewReader(data), 0, &defaultParseLimits)
 	dt, err := readComponentDefinedType(r)
@@ -276,9 +276,6 @@ func TestVariantType(t *testing.T) {
 	}
 	if vt.Cases[0].Type.Value != PrimString {
 		t.Fatalf("case[0] type: got %v, want PrimString", vt.Cases[0].Type.Value)
-	}
-	if vt.Cases[0].Refines.Valid {
-		t.Fatal("case[0]: expected refines to be absent")
 	}
 	if vt.Cases[1].Name != "none" {
 		t.Fatalf("case[1] name: got %q, want %q", vt.Cases[1].Name, "none")

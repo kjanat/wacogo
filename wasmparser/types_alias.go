@@ -110,7 +110,7 @@ func readComponentAlias(r *BinaryReader) (ComponentAlias, error) {
 		}
 		return AliasOuter{Kind: kind, Count: count, Index: idx}, nil
 	default:
-		return nil, errfAt(r.Offset()-1, "unknown alias discriminant: 0x%02x", disc)
+		return nil, errfAt(r.Offset()-1, "invalid leading byte (0x%x) for alias", disc)
 	}
 }
 
@@ -136,7 +136,7 @@ func componentExternalKindFromBytes(byte1, byte2 byte, hasByte2 bool, offset uin
 	case 0x05:
 		return ExternalKindInstance, nil
 	default:
-		return 0, errfAt(offset, "unknown component external kind: 0x%02x", byte1)
+		return 0, errfAt(offset, "invalid leading byte (0x%x) for component external kind", byte1)
 	}
 }
 
@@ -153,14 +153,14 @@ func componentOuterAliasKindFromBytes(byte1, byte2 byte, hasByte2 bool, offset u
 		case 0x11:
 			return OuterAliasKindCoreModule, nil
 		default:
-			return 0, errfAt(offset, "unknown core outer alias kind: 0x%02x", byte2)
+			return 0, errfAt(offset, "invalid leading byte (0x%x) for component outer alias kind", byte2)
 		}
 	case 0x03:
 		return OuterAliasKindType, nil
 	case 0x04:
 		return OuterAliasKindComponent, nil
 	default:
-		return 0, errfAt(offset, "unknown component outer alias kind: 0x%02x", byte1)
+		return 0, errfAt(offset, "invalid leading byte (0x%x) for component outer alias kind", byte1)
 	}
 }
 

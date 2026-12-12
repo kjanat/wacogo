@@ -228,7 +228,7 @@ func readModuleCoreFuncType(r *BinaryReader) (*CoreFuncType, error) {
 		// Sub type
 		return readModuleSubTypeBody(r)
 	default:
-		return nil, errfAt(r.Offset()-1, "expected function type (0x60) or rec group, got 0x%02x", b)
+		return nil, errfAt(r.Offset()-1, "invalid leading byte (0x%x) for core type", b)
 	}
 }
 

@@ -20,6 +20,15 @@ type BinaryReader struct {
 	limits  *ParseLimits
 }
 
+// errUnexpectedEndOfFile is io.ErrUnexpectedEOF in the wording of wasm-tools.
+var errUnexpectedEndOfFile error = unexpectedEndOfFileError{}
+
+type unexpectedEndOfFileError struct{}
+
+func (unexpectedEndOfFileError) Error() string { return "unexpected end-of-file" }
+
+func (unexpectedEndOfFileError) Unwrap() error { return io.ErrUnexpectedEOF }
+
 // NewBinaryReader creates a BinaryReader that reads from r.
 // For byte slices, use NewBinaryReader(bytes.NewReader(data)).
 // For bounded reads, use NewBinaryReader(io.LimitReader(r, n)).
@@ -56,7 +65,7 @@ func (r *BinaryReader) Peek() (byte, error) {
 	bs, err := r.r.Peek(1)
 	if err != nil {
 		if err == io.EOF {
-			return 0, io.ErrUnexpectedEOF
+			return 0, errUnexpectedEndOfFile
 		}
 		return 0, err
 	}
@@ -68,7 +77,7 @@ func (r *BinaryReader) ReadByte() (byte, error) {
 	b, err := r.r.ReadByte()
 	if err != nil {
 		if err == io.EOF {
-			return 0, io.ErrUnexpectedEOF
+			return 0, errUnexpectedEndOfFile
 		}
 		return 0, err
 	}
@@ -76,7 +85,8 @@ func (r *BinaryReader) ReadByte() (byte, error) {
 	return b, nil
 }
 
-// ReadBytes reads exactly n bytes and returns them. Returns io.ErrUnexpectedEOF if insufficient data.
+// ReadBytes reads exactly n bytes and returns them. Returns an error wrapping
+// io.ErrUnexpectedEOF if insufficient data.
 func (r *BinaryReader) ReadBytes(n int) ([]byte, error) {
 	if n == 0 {
 		return []byte{}, nil
@@ -89,7 +99,7 @@ func (r *BinaryReader) ReadBytes(n int) ([]byte, error) {
 	_, err := io.ReadFull(r.r, buf)
 	if err != nil {
 		if err == io.EOF || err == io.ErrUnexpectedEOF {
-			return nil, io.ErrUnexpectedEOF
+			return nil, errUnexpectedEndOfFile
 		}
 		return nil, err
 	}
@@ -305,7 +315,7 @@ func (r *BinaryReader) ReadString() (string, error) {
 		return "", err
 	}
 	if !utf8.Valid(bs) {
-		return "", errAt(r.Offset(), "string is not valid UTF-8")
+		return "", errAt(r.Offset(), "malformed UTF-8 encoding")
 	}
 	return string(bs), nil
 }
