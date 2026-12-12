@@ -144,7 +144,7 @@ func (v *Validator) resolveDefinedType(cs *ComponentState, dt ComponentDefinedTy
 		names := make(map[string]string)
 		for i, f := range t.Fields {
 			if f.Name == "" {
-				return DefinedTypeDesc{}, fmt.Errorf("name cannot be empty")
+				return DefinedTypeDesc{}, fmt.Errorf("record field name cannot be empty")
 			}
 			if !IsKebabCase(f.Name) {
 				return DefinedTypeDesc{}, fmt.Errorf("record field name `%s` is not in kebab case", f.Name)
@@ -172,7 +172,7 @@ func (v *Validator) resolveDefinedType(cs *ComponentState, dt ComponentDefinedTy
 		names := make(map[string]string)
 		for i, c := range t.Cases {
 			if c.Name == "" {
-				return DefinedTypeDesc{}, fmt.Errorf("name cannot be empty")
+				return DefinedTypeDesc{}, fmt.Errorf("variant case name cannot be empty")
 			}
 			if !IsKebabCase(c.Name) {
 				return DefinedTypeDesc{}, fmt.Errorf("variant case name `%s` is not in kebab case", c.Name)
@@ -230,7 +230,7 @@ func (v *Validator) resolveDefinedType(cs *ComponentState, dt ComponentDefinedTy
 		flagNames := make(map[string]string)
 		for _, l := range t.Labels {
 			if l == "" {
-				return DefinedTypeDesc{}, fmt.Errorf("name cannot be empty")
+				return DefinedTypeDesc{}, fmt.Errorf("flag name cannot be empty")
 			}
 			if !IsKebabCase(l) {
 				return DefinedTypeDesc{}, fmt.Errorf("flag name `%s` is not in kebab case", l)
@@ -249,7 +249,7 @@ func (v *Validator) resolveDefinedType(cs *ComponentState, dt ComponentDefinedTy
 		enumNames := make(map[string]string)
 		for _, l := range t.Labels {
 			if l == "" {
-				return DefinedTypeDesc{}, fmt.Errorf("name cannot be empty")
+				return DefinedTypeDesc{}, fmt.Errorf("enum tag name cannot be empty")
 			}
 			if !IsKebabCase(l) {
 				return DefinedTypeDesc{}, fmt.Errorf("enum tag name `%s` is not in kebab case", l)
