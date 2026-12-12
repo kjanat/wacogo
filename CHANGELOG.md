@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- `syncspec` replaces the fixture mirror only after the whole archive extracts and its gzip checksum and length verify. A failed sync leaves the previous mirror in place.
+- `syncspec` refuses to run when `UPSTREAM.txt` or `skip.json` is not a regular file, and rejects archive members inside either name.
+
 ## [0.3.10] - 2026-12-12
 
 ### Added
