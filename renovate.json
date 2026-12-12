@@ -1,15 +1,13 @@
 {
 	"$schema": "https://docs.renovatebot.com/renovate-schema.json",
-	"extends": ["config:recommended"],
+	"extends": ["github>kjanat/kjanat//configs/renovate/nice"],
 	"forkProcessing": "enabled",
-	"timezone": "Europe/Amsterdam",
-	"schedule": ["* * * * 1"],
-	"enabledManagers": ["gomod", "dockerfile", "devcontainer", "pip_requirements"],
 	"packageRules": [
 		{
-			"description": "Update checksums in modules connected by local replaces, including tests/",
-			"matchManagers": ["gomod"],
-			"postUpdateOptions": ["gomodTidyAll"]
+			"description": "Keep the Python version in mise.toml until it is bumped by hand",
+			"matchManagers": ["mise"],
+			"matchDepNames": ["python"],
+			"enabled": false
 		}
 	]
 }
