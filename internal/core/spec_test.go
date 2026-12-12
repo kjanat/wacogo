@@ -9,6 +9,7 @@ import (
 	"math"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"sync/atomic"
@@ -328,7 +329,7 @@ func (s *specTestState) handleAssertReturn(t *testing.T, cmd specCommand) {
 		return
 	}
 
-	args, err := specValuesToArgs(cmd.Action.Args)
+	args, err := specValuesToVals(cmd.Action.Args, paramTypes(fn.Type()))
 	if err != nil {
 		t.Fatalf("line %d: unsupported arg type: %v", cmd.Line, err)
 		return
@@ -344,7 +345,7 @@ func (s *specTestState) handleAssertReturn(t *testing.T, cmd specCommand) {
 		return
 	}
 
-	expected, err := specValuesToExpected(cmd.Expected)
+	expected, err := specValuesToVals(cmd.Expected, resultTypes(fn.Type()))
 	if err != nil {
 		t.Fatalf("line %d: unsupported expected type: %v", cmd.Line, err)
 		return
@@ -404,7 +405,7 @@ func (s *specTestState) handleAssertTrap(t *testing.T, cmd specCommand) {
 		return
 	}
 
-	args, err := specValuesToArgs(cmd.Action.Args)
+	args, err := specValuesToVals(cmd.Action.Args, paramTypes(fn.Type()))
 	if err != nil {
 		t.Fatalf("line %d: unsupported arg type: %v", cmd.Line, err)
 		return
@@ -560,10 +561,29 @@ func (s *specTestState) handleAssertUninstantiable(t *testing.T, wasmDir string,
 
 // --- Value conversion helpers ---
 
-func specValuesToArgs(svs []specValue) ([]core.Val, error) {
+func paramTypes(ft *core.FuncType) []core.Type {
+	types := make([]core.Type, len(ft.Params))
+	for i, p := range ft.Params {
+		types[i] = p.Type
+	}
+	return types
+}
+
+func resultTypes(ft *core.FuncType) []core.Type {
+	types := make([]core.Type, len(ft.Results))
+	for i, r := range ft.Results {
+		types[i] = r.Type
+	}
+	return types
+}
+
+func specValuesToVals(svs []specValue, types []core.Type) ([]core.Val, error) {
+	if len(svs) != len(types) {
+		return nil, fmt.Errorf("%d values for %d types", len(svs), len(types))
+	}
 	vals := make([]core.Val, 0, len(svs))
-	for _, sv := range svs {
-		v, err := specValueToVal(sv)
+	for i, sv := range svs {
+		v, err := specValueToVal(sv, types[i])
 		if err != nil {
 			return nil, err
 		}
@@ -572,11 +592,7 @@ func specValuesToArgs(svs []specValue) ([]core.Val, error) {
 	return vals, nil
 }
 
-func specValuesToExpected(svs []specValue) ([]core.Val, error) {
-	return specValuesToArgs(svs)
-}
-
-func specValueToVal(sv specValue) (core.Val, error) {
+func specValueToVal(sv specValue, ty core.Type) (core.Val, error) {
 	switch sv.Type {
 	case "bool":
 		var b bool
@@ -682,18 +698,176 @@ func specValueToVal(sv specValue) (core.Val, error) {
 		return core.ValString(s), nil
 
 	case "list":
-		var raw json.RawMessage
-		if err := json.Unmarshal(sv.Value, &raw); err != nil {
+		lt, ok := ty.(core.TypeList)
+		if !ok {
+			return nil, fmt.Errorf("list value for %T", ty)
+		}
+		var elems []specValue
+		if err := json.Unmarshal(sv.Value, &elems); err != nil {
 			return nil, fmt.Errorf("parse list: %w", err)
 		}
-		var arr []json.RawMessage
-		if err := json.Unmarshal(raw, &arr); err != nil {
-			return nil, fmt.Errorf("parse list array: %w", err)
+		vals, err := specValuesToVals(elems, slices.Repeat([]core.Type{lt.Elem}, len(elems)))
+		if err != nil {
+			return nil, err
 		}
-		if len(arr) == 0 {
-			return &core.ValList{}, nil
+		return core.NewValListOf(vals...), nil
+
+	case "tuple":
+		tt, ok := ty.(core.TypeTuple)
+		if !ok {
+			return nil, fmt.Errorf("tuple value for %T", ty)
 		}
-		return nil, fmt.Errorf("non-empty list values not yet supported")
+		var elems []specValue
+		if err := json.Unmarshal(sv.Value, &elems); err != nil {
+			return nil, fmt.Errorf("parse tuple: %w", err)
+		}
+		vals, err := specValuesToVals(elems, tt.Types)
+		if err != nil {
+			return nil, err
+		}
+		fields := make([]core.Field, len(vals))
+		for i, v := range vals {
+			fields[i] = core.Field{Name: strconv.Itoa(i), Val: v}
+		}
+		return core.NewValRecord(fields...), nil
+
+	case "record":
+		rt, ok := ty.(core.TypeRecord)
+		if !ok {
+			return nil, fmt.Errorf("record value for %T", ty)
+		}
+		var pairs [][2]json.RawMessage
+		if err := json.Unmarshal(sv.Value, &pairs); err != nil {
+			return nil, fmt.Errorf("parse record: %w", err)
+		}
+		if len(pairs) != len(rt.Fields) {
+			return nil, fmt.Errorf("record value has %d fields, type has %d", len(pairs), len(rt.Fields))
+		}
+		fields := make([]core.Field, len(pairs))
+		for i, pair := range pairs {
+			var name string
+			var field specValue
+			if err := json.Unmarshal(pair[0], &name); err != nil {
+				return nil, fmt.Errorf("parse record field name: %w", err)
+			}
+			if err := json.Unmarshal(pair[1], &field); err != nil {
+				return nil, fmt.Errorf("parse record field %s: %w", name, err)
+			}
+			if name != rt.Fields[i].Name {
+				return nil, fmt.Errorf("record field %d is %q, type has %q", i, name, rt.Fields[i].Name)
+			}
+			v, err := specValueToVal(field, rt.Fields[i].Type)
+			if err != nil {
+				return nil, err
+			}
+			fields[i] = core.Field{Name: name, Val: v}
+		}
+		return core.NewValRecord(fields...), nil
+
+	case "variant":
+		vt, ok := ty.(core.TypeVariant)
+		if !ok {
+			return nil, fmt.Errorf("variant value for %T", ty)
+		}
+		var variant struct {
+			Case    string     `json:"case"`
+			Payload *specValue `json:"payload"`
+		}
+		if err := json.Unmarshal(sv.Value, &variant); err != nil {
+			return nil, fmt.Errorf("parse variant: %w", err)
+		}
+		i := slices.IndexFunc(vt.Cases, func(c core.CaseType) bool { return c.Name == variant.Case })
+		if i < 0 {
+			return nil, fmt.Errorf("variant has no case %q", variant.Case)
+		}
+		if variant.Payload == nil {
+			return core.NewValVariant(uint32(i), nil), nil
+		}
+		payload, err := specValueToVal(*variant.Payload, vt.Cases[i].Payload)
+		if err != nil {
+			return nil, err
+		}
+		return core.NewValVariant(uint32(i), payload), nil
+
+	case "enum":
+		et, ok := ty.(core.TypeEnum)
+		if !ok {
+			return nil, fmt.Errorf("enum value for %T", ty)
+		}
+		var name string
+		if err := json.Unmarshal(sv.Value, &name); err != nil {
+			return nil, fmt.Errorf("parse enum: %w", err)
+		}
+		i := slices.Index(et.Cases, name)
+		if i < 0 {
+			return nil, fmt.Errorf("enum has no case %q", name)
+		}
+		return core.NewValEnum(uint32(i)), nil
+
+	case "flags":
+		ft, ok := ty.(core.TypeFlags)
+		if !ok {
+			return nil, fmt.Errorf("flags value for %T", ty)
+		}
+		var names []string
+		if err := json.Unmarshal(sv.Value, &names); err != nil {
+			return nil, fmt.Errorf("parse flags: %w", err)
+		}
+		for _, name := range names {
+			if !slices.Contains(ft.Names, name) {
+				return nil, fmt.Errorf("flags have no flag %q", name)
+			}
+		}
+		return core.NewValFlags(ft.Names, names...), nil
+
+	case "option":
+		ot, ok := ty.(core.TypeOption)
+		if !ok {
+			return nil, fmt.Errorf("option value for %T", ty)
+		}
+		var inner *specValue
+		if err := json.Unmarshal(sv.Value, &inner); err != nil {
+			return nil, fmt.Errorf("parse option: %w", err)
+		}
+		if inner == nil {
+			return core.ValOptionNone(), nil
+		}
+		v, err := specValueToVal(*inner, ot.Inner)
+		if err != nil {
+			return nil, err
+		}
+		return core.ValOptionSome(v), nil
+
+	case "result":
+		rt, ok := ty.(core.TypeResult)
+		if !ok {
+			return nil, fmt.Errorf("result value for %T", ty)
+		}
+		var result map[string]*specValue
+		if err := json.Unmarshal(sv.Value, &result); err != nil {
+			return nil, fmt.Errorf("parse result: %w", err)
+		}
+		if payload, ok := result["Ok"]; ok && len(result) == 1 {
+			if payload == nil {
+				return core.ValResultOk(nil), nil
+			}
+			v, err := specValueToVal(*payload, rt.Ok)
+			if err != nil {
+				return nil, err
+			}
+			return core.ValResultOk(v), nil
+		}
+		if payload, ok := result["Err"]; ok && len(result) == 1 {
+			if payload == nil {
+				return core.ValResultErr(nil), nil
+			}
+			v, err := specValueToVal(*payload, rt.Err)
+			if err != nil {
+				return nil, err
+			}
+			return core.ValResultErr(v), nil
+		}
+		return nil, fmt.Errorf("result value %s has neither Ok nor Err", sv.Value)
 
 	default:
 		return nil, fmt.Errorf("unsupported value type %q", sv.Type)
@@ -777,7 +951,54 @@ func valEqual(a, b core.Val) bool {
 	case core.ValString:
 		bv, ok := b.(core.ValString)
 		return ok && av == bv
+	case *core.ValList:
+		bv, ok := b.(*core.ValList)
+		if !ok || av.Len() != bv.Len() {
+			return false
+		}
+		for i := range av.Len() {
+			if !valEqual(av.Get(i), bv.Get(i)) {
+				return false
+			}
+		}
+		return true
+	case *core.ValRecord:
+		bv, ok := b.(*core.ValRecord)
+		return ok && slices.EqualFunc(av.Fields(), bv.Fields(), func(x, y core.Field) bool {
+			return x.Name == y.Name && valEqual(x.Val, y.Val)
+		})
+	case *core.ValVariant:
+		bv, ok := b.(*core.ValVariant)
+		return ok && av.Discriminant() == bv.Discriminant() && optionalValEqual(av.Val(), bv.Val())
+	case *core.ValEnum:
+		bv, ok := b.(*core.ValEnum)
+		return ok && av.Discriminant() == bv.Discriminant()
+	case *core.ValFlags:
+		bv, ok := b.(*core.ValFlags)
+		return ok && slices.Equal(av.Bits(), bv.Bits())
+	case *core.ValOption:
+		bv, ok := b.(*core.ValOption)
+		if !ok || av.IsNone() != bv.IsNone() {
+			return false
+		}
+		return av.IsNone() || valEqual(av.Val(), bv.Val())
+	case *core.ValResult:
+		bv, ok := b.(*core.ValResult)
+		if !ok || av.IsOk() != bv.IsOk() {
+			return false
+		}
+		if av.IsOk() {
+			return optionalValEqual(av.Ok(), bv.Ok())
+		}
+		return optionalValEqual(av.Err(), bv.Err())
 	default:
 		return false
 	}
+}
+
+func optionalValEqual(a, b core.Val) bool {
+	if a == nil || b == nil {
+		return a == nil && b == nil
+	}
+	return valEqual(a, b)
 }
