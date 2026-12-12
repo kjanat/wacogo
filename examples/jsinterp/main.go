@@ -14,7 +14,9 @@ import (
 	"bytes"
 	"context"
 	_ "embed"
+	"errors"
 	"fmt"
+	"io"
 	"log"
 	"os"
 	"testing/fstest"
@@ -38,58 +40,62 @@ func main() {
 		log.Fatalf("read %s: %v", scriptPath, err)
 	}
 
+	if err := run(context.Background(), scriptBytes, os.Stdin, os.Stdout, os.Stderr); err != nil {
+		log.Fatal(err)
+	}
+}
+
+// run evaluates script in the wrapper component with the given stdio.
+func run(ctx context.Context, script []byte, stdin io.Reader, stdout, stderr io.Writer) error {
 	scriptFS := fstest.MapFS{
-		"script.js": &fstest.MapFile{Data: scriptBytes},
+		"script.js": &fstest.MapFile{Data: script},
 	}
 
-	ctx := context.Background()
 	e := wacogo.NewEngine(ctx)
 	defer e.Close(ctx)
 
 	w, err := wasi.NewWorld(ctx, e, &wasi.Config{
 		Args:     []string{},
-		Stdin:    os.Stdin,
-		Stdout:   os.Stdout,
-		Stderr:   os.Stderr,
+		Stdin:    stdin,
+		Stdout:   stdout,
+		Stderr:   stderr,
 		Preopens: preopens.NewFSPreopens(preopens.ImmutableFS{FS: scriptFS}),
 	})
 	if err != nil {
-		log.Fatalf("build wasi world: %v", err)
+		return fmt.Errorf("build wasi world: %w", err)
 	}
 	defer w.Close(ctx)
 
 	comp, err := e.LoadComponent(ctx, bytes.NewReader(wrapperWasm))
 	if err != nil {
-		log.Fatalf("load wrapper.wasm: %v", err)
+		return fmt.Errorf("load wrapper.wasm: %w", err)
 	}
 
-	opts := w.Imports()
-
-	inst, err := comp.Instantiate(ctx, opts...)
+	inst, err := comp.Instantiate(ctx, w.Imports()...)
 	if err != nil {
-		log.Fatalf("instantiate wrapper.wasm: %v", err)
+		return fmt.Errorf("instantiate wrapper.wasm: %w", err)
 	}
 	defer inst.Close(ctx)
 
 	runFn := inst.ExportedFunc("eval-path")
 	if runFn == nil {
-		log.Fatal(`component does not export "eval-path" function`)
+		return errors.New(`component does not export "eval-path" function`)
 	}
 
 	results, err := runFn.Call(ctx, wacogo.ValString("/script.js"))
 	if err != nil {
-		log.Fatalf("call eval-path: %v", err)
+		return fmt.Errorf("call eval-path: %w", err)
 	}
 	if len(results) != 1 {
-		log.Fatalf("expected 1 result from eval-path, got %d", len(results))
+		return fmt.Errorf("expected 1 result from eval-path, got %d", len(results))
 	}
 
 	r, ok := results[0].(*wacogo.ValResult)
 	if !ok {
-		log.Fatalf("expected result<_,_> from eval-file, got %T", results[0])
+		return fmt.Errorf("expected result<_,_> from eval-path, got %T", results[0])
 	}
 	if !r.IsOk() {
-		fmt.Fprintln(os.Stderr, "script exited with error", r.Err())
-		os.Exit(1)
+		return fmt.Errorf("script exited with error %v", r.Err())
 	}
+	return nil
 }

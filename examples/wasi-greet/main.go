@@ -15,6 +15,7 @@ package main
 import (
 	"context"
 	"fmt"
+	"io"
 	"log"
 	"os"
 	"strings"
@@ -35,18 +36,34 @@ func main() {
 		exportSpec = os.Args[3]
 	}
 
-	ctx := context.Background()
-	e := wacogo.NewEngine(ctx)
-	defer e.Close(ctx)
+	f, err := os.Open(wasmPath)
+	if err != nil {
+		log.Fatalf("open %s: %v", wasmPath, err)
+	}
+	defer f.Close()
 
-	w, err := wasi.NewWorld(ctx, e, &wasi.Config{
+	greeting, err := run(context.Background(), f, name, exportSpec, &wasi.Config{
 		Args:   os.Args[1:],
 		Stdin:  os.Stdin,
 		Stdout: os.Stdout,
 		Stderr: os.Stderr,
 	})
 	if err != nil {
-		log.Fatalf("build wasi world: %v", err)
+		log.Fatal(err)
+	}
+	fmt.Println(greeting)
+}
+
+// run loads the component from wasm, wires the wasi:cli imports from cfg
+// and the example:people/people host instance, and calls exportSpec with
+// name.
+func run(ctx context.Context, wasm io.Reader, name, exportSpec string, cfg *wasi.Config) (string, error) {
+	e := wacogo.NewEngine(ctx)
+	defer e.Close(ctx)
+
+	w, err := wasi.NewWorld(ctx, e, cfg)
+	if err != nil {
+		return "", fmt.Errorf("build wasi world: %w", err)
 	}
 	defer w.Close(ctx)
 
@@ -75,25 +92,19 @@ func main() {
 
 	peopleComp, err := hb.Build(ctx)
 	if err != nil {
-		log.Fatalf("build people component: %v", err)
+		return "", fmt.Errorf("build people component: %w", err)
 	}
 	defer peopleComp.Close(ctx)
 
 	peopleInst, err := peopleComp.Instantiate(ctx)
 	if err != nil {
-		log.Fatalf("instantiate people component: %v", err)
+		return "", fmt.Errorf("instantiate people component: %w", err)
 	}
 	defer peopleInst.Close(ctx)
 
-	f, err := os.Open(wasmPath)
+	comp, err := e.LoadComponent(ctx, wasm)
 	if err != nil {
-		log.Fatalf("open %s: %v", wasmPath, err)
-	}
-	defer f.Close()
-
-	comp, err := e.LoadComponent(ctx, f)
-	if err != nil {
-		log.Fatalf("load component: %v", err)
+		return "", fmt.Errorf("load component: %w", err)
 	}
 
 	opts := []wacogo.InstantiateOption{
@@ -103,27 +114,27 @@ func main() {
 
 	inst, err := comp.Instantiate(ctx, opts...)
 	if err != nil {
-		log.Fatalf("instantiate: %v", err)
+		return "", fmt.Errorf("instantiate: %w", err)
 	}
 	defer inst.Close(ctx)
 
 	fn, err := resolveExport(inst, exportSpec)
 	if err != nil {
-		log.Fatal(err)
+		return "", err
 	}
 
 	got, err := fn.Call(ctx, wacogo.ValString(name))
 	if err != nil {
-		log.Fatalf("call %s: %v", exportSpec, err)
+		return "", fmt.Errorf("call %s: %w", exportSpec, err)
 	}
 	if len(got) != 1 {
-		log.Fatalf("expected 1 result from %s, got %d", exportSpec, len(got))
+		return "", fmt.Errorf("expected 1 result from %s, got %d", exportSpec, len(got))
 	}
 	s, ok := got[0].(wacogo.ValString)
 	if !ok {
-		log.Fatalf("expected string result from %s, got %T", exportSpec, got[0])
+		return "", fmt.Errorf("expected string result from %s, got %T", exportSpec, got[0])
 	}
-	fmt.Println(string(s))
+	return string(s), nil
 }
 
 // resolveExport finds a top-level or nested-instance exported function
