@@ -3,14 +3,169 @@
 
 	"files": [
 		{ "path": "async/*.wast", "reason": "🔀 async — gated post-MVP feature (entire test/async/ directory)" },
-		{ "path": "wasm-tools/memory64.wast", "reason": "🐘 memory64 — gated post-MVP feature" },
-		{ "path": "wasm-tools/tags.wast", "reason": "core exception-handling proposal — out of MVP scope" },
+		{ "path": "linking/tags.wast", "reason": "core exception-handling proposal — out of MVP scope" },
 		{
-			"path": "wasmtime/tags.wast",
-			"reason": "core exception-handling proposal — out of MVP scope (wast directive: ;;! exceptions = true)"
+			"path": "validation/attributes.wast",
+			"reason": "🏷️ implements and external-id attributes — gated post-MVP feature"
 		},
-		{ "path": "values/trap-in-post-return.wast", "reason": "🔀 async — uses stream/future types" }
+		{ "path": "validation/map.wast", "reason": "🗺️ map — gated post-MVP feature (#26)" },
+		{ "path": "validation/max-value-size.wast", "reason": "🔧 fixed-length lists — gated post-MVP feature" },
+		{ "path": "validation/version-suffix.wast", "reason": "🔗 version-suffix — gated post-MVP feature" },
+		{ "path": "values/transcode-memory64.wast", "reason": "🐘 memory64 — gated post-MVP feature" }
 	],
 
-	"assertions": []
+	"assertions": [
+		{
+			"path": "binary/binary.wast",
+			"lines": [557, 744, 755, 994],
+			"reason": "🔀 async — stream, future and async func types (#38)"
+		},
+		{ "path": "binary/binary.wast", "lines": [978], "reason": "🔧 fixed-length lists — gated post-MVP feature" },
+		{ "path": "binary/binary.wast", "lines": [985], "reason": "🗺️ map — gated post-MVP feature (#26)" },
+		{
+			"path": "binary/binary.wast",
+			"lines": [1178, 1187, 1198, 1220, 1251],
+			"reason": "🔀 async built-ins — rejected as unknown canonical functions (#38)"
+		},
+		{
+			"path": "binary/binary.wast",
+			"lines": [1242, 1260, 1269, 1278, 1287],
+			"reason": "🧵 thread built-ins — rejected as unknown canonical functions"
+		},
+		{
+			"path": "binary/binary.wast",
+			"lines": [1298, 1317, 1399, 1497],
+			"reason": "🏷️ implements and external-id attributes — gated post-MVP feature"
+		},
+		{
+			"path": "linking/unit.wast",
+			"lines": [
+				261,
+				295,
+				296,
+				297,
+				298,
+				299,
+				300,
+				301,
+				302,
+				308,
+				344,
+				345,
+				346,
+				347,
+				348,
+				349,
+				350,
+				351,
+				355,
+				374,
+				375
+			],
+			"reason": "core multi-memory proposal — wazero runs one memory per module"
+		},
+		{
+			"path": "validation/indicies.wast",
+			"lines": [236, 267],
+			"reason": "🔀 async built-ins and future types (#38)"
+		},
+		{ "path": "validation/indicies.wast", "lines": [251], "reason": "🧵 thread.new-indirect — gated post-MVP feature" },
+		{
+			"path": "validation/instantiation.wast",
+			"lines": [342],
+			"reason": "core multi-memory proposal — wazero runs one memory per module"
+		},
+		{
+			"path": "validation/kebab.wast",
+			"lines": [160],
+			"reason": "upstream expects `foob-ar` for the import `FOOB-ar`; wasm-tools 1.264.0 also reports the name as written"
+		},
+		{
+			"path": "values/concat.wast",
+			"lines": [463, 723, 729, 732, 741, 748, 755, 762, 770, 788],
+			"reason": "🗺️ map — gated post-MVP feature (#26)"
+		},
+		{
+			"path": "values/post-return.wast",
+			"lines": [
+				4,
+				213,
+				214,
+				215,
+				216,
+				217,
+				218,
+				219,
+				220,
+				221,
+				222,
+				223,
+				224,
+				225,
+				226,
+				227,
+				228,
+				229,
+				230,
+				231,
+				232,
+				233,
+				234,
+				235,
+				236,
+				237,
+				238,
+				239,
+				240,
+				241,
+				242,
+				243,
+				244,
+				245,
+				246,
+				247,
+				248,
+				249,
+				250,
+				251,
+				252,
+				253,
+				254,
+				255,
+				256,
+				257,
+				258,
+				259,
+				260,
+				261,
+				262,
+				263,
+				264,
+				265,
+				266,
+				267,
+				268,
+				269,
+				270,
+				271,
+				272,
+				276,
+				308,
+				309,
+				350,
+				374
+			],
+			"reason": "🔀 async — stream types and context and backpressure built-ins (#38)"
+		},
+		{
+			"path": "values/realloc.wast",
+			"lines": [67, 94],
+			"reason": "expects the wasmtime adapter trap text; the realloc result check traps with \"realloc return: beyond end of memory\" and \"realloc return: result not aligned\""
+		},
+		{
+			"path": "values/variants.wast",
+			"lines": [83, 183, 184, 185, 186],
+			"reason": "🔀 async — task.return and an async lift (#38)"
+		}
+	]
 }
