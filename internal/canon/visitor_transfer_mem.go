@@ -456,7 +456,7 @@ func (v *memTransferVisitor) VisitEnum(numCases uint32) {
 	v.emit(func(_ context.Context, tc *transferContext, srcBase, dstBase uint32, _ *allocSource) {
 		disc := readDisc(tc.caller.Memory, srcBase+off, size)
 		if disc >= numCases {
-			panic(&Trap{msg: "enum: out-of-range discriminant"})
+			panic(&Trap{msg: fmt.Sprintf("invalid variant discriminant %d", disc)})
 		}
 		writeDisc(tc.callee.Memory, dstBase+off, size, disc)
 	})

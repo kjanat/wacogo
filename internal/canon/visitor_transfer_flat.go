@@ -257,7 +257,7 @@ func (v *flatTransferVisitor) VisitEnum(numCases uint32) {
 	v.emit(func(_ context.Context, tc *transferContext, _, _ uint32, _ *allocSource) {
 		disc := uint32(tc.registers[slot])
 		if disc >= numCases {
-			panic(&Trap{msg: "enum: out-of-range discriminant"})
+			panic(&Trap{msg: fmt.Sprintf("invalid variant discriminant %d", disc)})
 		}
 		tc.registers[slot] = uint64(disc)
 	})
