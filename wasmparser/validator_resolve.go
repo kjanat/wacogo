@@ -481,9 +481,7 @@ func (v *Validator) checkAliasInTypeDecl(alias ComponentAlias) error {
 			return fmt.Errorf("aliases in a component or instance type may only refer to types or instances")
 		}
 	case AliasOuter:
-		// Outer aliases to types (core or component) are allowed
-		// OuterAliasKindCoreType, OuterAliasKindType, OuterAliasKindComponent are OK
-		if a.Kind == OuterAliasKindCoreModule {
+		if a.Kind != OuterAliasKindCoreType && a.Kind != OuterAliasKindType {
 			return fmt.Errorf("aliases in a component or instance type may only refer to types or instances")
 		}
 	case AliasCoreInstanceExport:
