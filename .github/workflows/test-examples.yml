@@ -12,17 +12,24 @@ jobs:
   examples:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash
+        working-directory: examples/python-json
     steps:
       - uses: actions/checkout@v7
-        with:
-          persist-credentials: false
+        with: { persist-credentials: false }
       - uses: kjanat/mise-action@v6
+      - name: Install deps
+        run: python -m pip install -r requirements.txt
       - name: Build the Python component
-        run: |
-          python -m pip install -r examples/python-json/requirements.txt
-          componentize-py -d examples/python-json/guest/formatter.wit -w json-formatter \
-            componentize --stub-wasi -p examples/python-json/guest formatter -o "$RUNNER_TEMP/python-json.wasm"
+        run: componentize-py
+          -d guest/formatter.wit
+          -w json-formatter componentize
+          --stub-wasi
+          -p guest formatter
+          -o '${{ runner.temp }}/python-json.wasm'
       - name: Test the examples
-        env:
-          PYTHON_JSON_COMPONENT: ${{ runner.temp }}/python-json.wasm
+        working-directory: ${{ github.workspace }}
+        env: { PYTHON_JSON_COMPONENT: "${{ runner.temp }}/python-json.wasm" }
         run: go test -v ./examples/...
