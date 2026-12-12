@@ -40,13 +40,13 @@ func main() {
 		log.Fatalf("read %s: %v", scriptPath, err)
 	}
 
-	if err := run(context.Background(), scriptBytes, os.Stdin, os.Stdout, os.Stderr); err != nil {
+	if err := run(context.Background(), wrapperWasm, scriptBytes, os.Stdin, os.Stdout, os.Stderr); err != nil {
 		log.Fatal(err)
 	}
 }
 
 // run evaluates script in the wrapper component with the given stdio.
-func run(ctx context.Context, script []byte, stdin io.Reader, stdout, stderr io.Writer) error {
+func run(ctx context.Context, wrapper, script []byte, stdin io.Reader, stdout, stderr io.Writer) error {
 	scriptFS := fstest.MapFS{
 		"script.js": &fstest.MapFile{Data: script},
 	}
@@ -66,7 +66,7 @@ func run(ctx context.Context, script []byte, stdin io.Reader, stdout, stderr io.
 	}
 	defer w.Close(ctx)
 
-	comp, err := e.LoadComponent(ctx, bytes.NewReader(wrapperWasm))
+	comp, err := e.LoadComponent(ctx, bytes.NewReader(wrapper))
 	if err != nil {
 		return fmt.Errorf("load wrapper.wasm: %w", err)
 	}
