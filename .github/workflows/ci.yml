@@ -13,17 +13,16 @@ concurrency:
 
 jobs:
   go:
-    name: go
-    runs-on: ubuntu-latest
+    name: go (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}-${{ matrix.os-version }}
     timeout-minutes: 15
     strategy:
       matrix:
-        os:
-          - linux-latest
-          - windows-latest
-          - macos-latest
+        os: [linux, windows, macos]
+        os-version: [latest]
+      # ensure macos only runs when rest
+      # is clean and after lin+win
       fail-fast: true
-      # ensure macos only runs when rest is clean
       max-parallel: 2
     steps:
       - uses: actions/checkout@v7
