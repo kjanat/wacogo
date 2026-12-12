@@ -8,6 +8,21 @@
 - `syncspec` refuses to run when `UPSTREAM.txt` or `skip.json` is not a regular file, and rejects archive members inside either name.
 - An outer alias of a type that refers to a resource is rejected when it crosses a component type, including one nested in an instance type or written inline as an import's type. Instance type boundaries remain transparent. This follows component-model #776 and wasm-tools 1.264.0.
 - An outer alias inside a component or instance type may only alias a type or a core type. Aliases of components were accepted.
+- When both sides of a call use `latin1+utf16`, a UTF-16 string whose code points all fit in Latin-1 arrives as Latin-1.
+- Import and export names must be strongly unique: `foo-bar` conflicts with `foobar`, and `[static]foo-bar.FO-ob-AR` with `foo-bar`.
+- A canon `realloc` option without `memory` is rejected.
+- A core module section with a component header, or a component section with a module header, is rejected.
+- A core instantiation argument must use the instance sort byte `0x12`.
+- A variant case must end in a zero byte.
+- A core type section accepts `0x00`-prefixed non-final and final core subtypes of function types, and a module type accepts non-final subtypes.
+
+### Changed
+
+- Parse errors use the wording of wasm-tools: `invalid leading byte (0xN) for ...`, `unexpected end-of-file`, `malformed section id` and `malformed UTF-8 encoding`.
+- Empty label errors name the kind of label, and an out-of-range enum discriminant in a transfer traps with `invalid variant discriminant`.
+- A misaligned `realloc` result traps with `realloc return: result not aligned: unaligned pointer`.
+- `wasmparser.VariantCase` and `wasmparser.VariantCaseDesc` drop the `Refines` field.
+- The spec mirror tracks component-model `fcdecfa`.
 
 ## [0.3.10] - 2026-12-12
 
