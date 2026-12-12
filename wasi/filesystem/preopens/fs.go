@@ -603,12 +603,6 @@ func dstFile(h *types.DescriptorHandle) (fs.File, bool) {
 	return d.file, true
 }
 
-// fdFile is satisfied by any fs.File that exposes a unix file descriptor
-// (e.g. *os.File). LinkAt/RenameAt require both endpoints to implement it.
-type fdFile interface {
-	Fd() uintptr
-}
-
 func (d *fsDescriptor) SymlinkAt(_ context.Context, target, p string) (types.Result_ErrorCode, error) {
 	s, ok := as[SymlinkAter](d.file)
 	if !ok {
