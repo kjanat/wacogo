@@ -1,23 +1,31 @@
-# Run JavaScript with QuickJS
+# JavaScript interpreter example
 
-From the repository root, run the [sample script](script.js) with the embedded
-Preview 2 component.
+Run a JavaScript file in QuickJS from Go. The host embeds a Preview 2
+component, connects its WASI imports to the host, and makes the script
+available read-only at `/script.js`. It then calls
+[`eval-path`](wrapper/wit/wrapper.wit).
+
+## Run
+
+From the repository root, run [answer.js](answer.js) to wait for a timer
+and print `42` without network access.
 
 ```sh
-go run ./examples/jsinterp examples/jsinterp/script.js
+go run github.com/kjanat/wacogo/examples/jsinterp examples/jsinterp/answer.js
 ```
 
-The script prints a greeting, waits for a timer, then fetches a response from
-httpbin.org. For an offline example, run [answer.js](answer.js). It waits
-for a timer and prints `42`.
+[script.js](script.js) also shows how to use `fetch`. Pass its path in place
+of `examples/jsinterp/answer.js` to try it.
+
+A thrown exception during evaluation fails the command. Writing to stderr
+leaves the exit status alone.
+
+## Test
 
 ```sh
-go run ./examples/jsinterp examples/jsinterp/answer.js
+go test ./examples/jsinterp
 ```
 
-The host makes the file available read-only at `/script.js` and calls
-[`eval-path`](wrapper/wit/wrapper.wit). To try [Preview 3](p3/), set
-`JSINTERP_WRAPPER` to the path of the rebuilt component.
-
-A thrown exception fails the command. Writing to stderr does not.
-Exceptions in later timer callbacks can still leave the exit status at zero.
+Set `JSINTERP_WRAPPER` to a rebuilt component to run the CLI with it and test
+it alongside the embedded wrapper. See [rebuilding the wrapper](wrapper/)
+and the [Preview 3 integration test](p3/).
