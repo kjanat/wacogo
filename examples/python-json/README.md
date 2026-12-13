@@ -23,7 +23,7 @@ collapse to the last value, and decimals can round to binary floating-point
 precision. Use a lossless formatter when either behavior matters.
 
 The CLI reads at most 1 MiB of JSON and gives compilation and execution
-30 seconds. Each Wasm memory is capped at 256 MiB. Lifting a result has
+30 seconds. The formatter accepts up to 128 nested arrays or objects. Each Wasm memory is capped at 256 MiB. Lifting a result has
 a separate budget of 8 million values and 64 MiB. The CLI compiles once per
 invocation. For a batch, call the export repeatedly inside `withFormatter`
 so the engine, component and instance stay alive until the batch finishes.

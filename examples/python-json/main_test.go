@@ -40,7 +40,7 @@ func TestPythonJSON(t *testing.T) {
 		for _, s := range []string{"{", "\xff", "NaN", "1e400", `"\ud800"`, strings.Repeat("[", 2000) + strings.Repeat("]", 2000)} {
 			b, err := call(s)
 			if b != nil || err == nil || !strings.HasPrefix(err.Error(), "format-json: ") {
-				t.Fatalf("expected WIT error, got %q, %v", b, err)
+				t.Fatalf("expected WIT error for %.24q, got %.24q, %v", s, b, err)
 			}
 			for _, v := range []string{"null", "42", "[]", "{}", `"🦉"`} {
 				b, err = call(v)
