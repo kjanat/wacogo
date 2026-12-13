@@ -78,6 +78,7 @@ var metadataFiles = []string{"UPSTREAM.txt", "skip.json"}
 func extract(archive io.Reader, commit, specDir string) (count int, err error) {
 	return install(archive, commit, specDir, false)
 }
+
 func install(archive io.Reader, commit, specDir string, recheck bool) (count int, err error) {
 	root, err := os.OpenRoot(specDir)
 	if err != nil {

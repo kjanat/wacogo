@@ -77,7 +77,7 @@ func ListWast(specRoot string, subdirs []string) ([]WastFile, error) {
 // during publication leaves the directory in place for manual recovery.
 func LockMirror(dir string) (func() error, error) {
 	path := filepath.Join(dir, ".syncspec-lock")
-	if err := os.Mkdir(path, 0700); err != nil {
+	if err := os.Mkdir(path, 0o700); err != nil {
 		return nil, fmt.Errorf("lock mirror (see tools/syncspec/README.md for recovery): %w", err)
 	}
 	return func() error { return os.Remove(path) }, nil

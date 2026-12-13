@@ -670,7 +670,7 @@ func TestPublicationGuards(t *testing.T) {
 				if err := os.Remove(filepath.Join(dir, "UPSTREAM.txt")); err != nil {
 					t.Fatal(err)
 				}
-				if err := os.Mkdir(filepath.Join(dir, "UPSTREAM.txt"), 0700); err != nil {
+				if err := os.Mkdir(filepath.Join(dir, "UPSTREAM.txt"), 0o700); err != nil {
 					t.Fatal(err)
 				}
 				if _, err := checkedPin(dir); err == nil || !strings.Contains(err.Error(), "regular file") {
