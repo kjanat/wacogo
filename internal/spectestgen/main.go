@@ -83,6 +83,9 @@ func regenerate(in, out string, manifest *spectest.SkipManifest) error {
 		if err != nil {
 			return err
 		}
+		if d.IsDir() && filepath.Dir(path) == filepath.Clean(in) && spectest.IsSyncWorkspace(d.Name()) {
+			return fs.SkipDir
+		}
 		if d.IsDir() || !strings.HasSuffix(path, ".wast") {
 			return nil
 		}

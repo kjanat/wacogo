@@ -15,7 +15,10 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
+
+	"github.com/kjanat/wacogo/internal/spectest"
 )
 
 func main() {
@@ -58,31 +61,82 @@ func closeInto(err *error, c io.Closer) {
 	*err = errors.Join(*err, c.Close())
 }
 
+var metadataFiles = []string{"UPSTREAM.txt", "skip.json"}
+
 func extract(archive io.Reader, commit, specDir string) (count int, err error) {
+	root, err := os.OpenRoot(specDir)
+	if err != nil {
+		return 0, fmt.Errorf("open mirror: %w", err)
+	}
+	defer closeInto(&err, root)
+	if err := checkMetadata(root); err != nil {
+		return 0, err
+	}
+
+	stagePath, err := os.MkdirTemp(specDir, spectest.SyncStagePrefix)
+	if err != nil {
+		return 0, fmt.Errorf("create staging directory: %w", err)
+	}
+	stageName := filepath.Base(stagePath)
+	defer func() { err = errors.Join(err, root.RemoveAll(stageName)) }()
+
 	gz, err := gzip.NewReader(archive)
 	if err != nil {
 		return 0, fmt.Errorf("gunzip: %w", err)
 	}
 	defer closeInto(&err, gz)
 
-	root, err := os.OpenRoot(specDir)
+	count, err = stageArchive(root, stageName, gz, commit)
 	if err != nil {
-		return 0, fmt.Errorf("open mirror: %w", err)
+		return 0, err
 	}
-	defer closeInto(&err, root)
-	if err := clearMirror(root); err != nil {
-		return 0, fmt.Errorf("clear mirror: %w", err)
+
+	backupPath, err := os.MkdirTemp(specDir, spectest.SyncBackupPrefix)
+	if err != nil {
+		return 0, fmt.Errorf("create backup directory: %w", err)
 	}
+	backupName := filepath.Base(backupPath)
+	if err := replaceMirror(root, stageName, backupName, root.Rename); err != nil {
+		return 0, errors.Join(err, root.Remove(backupName))
+	}
+	if err := root.RemoveAll(backupName); err != nil {
+		fmt.Fprintf(os.Stderr, "syncspec: warning: installed mirror, but could not remove backup %s: %v\n", backupPath, err)
+	}
+	return count, nil
+}
+
+func checkMetadata(root *os.Root) error {
+	for _, name := range metadataFiles {
+		info, err := root.Lstat(name)
+		if errors.Is(err, fs.ErrNotExist) {
+			continue
+		}
+		if err != nil {
+			return fmt.Errorf("check %s: %w", name, err)
+		}
+		if !info.Mode().IsRegular() {
+			return fmt.Errorf("%s is not a regular file", name)
+		}
+	}
+	return nil
+}
+
+func stageArchive(root *os.Root, stageName string, gz io.Reader, commit string) (count int, err error) {
+	stage, err := root.OpenRoot(stageName)
+	if err != nil {
+		return 0, fmt.Errorf("open staging directory: %w", err)
+	}
+	defer closeInto(&err, stage)
 
 	tr := tar.NewReader(gz)
 	prefix := fmt.Sprintf("component-model-%s/test/", commit)
 	for {
 		hdr, err := tr.Next()
 		if err == io.EOF {
-			return count, nil
+			break
 		}
 		if err != nil {
-			return count, fmt.Errorf("tar: %w", err)
+			return 0, fmt.Errorf("tar: %w", err)
 		}
 		if hdr.Typeflag != tar.TypeReg {
 			continue
@@ -91,11 +145,74 @@ func extract(archive io.Reader, commit, specDir string) (count int, err error) {
 		if !ok || !strings.HasSuffix(rel, ".wast") {
 			continue
 		}
-		if err := writeFile(root, rel, tr); err != nil {
-			return count, err
+		top, _, _ := strings.Cut(rel, "/")
+		if slices.Contains(metadataFiles, top) {
+			return 0, fmt.Errorf("spec path %q is inside mirror metadata", rel)
+		}
+		if spectest.IsSyncWorkspace(top) {
+			return 0, fmt.Errorf("spec path %q is inside a reserved sync workspace", rel)
+		}
+		if err := writeFile(stage, rel, tr); err != nil {
+			return 0, err
 		}
 		count++
 	}
+	// The gzip reader verifies the checksum and length only once it reaches the end of the stream.
+	if _, err := io.Copy(io.Discard, gz); err != nil {
+		return 0, fmt.Errorf("gunzip: %w", err)
+	}
+	return count, nil
+}
+
+func replaceMirror(root *os.Root, stageName, backupName string, rename func(oldName, newName string) error) error {
+	previous, err := mirrorEntries(root, ".", slices.Concat(metadataFiles, []string{stageName, backupName})...)
+	if err != nil {
+		return fmt.Errorf("list mirror: %w", err)
+	}
+	staged, err := mirrorEntries(root, stageName)
+	if err != nil {
+		return fmt.Errorf("list staging directory: %w", err)
+	}
+
+	var setAside, placed []string
+	rollback := func(cause error) error {
+		errs := []error{cause}
+		for _, name := range placed {
+			errs = append(errs, rename(name, filepath.Join(stageName, name)))
+		}
+		for _, name := range setAside {
+			errs = append(errs, rename(filepath.Join(backupName, name), name))
+		}
+		return errors.Join(errs...)
+	}
+	for _, name := range previous {
+		if err := rename(name, filepath.Join(backupName, name)); err != nil {
+			return rollback(fmt.Errorf("set aside %s: %w", name, err))
+		}
+		setAside = append(setAside, name)
+	}
+	for _, name := range staged {
+		if err := rename(filepath.Join(stageName, name), name); err != nil {
+			return rollback(fmt.Errorf("place %s: %w", name, err))
+		}
+		placed = append(placed, name)
+	}
+	return nil
+}
+
+func mirrorEntries(root *os.Root, dir string, exclude ...string) ([]string, error) {
+	entries, err := fs.ReadDir(root.FS(), dir)
+	if err != nil {
+		return nil, err
+	}
+	var names []string
+	for _, e := range entries {
+		if slices.Contains(exclude, e.Name()) || (dir == "." && spectest.IsSyncWorkspace(e.Name())) {
+			continue
+		}
+		names = append(names, e.Name())
+	}
+	return names, nil
 }
 
 func writeFile(root *os.Root, name string, r io.Reader) (err error) {
@@ -135,20 +252,4 @@ func readCommit(path string) (commit string, err error) {
 		return "", err
 	}
 	return "", fmt.Errorf("no commit: line in %s", path)
-}
-
-func clearMirror(root *os.Root) error {
-	entries, err := fs.ReadDir(root.FS(), ".")
-	if err != nil {
-		return err
-	}
-	for _, e := range entries {
-		if e.Name() == "UPSTREAM.txt" || e.Name() == "skip.json" {
-			continue
-		}
-		if err := root.RemoveAll(e.Name()); err != nil {
-			return err
-		}
-	}
-	return nil
 }
