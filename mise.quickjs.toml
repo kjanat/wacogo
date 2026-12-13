@@ -1,6 +1,6 @@
 # The QuickJS fixture is built separately from the normal Go test suite.
 [vars]
-jsinterp = "examples/jsinterp"
+jsinterp    = "examples/jsinterp"
 wasm_target = "wasm32-wasip2"
 
 [tools]
