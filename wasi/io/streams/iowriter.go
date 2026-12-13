@@ -57,8 +57,9 @@ func (o BufferSizeOption) applyToWriter(c *ioWriterConfig) { c.bufferSize = o.n 
 //
 // If the underlying writer implements Flusher, flush operations call
 // Flush after the buffered bytes drain. If it implements io.Closer,
-// Drop invokes Close before waiting for the drainer, which releases a
-// Write the drainer is blocked in.
+// Drop invokes Close. An *os.File, *io.PipeWriter or net.Conn is closed
+// before Drop waits for the drainer, which releases a Write the drainer
+// is blocked in. Any other writer is closed after the drainer stops.
 //
 // Construct with NewIOWriterOutputStream and wrap the result in
 // NewOutputStreamHandle (or NewOutputStreamHandleIn) before passing it
@@ -139,12 +140,7 @@ func (s *IOWriterOutputStream) destroy() error {
 	s.stopReq.Store(true)
 	s.closed.Store(true)
 	s.signal(s.wake)
-	var err error
-	if c, ok := s.w.(io.Closer); ok {
-		err = c.Close()
-	}
-	s.drainerWG.Wait()
-	return err
+	return closeUnderlyingAndWaitForWorker(s.w, &s.drainerWG)
 }
 
 func (s *IOWriterOutputStream) signal(ch chan struct{}) {

@@ -34,9 +34,10 @@ func (o BufferSizeOption) applyToReader(c *ioReaderConfig) { c.bufferSize = o.n 
 // non-EOF errors are reported once as last-operation-failed and
 // subsequent calls return closed.
 //
-// If the underlying reader implements io.Closer, Drop invokes Close
-// before waiting for the pumper, which releases a Read the pumper is
-// blocked in.
+// If the underlying reader implements io.Closer, Drop invokes Close.
+// An *os.File, *io.PipeReader or net.Conn is closed before Drop waits
+// for the pumper, which releases a Read the pumper is blocked in. Any
+// other reader is closed after the pumper stops.
 //
 // Construct with NewIOReaderInputStream and wrap the result in
 // NewInputStreamHandle (or NewInputStreamHandleIn) before passing it
@@ -114,12 +115,7 @@ func (s *IOReaderInputStream) destroy() error {
 	s.stopReq.Store(true)
 	s.closed.Store(true)
 	s.signal(s.wake)
-	var err error
-	if c, ok := s.r.(io.Closer); ok {
-		err = c.Close()
-	}
-	s.pumperWG.Wait()
-	return err
+	return closeUnderlyingAndWaitForWorker(s.r, &s.pumperWG)
 }
 
 func (s *IOReaderInputStream) signal(ch chan struct{}) {
