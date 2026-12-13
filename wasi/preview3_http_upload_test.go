@@ -131,7 +131,7 @@ func TestPreview3StagedRequestBudget(t *testing.T) {
 	var s async.Scheduler
 	defer s.Close()
 	budget := new(uploadBudget)
-	// Model earlier requests without allocating 32 MiB for this test.
+	// Model earlier requests without allocating the whole staging budget.
 	const reserved = maxStagedBytes - 64
 	budget.used.Store(reserved)
 	a, _, done := newPR46Upload(t, &s)

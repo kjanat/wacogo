@@ -9,8 +9,7 @@ import (
 )
 
 const (
-	maxUploadBytes = 8 << 20
-	maxStagedBytes = 32 << 20
+	maxStagedBytes = 8 << 20
 
 	httpConnectionTerminated = 7
 	httpRequestBodySize      = 17
@@ -39,18 +38,18 @@ func (u *httpUpload) Write(data []byte) (int, error) {
 	if u.closed || u.overflow {
 		return 0, io.ErrClosedPipe
 	}
-	if len(data) > maxUploadBytes-u.data.Len() {
+	if len(data) > maxStagedBytes-u.data.Len() {
 		u.overflow = true
 		return 0, errors.New("wasi:http: upload exceeds 8 MiB")
 	}
 	if len(data) > u.data.Available() {
-		// Choose capacity explicitly so growth cannot exceed either limit.
-		capacity := min(maxUploadBytes, max(64, u.data.Len()+len(data), 2*u.data.Cap()))
+		// Charge the retained capacity before allocating any extra storage.
+		capacity := min(maxStagedBytes, max(64, u.data.Len()+len(data), 2*u.data.Cap()))
 		delta := int64(capacity - u.data.Cap())
 		if u.budget != nil && u.budget.used.Add(delta) > maxStagedBytes {
 			u.budget.used.Add(-delta)
 			u.overflow = true
-			return 0, errors.New("wasi:http: staged uploads exceed 32 MiB")
+			return 0, errors.New("wasi:http: staged uploads exceed 8 MiB")
 		}
 		buf := make([]byte, u.data.Len(), capacity)
 		copy(buf, u.data.Bytes())

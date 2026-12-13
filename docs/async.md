@@ -75,8 +75,8 @@ by QuickJS. This is a subset of WASI 0.3.0.
 - Configure stdout, stderr, stdin, environment and preopened files via
   `wasi.Config`. The QuickJS example loads files via Preview 2.
 - Set `Config.HttpClient` to control outgoing HTTP. The default uses
-  `http.DefaultClient`. The client stages up to 8 MiB per request and
-  32 MiB across a world. Sending or dropping the request releases its buffer.
+  `http.DefaultClient`. All pending requests in a world share an 8 MiB
+  staging budget. Sending or dropping a request releases its buffer.
   Closing the body stream only ends the upload. An error on the trailers
   future aborts the request before it reaches the transport. The future
   returned by `request.new` reports the transmission result. Trailer fields,
