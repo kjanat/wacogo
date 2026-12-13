@@ -21,3 +21,9 @@ wasm-rquickjs = "github:golemcloud/wasm-rquickjs"
 
 [env]
 WASI_SDK = { value = "{{ tools['wasi-sdk'].path }}", tools = true }
+# Keep bindgen on the SDK headers even when host clang is installed.
+CLANG_PATH = { value = "{{ env.WASI_SDK }}/bin/clang", tools = true }
+BINDGEN_EXTRA_CLANG_ARGS_wasm32_wasip2 = {
+  value = '-resource-dir="{{ exec(command=`"$CLANG_PATH" -print-resource-dir`) }}"',
+  tools = true
+}

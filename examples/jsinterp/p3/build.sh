@@ -20,12 +20,6 @@ if [[ ${2:-} == --sync ]]; then
 	js="$here/../wrapper/wrapper.js"
 fi
 
-# bindgen also probes a clang executable for include directories. Mixing
-# the host's built-in headers with the SDK's breaks stdint.h's include_next.
-export CLANG_PATH="${WASI_SDK:?set WASI_SDK to the WASI SDK directory}/bin/clang"
-resource_dir=$("$CLANG_PATH" -print-resource-dir)
-export BINDGEN_EXTRA_CLANG_ARGS_wasm32_wasip2="-resource-dir=\"$resource_dir\""
-
 wasm-rquickjs --version | grep -Fx 'wasm-rquickjs-cli 0.5.7'
 wasm-rquickjs generate-wrapper-crate --target wasi-p3 \
 	--wit "$wit" --js "$js" --output "$temp/guest"

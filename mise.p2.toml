@@ -1,0 +1,24 @@
+[tools]
+wasm-rquickjs = {
+  version       = "0.4.15",
+  asset_pattern = "wasm-rquickjs-cli-*-x86_64-unknown-linux-gnu.tar.gz",
+  checksum      = "sha256:419f06b11428c111f487258651196016cdd59b49f2a204e0106356abf6dd683a"
+}
+
+[tasks.rebuild-wrapper]
+description = "Rebuild the embedded Preview 2 QuickJS component"
+dir = "examples/jsinterp"
+run = '''
+set -eu
+temp=$(mktemp -d)
+trap 'rm -rf "$temp"' EXIT
+mkdir "$temp/wit"
+cp wrapper/wrapper.wit "$temp/wit/"
+wasm-rquickjs generate-wrapper-crate --target wasi-p2 \
+	--wit "$temp/wit" --js wrapper/wrapper.js --output "$temp/guest"
+cargo build --release --locked --target wasm32-wasip2 \
+	--manifest-path "$temp/guest/Cargo.toml" --target-dir "$temp/target"
+component="$temp/target/wasm32-wasip2/release/component.wasm"
+wasm-tools validate "$component"
+cp "$component" wrapper/wrapper.wasm
+'''
