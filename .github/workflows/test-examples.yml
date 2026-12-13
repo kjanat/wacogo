@@ -24,41 +24,62 @@ jobs:
         working-directory: examples/python-json
         run: python -m pip install -r requirements.txt
       - name: Build the Python component
+        env: { PYTHON_JSON_COMPONENT: &python "${{ runner.temp }}/python-json.wasm" }
         working-directory: examples/python-json
         run: componentize-py
           -d guest/formatter.wit
           -w json-formatter componentize
           --stub-wasi
           -p guest formatter
-          -o "${RUNNER_TEMP}/python-json.wasm"
+          -o "${PYTHON_JSON_COMPONENT}"
       - name: Build the wasi-greet component
-        run: wasm-tools parse examples/wasi-greet/guest/greet.wat -o "${RUNNER_TEMP}/greet.wasm"
+        env: { GUEST: &guest "${{ runner.temp }}/greet.wasm" }
+        run: wasm-tools parse examples/wasi-greet/guest/greet.wat -o "${GUEST}"
       - name: Test the examples
-        env: { PYTHON_JSON_COMPONENT: "${{ runner.temp }}/python-json.wasm" }
+        env: { PYTHON_JSON_COMPONENT: *python }
         run: go test -count=1 -v ./examples/...
       - name: Run calculator
-        run: |
-          go run ./examples/calculator > "${RUNNER_TEMP}/calculator.out"
-          diff "${RUNNER_TEMP}/calculator.out" <(printf '7 + 35 = 42\n')
+        env:
+          EXPECTED: 7 + 35 = 42
+        run: go run ./examples/calculator | diff -u <(echo "$EXPECTED") -
       - name: Run host-imports
-        run: |
-          go run ./examples/host-imports > "${RUNNER_TEMP}/host-imports.out"
-          diff "${RUNNER_TEMP}/host-imports.out" <(printf 'opened seed: 42\nafter write: 100\n')
+        env:
+          EXPECTED: |-
+            opened seed: 42
+            after write: 100
+        run: go run ./examples/host-imports | diff -u <(echo "$EXPECTED") -
       - name: Run jsinterp
-        run: |
-          printf '%s\n' 'await new Promise(resolve => setTimeout(resolve, 1)); console.log("ready")' > "${RUNNER_TEMP}/offline.js"
-          go run ./examples/jsinterp "${RUNNER_TEMP}/offline.js" > "${RUNNER_TEMP}/jsinterp.out"
-          diff "${RUNNER_TEMP}/jsinterp.out" <(printf 'ready\n')
+        env: &timer
+          JAVASCRIPT: |-
+            await new Promise(resolve => setTimeout(resolve, 1));
+            console.log("ready");
+          JS_TIMER_FILE: ${{ runner.temp }}/timer.js
+          EXPECTED: ready
+        run: &run-timer |
+          echo "$JAVASCRIPT" > "$JS_TIMER_FILE"
+          go run ./examples/jsinterp "$JS_TIMER_FILE" | diff -u <(echo "$EXPECTED") -
       - name: Run python-json
+        env:
+          PYTHON_JSON_COMPONENT: *python
+          INPUT: '{"name":"café","valid":true}'
+          EXPECTED: |-
+            {
+              "name": "café",
+              "valid": true
+            }
         run: |
-          printf '%s\n' '{"name":"café","valid":true}' | go run ./examples/python-json "${RUNNER_TEMP}/python-json.wasm" > "${RUNNER_TEMP}/python-json.out"
-          diff "${RUNNER_TEMP}/python-json.out" <(printf '{\n  "name": "café",\n  "valid": true\n}\n')
+          go run ./examples/python-json "$PYTHON_JSON_COMPONENT" <<< "$INPUT" |
+            diff -u <(echo "$EXPECTED") -
       - name: Run wasi-greet
-        run: |
-          go run ./examples/wasi-greet "${RUNNER_TEMP}/greet.wasm" Bob > "${RUNNER_TEMP}/wasi-greet.out"
-          diff "${RUNNER_TEMP}/wasi-greet.out" <(printf 'hello, Bob\n')
+        env:
+          GUEST: *guest
+          EXPECTED: hello, Bob
+        run: go run ./examples/wasi-greet "$GUEST" Bob | diff -u <(echo "$EXPECTED") -
 
   quickjs-preview3:
+    env:
+      JSINTERP_P3_WRAPPER: &wrapper ${{ github.workspace }}/quickjs-p3.wasm
+      JSINTERP_WRAPPER: *wrapper
     runs-on: *ubuntu
     timeout-minutes: 20
     steps:
@@ -67,25 +88,10 @@ jobs:
       - uses: kjanat/mise-action@v6
         with: { mise_env: quickjs }
       - name: Build and validate the Preview 3 component
-        env:
-          JSINTERP_P3_WRAPPER: ${{ runner.temp }}/quickjs-p3.wasm
-        run: |
-          echo "JSINTERP_P3_WRAPPER=${JSINTERP_P3_WRAPPER}" >> "${GITHUB_ENV}"
-          bash examples/jsinterp/p3/build.sh "${JSINTERP_P3_WRAPPER}"
+        run: bash examples/jsinterp/p3/build.sh "$JSINTERP_P3_WRAPPER"
       - name: Run QuickJS through Wacogo
-        env: { JSINTERP_WRAPPER: "${{ env.JSINTERP_P3_WRAPPER }}" }
         run: go test -count=1 -v ./examples/jsinterp ./examples/jsinterp/p3
       - name: Run jsinterp with the Preview 3 wrapper
         shell: bash
-        env:
-          JSINTERP_WRAPPER: ${{ env.JSINTERP_P3_WRAPPER }}
-          JAVASCRIPT: |
-            await new Promise(resolve => setTimeout(resolve, 1));
-            console.log("ready");
-          JS_TIMER_FILE: ${{ runner.temp }}/timer.js
-          JS_EXAMPLE_OUT: ${{ runner.temp }}/jsinterp-p3.out
-        run: |
-          echo "${JAVASCRIPT}" > "${JS_TIMER_FILE}"
-          go run ./examples/jsinterp "${JS_TIMER_FILE}" \
-            | tee "${JS_EXAMPLE_OUT}"
-          grep -qx 'ready' "${JS_EXAMPLE_OUT}"
+        env: *timer
+        run: *run-timer
