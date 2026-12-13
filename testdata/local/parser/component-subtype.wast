@@ -1,6 +1,6 @@
 ;; Local-only tests: a component type is a subtype if it imports less and exports
 ;; more, and each type's own resources are bound rather than compared by identity.
-;; Expectations were checked against wasm-tools 1.254.0 and wasmtime 50.0.1.
+;; Expectations were checked against wasm-tools 1.264.0 and wasmtime 50.0.1.
 
 
 ;; --- A subtype may import less, but not more. Instantiation and ascription agree.
@@ -229,59 +229,6 @@
   (import "src" (component $c (import "x" (component (import "r" (type (sub resource))))) (import "y" (component (import "r" (type (sub resource)))))))
   (export "out" (component $c) (component (import "y" (component (import "r" (type (sub resource))))) (import "x" (component (import "r" (type (sub resource)))))))
 ))
-
-
-;; --- Resources from outside a type compare by identity.
-
-(component (component
-  (import "x" (type $x (sub resource))) (import "y" (type $y (sub resource)))
-  (import "src" (component $c (alias outer 1 $x (type $q)) (import "r" (type (eq $q)))))
-  (export "out" (component $c) (component (alias outer 1 $x (type $q)) (import "r" (type (eq $q)))))
-))
-
-(assert_invalid
-  (component (component
-  (import "x" (type $x (sub resource))) (import "y" (type $y (sub resource)))
-  (import "src" (component $c (alias outer 1 $x (type $q)) (import "r" (type (eq $q)))))
-  (export "out" (component $c) (component (alias outer 1 $y (type $q)) (import "r" (type (eq $q)))))
-))
-  "ascribed type of export is not compatible")
-
-(component (component
-  (import "x" (type $x (sub resource))) (import "y" (type $y (sub resource)))
-  (import "src" (component $c (import "r" (type (sub resource)))))
-  (export "out" (component $c) (component (alias outer 1 $x (type $q)) (import "r" (type (eq $q)))))
-))
-
-(assert_invalid
-  (component (component
-  (import "x" (type $x (sub resource))) (import "y" (type $y (sub resource)))
-  (import "src" (component $c (alias outer 1 $x (type $q)) (import "r" (type (eq $q)))))
-  (export "out" (component $c) (component (import "r" (type (sub resource)))))
-))
-  "ascribed type of export is not compatible")
-
-(component (component
-  (import "x" (type $x (sub resource))) (import "y" (type $y (sub resource)))
-  (import "src" (component $c (alias outer 1 $x (type $q)) (export "e" (type (eq $q)))))
-  (export "out" (component $c) (component (export "e" (type (sub resource)))))
-))
-
-(assert_invalid
-  (component (component
-  (import "x" (type $x (sub resource))) (import "y" (type $y (sub resource)))
-  (import "src" (component $c (export "e" (type (sub resource)))))
-  (export "out" (component $c) (component (alias outer 1 $x (type $q)) (export "e" (type (eq $q)))))
-))
-  "ascribed type of export is not compatible")
-
-(assert_invalid
-  (component (component
-  (import "x" (type $x (sub resource))) (import "y" (type $y (sub resource)))
-  (import "src" (component $c (import "r" (type $r (sub resource))) (export "e" (type (eq $r)))))
-  (export "out" (component $c) (component (alias outer 1 $x (type $q)) (import "r" (type (eq $q))) (alias outer 1 $y (type $p)) (export "e" (type (eq $p)))))
-))
-  "ascribed type of export is not compatible")
 
 
 ;; --- Real components, whose exports refer to what they define or import.

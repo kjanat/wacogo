@@ -451,7 +451,7 @@ func TestExtractReportsFilesystemFailures(t *testing.T) {
 			done: func(t *testing.T, dir string) { chmodTest(t, stagingDir(t, dir), 0o333) },
 		},
 		{
-			name: "previous mirror cannot be removed", want: "remove previous mirror:",
+			name: "previous mirror cannot be removed",
 			before: func(t *testing.T, dir string) {
 				writeTestFile(t, filepath.Join(dir, "old", "locked", "stale.wast"), "stale")
 				chmodTest(t, filepath.Join(dir, "old", "locked"), 0o555)
@@ -479,7 +479,21 @@ func TestExtractReportsFilesystemFailures(t *testing.T) {
 			if tc.done != nil {
 				archive.done = func() { tc.done(t, dir) }
 			}
-			if count, err := extract(archive, "c1", dir); err == nil || !strings.HasPrefix(err.Error(), tc.want) || count != 0 {
+			count, err := extract(archive, "c1", dir)
+			if tc.want == "" {
+				if err != nil || count != 2 {
+					t.Fatalf("extract = %d, %v, want committed mirror", count, err)
+				}
+				if got := readTestFile(t, filepath.Join(dir, "a", "one.wast")); got != "one" {
+					t.Fatalf("installed mirror contents = %q", got)
+				}
+				recovery, err := filepath.Glob(filepath.Join(dir, ".syncspec-old-*", "old", "locked", "stale.wast"))
+				if err != nil || len(recovery) != 1 {
+					t.Fatalf("retained recovery files = %v, %v", recovery, err)
+				}
+				return
+			}
+			if err == nil || !strings.HasPrefix(err.Error(), tc.want) || count != 0 {
 				t.Fatalf("extract = %d, %v, want prefix %q", count, err, tc.want)
 			}
 		})
