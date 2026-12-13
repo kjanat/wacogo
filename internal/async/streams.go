@@ -81,6 +81,7 @@ type streamEnd struct {
 	progress      uint32
 	host          *hostStream
 	job           *streamJob
+	readErr       error // host error to report after delivering the last byte to Go
 }
 
 func (s *Scheduler) register(e *streamEnd) uint32 {

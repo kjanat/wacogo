@@ -60,6 +60,10 @@ func (r *Readable) Read(ctx context.Context, lift func(Buffer, uint32) (any, err
 		reader := r.table.ends[r.id]
 		w := reader.peer
 		if w == nil {
+			if err := reader.readErr; err != nil {
+				reader.readErr = nil
+				return nil, err
+			}
 			return nil, io.EOF
 		}
 		if h := w.host; h != nil {
@@ -74,12 +78,18 @@ func (r *Readable) Read(ctx context.Context, lift func(Buffer, uint32) (any, err
 					return nil, ctx.Err()
 				case <-op.done:
 				}
-				_, err := io.ReadFull(h.reader, b[:])
+				n, err := h.reader.Read(b[:])
 				if err != nil {
+					// Resolve the completion future now, even if the caller
+					// closes immediately after consuming the final byte.
+					reader.peer, w.peer = nil, nil
 					if completeErr := h.complete(err); completeErr != nil {
-						return nil, errors.Join(err, completeErr)
+						err = errors.Join(err, completeErr)
 					}
-					return nil, err
+					if n == 0 {
+						return nil, err
+					}
+					reader.readErr = err
 				}
 				return b[0], nil
 			case h.ready:
