@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"os"
 	"sync"
 	"sync/atomic"
 
@@ -36,8 +37,9 @@ func (o BufferSizeOption) applyToReader(c *ioReaderConfig) { c.bufferSize = o.n 
 //
 // If the underlying reader implements io.Closer, Drop invokes Close.
 // An *os.File, *io.PipeReader or net.Conn is closed before Drop waits
-// for the pumper, which releases a Read the pumper is blocked in. Any
-// other reader is closed after the pumper stops.
+// for the pumper. Close cannot interrupt every kernel read. Readers that
+// implement ReadContext(context.Context, []byte) (int, error) can observe
+// shutdown directly. Other closers are closed after the pumper stops.
 //
 // Construct with NewIOReaderInputStream and wrap the result in
 // NewInputStreamHandle (or NewInputStreamHandleIn) before passing it
@@ -64,6 +66,7 @@ type IOReaderInputStream struct {
 	consumerMu sync.Mutex
 	reserved   *readReservation // only the owner may advance the cursor
 	pumperWG   sync.WaitGroup
+	cancel     context.CancelFunc
 }
 
 // NewIOReaderInputStream returns an input stream that reads from r.
@@ -88,7 +91,9 @@ func NewIOReaderInputStream(errorInst, pollInst *host.ComponentInstance, r io.Re
 		bufCap:    uint64(cfg.bufferSize),
 		wake:      make(chan struct{}, 1),
 	}
-	s.pumperWG.Go(s.pump)
+	ctx, cancel := context.WithCancel(context.Background())
+	s.cancel = cancel
+	s.pumperWG.Go(func() { s.pump(ctx) })
 	return s
 }
 
@@ -117,6 +122,7 @@ func (s *IOReaderInputStream) destroy() error {
 		return nil
 	}
 	s.closed.Store(true)
+	s.cancel()
 	s.signal(s.wake)
 	s.subscriptions.notify()
 	return closeUnderlyingAndWaitForWorker(s.r, &s.pumperWG)
@@ -131,7 +137,15 @@ func (s *IOReaderInputStream) signal(ch chan struct{}) {
 
 // pump fills the ring buffer from the underlying reader until the
 // stream is dropped, EOF arrives, or a non-EOF error is observed.
-func (s *IOReaderInputStream) pump() {
+func (s *IOReaderInputStream) pump(ctx context.Context) {
+	read := s.r.Read
+	if r, ok := s.r.(interface {
+		ReadContext(context.Context, []byte) (int, error)
+	}); ok {
+		read = func(buf []byte) (int, error) { return r.ReadContext(ctx, buf) }
+	} else if f, ok := s.r.(*os.File); ok {
+		read = func(buf []byte) (int, error) { return readFile(ctx, f, buf) }
+	}
 	for {
 		if s.stopReq.Load() {
 			return
@@ -150,7 +164,7 @@ func (s *IOReaderInputStream) pump() {
 			n = s.bufCap - startIdx
 		}
 		chunk := s.buf[startIdx : startIdx+n]
-		rn, err := s.r.Read(chunk)
+		rn, err := read(chunk)
 		if s.stopReq.Load() {
 			return
 		}
@@ -368,14 +382,37 @@ func (s *IOReaderInputStream) skip(ctx context.Context, n uint64, wait bool) (Re
 	return ResultU64StreamErrorOk{Value: n}, nil
 }
 
+// View gives a stdin handle its own pollable lifetime and shares the cursor.
+// Dropping a view never closes the underlying reader.
+func (s *IOReaderInputStream) View() InputStream { return &inputView{InputStream: s, source: s} }
+
+type inputView struct {
+	InputStream
+	source   *IOReaderInputStream
+	children atomic.Int64
+}
+
+func (v *inputView) Subscribe(context.Context) (*poll.PollableHandle, error) {
+	v.children.Add(1)
+	return v.source.subscribe(&v.children), nil
+}
+func (v *inputView) Drop(context.Context) error {
+	if v.children.Load() != 0 {
+		return errors.New("wasi:io/streams: dropping stdin handle with active pollables")
+	}
+	return nil
+}
+
 // Subscribe returns a fresh pollable that resolves when the stream
 // has at least one byte available or has been closed. Each call
 // returns an independent pollable. The stream tracks every pollable
 // it hands out and invalidates them on Drop.
 func (s *IOReaderInputStream) Subscribe(_ context.Context) (*poll.PollableHandle, error) {
+	return s.subscribe(nil), nil
+}
+func (s *IOReaderInputStream) subscribe(parent *atomic.Int64) *poll.PollableHandle {
 	s.activePollables.Add(1)
-	p := &inputPollable{stream: s}
-	return poll.NewPollableHandleIn(s.pollInst, p), nil
+	return poll.NewPollableHandleIn(s.pollInst, &inputPollable{stream: s, parent: parent})
 }
 
 // inputPollable backs each pollable handed out by Subscribe. It holds
@@ -383,6 +420,7 @@ func (s *IOReaderInputStream) Subscribe(_ context.Context) (*poll.PollableHandle
 // blocking is done against the stream's cond.
 type inputPollable struct {
 	stream  *IOReaderInputStream
+	parent  *atomic.Int64
 	dropped bool
 }
 
@@ -416,6 +454,9 @@ func (p *inputPollable) Drop(_ context.Context) error {
 	}
 	p.dropped = true
 	p.stream.activePollables.Add(-1)
+	if p.parent != nil {
+		p.parent.Add(-1)
+	}
 	return nil
 }
 

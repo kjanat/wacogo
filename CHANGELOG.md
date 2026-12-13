@@ -16,7 +16,7 @@
 
 - `wasi:cli/stdin.get-stdin` returns a new handle on each call, and every handle reads from one shared stream. Dropping a handle leaves the stream readable through the others. A composition of two components adapted from Preview 1 instantiates, with each adapter calling `get-stdin` at startup.
 - Closing the stdin instance, or the `World` that holds it, stops the stdin reader and closes it if it is an `io.Closer`, whether or not a guest called `get-stdin`. A `World` built with `os.Stdin` closes `os.Stdin`.
-- Dropping an `IOReaderInputStream` or `IOWriterOutputStream` closes an `*os.File`, `*io.PipeReader`, `*io.PipeWriter` or `net.Conn` before it waits for the stream's goroutine. A `Read` or `Write` blocked on one of them returns, and `World.Close` returns with an idle pipe as stdin. Any other `io.Closer` is closed after the goroutine stops.
+- Dropping an `IOReaderInputStream` or `IOWriterOutputStream` closes an `*os.File`, `*io.PipeReader`, `*io.PipeWriter` or `net.Conn` before it waits for the stream's goroutine. This unblocks idle Go pipes. Some blocking file descriptors can still delay shutdown. Any other `io.Closer` is closed after the goroutine stops.
 
 ## [0.4.0] - 2026-12-13
 

@@ -137,8 +137,11 @@ func (s *IOWriterOutputStream) DestroyOrphan(_ context.Context) error {
 }
 
 func (s *IOWriterOutputStream) destroy() error {
-	s.stopReq.Store(true)
+	if s.stopReq.Swap(true) {
+		return nil
+	}
 	s.closed.Store(true)
+	s.subscriptions.notify()
 	s.signal(s.wake)
 	return closeUnderlyingAndWaitForWorker(s.w, &s.drainerWG)
 }

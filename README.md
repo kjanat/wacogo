@@ -81,7 +81,7 @@ func main() {
     // Pre-built wasi:cli + wasi:http host imports plumbed to this process.
     w, err := wasi.NewWorld(ctx, e, &wasi.Config{
         Args:   os.Args[1:],
-        Stdin:  os.Stdin,
+        Stdin:  os.Stdin, // The world starts reading immediately and closes stdin on teardown.
         Stdout: os.Stdout,
         Stderr: os.Stderr,
     })
