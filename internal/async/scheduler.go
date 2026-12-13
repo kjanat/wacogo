@@ -598,7 +598,7 @@ func (s *Scheduler) park(ctx context.Context, callback bool, ready func() bool) 
 	if t := current(ctx); len(s.jobs) == 0 && (t != nil && t.sync || t == nil && childOf(ctx) == nil) {
 		return errors.New("cannot block a synchronous task before returning")
 	}
-	return s.idle(ctx)
+	return s.idle(ctx, nil)
 }
 
 // parkChild yields to the caller before driving more work in this instance.

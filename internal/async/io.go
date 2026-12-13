@@ -69,9 +69,17 @@ func (s *Scheduler) pendingIO() []<-chan struct{} {
 
 // Only the outermost idle scheduler blocks. Nested instances propagate their
 // wakeups through the suspended task so any ready sibling can still run.
-func (s *Scheduler) idle(ctx context.Context) error {
+func (s *Scheduler) idle(ctx context.Context, producer *Scheduler) error {
 	deadline := s.wakeup()
 	signals := s.pendingIO()
+	// A forwarded readable can still be driven by its original writer.
+	// Wait for either scheduler without delaying the earlier deadline.
+	if producer != nil && producer != s {
+		if d := producer.wakeup(); !d.IsZero() && (deadline.IsZero() || d.Before(deadline)) {
+			deadline = d
+		}
+		signals = append(signals, producer.pendingIO()...)
+	}
 	if len(signals) == 0 {
 		if deadline.IsZero() {
 			return errDeadlock

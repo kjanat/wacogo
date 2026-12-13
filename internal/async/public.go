@@ -115,7 +115,7 @@ func (r *Readable) Read(ctx context.Context, lift func(Buffer, uint32) (any, err
 			}
 		}
 		if !ran {
-			if err := r.driver.idle(ctx); err != nil {
+			if err := r.driver.idle(ctx, w.owner); err != nil {
 				return nil, err
 			}
 		}
