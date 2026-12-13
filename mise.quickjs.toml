@@ -33,24 +33,44 @@ description = "Build and validate a Preview 3 wrapper"
 file        = "{{ vars.jsinterp }}/p3/build.sh"
 dir         = "{{ cwd }}"
 
+[tasks.build-sync-wrapper]
+description = "Build the synchronous Preview 3 wrapper"
+extends     = "quickjs-build"
+vars        = { wrapper = "quickjs-sync.wasm", build_flags = "--sync" }
+sources     = ["mise.toml", "{{ vars.jsinterp }}/p3/build.sh", "{{ vars.jsinterp }}/wrapper/wrapper.{js,wit}"]
+
+[tasks.build-async-wrapper]
+description = "Build the async Preview 3 wrapper"
+extends     = "quickjs-build"
+vars        = { wrapper = "quickjs-async.wasm", build_flags = "" }
+sources     = ["mise.toml", "{{ vars.jsinterp }}/p3/build.sh", "{{ vars.jsinterp }}/p3/wrapper.js", "{{ vars.jsinterp }}/p3/wit/**/*.wit"]
+
 [tasks.test-wrapper]
 description = "Test the synchronous wrapper on Preview 2 and Preview 3"
 extends     = "quickjs-test"
-vars        = { build_flags = "--sync", test_args = "." }
+vars        = { wrapper = "quickjs-sync.wasm", test_args = "." }
+depends     = ["build-sync-wrapper"]
 
 [tasks.test-preview3]
 description = "Test QuickJS async exports, timers and HTTP"
 extends     = "quickjs-test"
-vars        = { build_flags = "", test_args = "-v ./p3" }
+vars        = { wrapper = "quickjs-async.wasm", test_args = "-v ./p3" }
+depends     = ["build-async-wrapper"]
+
+[task_templates.quickjs-build]
+outputs = [".tmp/{{ vars.wrapper }}"]
+run     = '''
+#!/usr/bin/env bash
+set -euo pipefail
+mkdir -p .tmp
+mise -E quickjs run build-preview3 ".tmp/{{ vars.wrapper }}" {{ vars.build_flags }}
+'''
 
 [task_templates.quickjs-test]
 dir = "{{ vars.jsinterp }}"
 run = '''
 #!/usr/bin/env bash
 set -euo pipefail
-temp=$(mktemp -d)
-trap 'rm -rf "$temp"' EXIT
-export JSINTERP_WRAPPER="$temp/wrapper.wasm"
-mise -E quickjs run build-preview3 "$JSINTERP_WRAPPER" {{ vars.build_flags }}
+export JSINTERP_WRAPPER={{ (config_root ~ "/.tmp/" ~ vars.wrapper) | quote }}
 go test -count=1 {{ vars.test_args }} "$@"
 '''

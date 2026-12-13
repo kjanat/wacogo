@@ -20,7 +20,9 @@ From the repository root, run
 mise -E quickjs run test-preview3
 ```
 
-To build once and rerun a single test, pass an output path to `build-preview3`.
+The task reuses `.tmp/quickjs-async.wasm` until a build input changes.
+
+To build to a specific path, pass it to `build-preview3`.
 Add `--sync` to build the [synchronous wrapper](../wrapper/) instead.
 
 ```bash

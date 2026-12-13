@@ -14,5 +14,7 @@ without replacing `wrapper.wasm`, run
 mise -E quickjs run test-wrapper
 ```
 
+`test-wrapper` reuses `.tmp/quickjs-sync.wasm` until a build input changes.
+
 Both tasks forward extra arguments to `go test`, for example
 `mise -E quickjs run test-wrapper -run TestRun_ScriptThrows`.
