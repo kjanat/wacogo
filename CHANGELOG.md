@@ -14,7 +14,7 @@
 - A core module section with a component header, or a component section with a module header, is rejected.
 - A core instantiation argument must use the instance sort byte `0x12`.
 - A variant case must end in a zero byte.
-- A core type section accepts `0x00`-prefixed non-final and final core subtypes of function types, and a module type accepts non-final subtypes.
+- A core type section accepts `0x00`-prefixed non-final and final function subtypes with no explicit supertype. Explicit supertype references are rejected rather than ignored. A module type accepts non-final subtypes.
 
 ### Changed
 

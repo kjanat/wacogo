@@ -201,17 +201,15 @@ func readCoreType(r *BinaryReader) (CoreType, error) {
 	}
 }
 
-// readCoreSubTypeFunc reads the supertype list and function type of a core
-// subtype. Supertypes are skipped, as they are in module type declarations.
+// readCoreSubTypeFunc accepts function subtype wrappers whose supertype list is empty.
 func readCoreSubTypeFunc(r *BinaryReader) (CoreType, error) {
+	offset := r.Offset()
 	count, err := r.ReadU32()
 	if err != nil {
 		return nil, err
 	}
-	for range count {
-		if _, err := r.ReadU32(); err != nil {
-			return nil, err
-		}
+	if count != 0 {
+		return nil, errfAt(offset, "core function subtypes with explicit supertypes are not supported")
 	}
 	b, err := r.ReadByte()
 	if err != nil {
