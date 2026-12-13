@@ -7,18 +7,20 @@ wasm-rquickjs = {
 
 [tasks.rebuild-wrapper]
 description = "Rebuild the embedded Preview 2 QuickJS component"
-dir         = "examples/jsinterp"
+dir         = "{{ vars.jsinterp }}"
 run         = '''
-set -eu
+#!/usr/bin/env bash
+set -euo pipefail
 temp=$(mktemp -d)
 trap 'rm -rf "$temp"' EXIT
 mkdir "$temp/wit"
 cp wrapper/wrapper.wit "$temp/wit/"
 wasm-rquickjs generate-wrapper-crate --target wasi-p2 \
 	--wit "$temp/wit" --js wrapper/wrapper.js --output "$temp/guest"
-cargo build --release --locked --target wasm32-wasip2 \
+cargo build --release --locked --target {{ vars.wasm_target }} \
 	--manifest-path "$temp/guest/Cargo.toml" --target-dir "$temp/target"
-component="$temp/target/wasm32-wasip2/release/component.wasm"
+component="$temp/target/{{ vars.wasm_target }}/release/component.wasm"
 wasm-tools validate "$component"
 cp "$component" wrapper/wrapper.wasm
+go test -count=1 .
 '''
