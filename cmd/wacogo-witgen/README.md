@@ -42,8 +42,10 @@ For input `bindings.wit` containing world `foo:bar/my-world` whose
 imports include interface `foo:bar/calc`, output is:
 
 ```
-<out>/foo/bar/calc/calc.go         # Clean: types + interfaces
-<out>/foo/bar/calc/calc.bind.go    # Generated factory + marshalling
+<out>/foo/bar/calc/doc.go          # Package documentation
+<out>/foo/bar/calc/calc.go         # Types and interfaces
+<out>/foo/bar/calc/calc.bind.go    # Host factory and marshalling
+<out>/foo/bar/calc/calc.wrap.go    # Go wrapper for component exports
 ```
 
 ## go:generate recipe
