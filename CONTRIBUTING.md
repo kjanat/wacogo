@@ -171,10 +171,3 @@ this case.
   forwarding imports between core instances. Do not use host modules
   for import wiring.
 - **Standard Go naming** throughout.
-
-## Release checklist
-
-1. Move the pending changes under a dated version heading and keep Unreleased at the top.
-2. Point Unreleased at the pending tag through HEAD. Link the new heading from the previous tag to the pending tag.
-3. Run `bash tools/changelog/check.sh`. This checks the comparison chain before the new tag exists.
-4. After publishing, open both comparisons on GitHub and verify that Unreleased excludes the release.
