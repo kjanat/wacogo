@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-13
+
 ### Added
 
 - `WithAsync()` enables async functions, callbacks, futures and streams. `WithAsyncThreads()` also enables cooperative guest threads. Both options are experimental.
@@ -87,7 +89,8 @@
 - `blocking-write-and-flush` reports a write failure as `last-operation-failed`.
 - `syncspec` confines archive extraction to the fixture mirror and rejects duplicate `.wast` entries without overwriting the first copy.
 
-[Unreleased]: https://github.com/kjanat/wacogo/compare/v0.4.1...HEAD
+[Unreleased]: https://github.com/kjanat/wacogo/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/kjanat/wacogo/compare/v0.4.1...v0.5.0
 [0.4.1]: https://github.com/kjanat/wacogo/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/kjanat/wacogo/compare/v0.3.10...v0.4.0
 [0.3.10]: https://github.com/kjanat/wacogo/compare/v0.3.9...v0.3.10
