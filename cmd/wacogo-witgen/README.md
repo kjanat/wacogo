@@ -224,3 +224,10 @@ succeeds. Otherwise no cleanup callback is invoked.
 ## Examples
 
 See [`../../examples/`](../../examples/) for runnable demos.
+
+### Package documentation
+
+Only the generated `<iface>.go` owns the package comment. Its opening
+sentence identifies the interface, followed by the WIT documentation in a
+separate paragraph when present. The bind and wrapper files omit package
+comments so Go documentation tools display the text once.
