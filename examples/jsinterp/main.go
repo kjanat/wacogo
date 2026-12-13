@@ -58,7 +58,6 @@ func run(ctx context.Context, wrapper, script []byte, stdin io.Reader, stdout, s
 		"script.js": &fstest.MapFile{Data: script},
 	}
 
-	var diagnostics bytes.Buffer
 	e := wacogo.NewEngine(ctx, wacogo.WithAsync())
 	defer e.Close(ctx)
 
@@ -66,7 +65,7 @@ func run(ctx context.Context, wrapper, script []byte, stdin io.Reader, stdout, s
 		Args:     []string{},
 		Stdin:    stdin,
 		Stdout:   stdout,
-		Stderr:   io.MultiWriter(stderr, &diagnostics),
+		Stderr:   stderr,
 		Preopens: preopens.NewFSPreopens(preopens.ImmutableFS{FS: scriptFS}),
 	})
 	if err != nil {
@@ -104,11 +103,8 @@ func run(ctx context.Context, wrapper, script []byte, stdin io.Reader, stdout, s
 	if !ok {
 		return fmt.Errorf("expected result<_,_> from eval-path, got %T", results[0])
 	}
-	if bytes.Contains(diagnostics.Bytes(), []byte("Error evaluating code:")) {
-		return errors.New("script evaluation failed")
-	}
 	if !r.IsOk() {
-		return fmt.Errorf("script exited with error %v", r.Err())
+		return errors.New("script evaluation failed")
 	}
 	return nil
 }

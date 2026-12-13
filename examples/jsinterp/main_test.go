@@ -36,6 +36,22 @@ func TestRun(t *testing.T) {
 	}
 }
 
+func TestRun_LoggedErrorIsNotAThrow(t *testing.T) {
+	const message = "Error evaluating code: handled"
+	script := []byte(`console.error("Error evaluating code: handled");`)
+	for name, wrapper := range wrappers(t) {
+		t.Run(name, func(t *testing.T) {
+			var stdout, stderr bytes.Buffer
+			if err := run(t.Context(), wrapper, script, strings.NewReader(""), &stdout, &stderr); err != nil {
+				t.Fatalf("run: %v\nstderr: %s", err, stderr.String())
+			}
+			if !strings.Contains(stderr.String(), message) {
+				t.Fatalf("stderr = %q, want %q", stderr.String(), message)
+			}
+		})
+	}
+}
+
 func TestRun_ScriptThrows(t *testing.T) {
 	for name, wrapper := range wrappers(t) {
 		t.Run(name, func(t *testing.T) {

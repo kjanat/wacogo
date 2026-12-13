@@ -20,5 +20,5 @@ The host makes the file available read-only at `/script.js` and calls
 [`eval-path`](wrapper/wrapper.wit). To try [Preview 3](p3/), set
 `JSINTERP_WRAPPER` to the path of the rebuilt component.
 
-The CLI exits with an error when the wrapper reports `Error evaluating code:`.
+A thrown exception fails the command. Writing to stderr does not.
 Exceptions in later timer callbacks can still leave the exit status at zero.

@@ -1,6 +1,7 @@
 # Rebuilding the QuickJS wrapper
 
-The checked-in component uses WASI Preview 2. To exercise the same WIT and
+The checked-in component was built with wasm-rquickjs-cli 0.4.15 and
+`--target wasi-p2` in release mode. To exercise the same WIT and
 JavaScript with wasm-rquickjs-cli 0.5.7, install the [Preview 3 build
 prerequisites](../p3/README.md) and run the following from the repository root.
 It builds into a temporary directory and tests both versions.
