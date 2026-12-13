@@ -67,7 +67,10 @@ func (b Buffer) span(offset, n uint32) ([]byte, error) {
 // guest execution accesses ends, including ends moved across instances.
 type Streams struct {
 	ends map[uint32]*streamEnd
-	jobs []*streamJob
+	// Host sinks consume their readable handles, but are still pending
+	// reads. Keep the end so forwarding can change the writer underneath it.
+	sinks map[*hostStream]*streamEnd
+	jobs  []*streamJob
 }
 
 type streamEnd struct {
@@ -368,6 +371,9 @@ func (s *Scheduler) Drop(handle uint32, typeIndex PayloadID, write bool) error {
 // Discard local pending buffers before detaching peers. An end owned by
 // another live instance must still see its peer disappear.
 func (s *Scheduler) closeStreams() {
+	for h := range s.sinks {
+		h.releaseSink()
+	}
 	for _, job := range s.jobs {
 		if job.stop != nil {
 			job.stop()
@@ -458,10 +464,13 @@ func (s *Scheduler) Forward(ri, wi uint32, typeIndex PayloadID) error {
 		return errors.Join(r.detach(), w.detach())
 	}
 	r.peer, w.peer = nil, nil
+	src.peer, dst.peer = dst, src
 	if src.host != nil && dst.host != nil {
+		// The relay now runs here, even if the sink belongs to another
+		// instance. Keep the sink linked to the job until it completes.
+		src.owner = s
 		return s.relayHostStream(dst.host, src.host)
 	}
-	src.peer, dst.peer = dst, src
 	if dst.buffer != nil && src.buffer != nil {
 		return rendezvous(dst, src)
 	}
@@ -482,6 +491,7 @@ type hostStream struct {
 	closer     io.Closer
 	http       bool
 	writer     io.Writer
+	sinkOwner  *Scheduler
 	completion *streamEnd
 	ready      bool
 	payload    []byte
@@ -507,7 +517,15 @@ func (s *Scheduler) NewFuture(typeIndex PayloadID, payload []byte) (uint32, erro
 	return r.id, nil
 }
 
+func (h *hostStream) releaseSink() {
+	if h.sinkOwner != nil {
+		delete(h.sinkOwner.sinks, h)
+		h.sinkOwner = nil
+	}
+}
+
 func (h *hostStream) complete(err error) error {
+	h.releaseSink()
 	// EOF is normal for readers; any writer error fails the transfer.
 	if h.reader != nil {
 		h.reader.cancel()
@@ -552,6 +570,7 @@ func (h *hostStream) complete(err error) error {
 }
 
 func resolveFuture(writer *streamEnd, payload []byte) error {
+	writer.owner = nil
 	f := writer.peer
 	if f == nil {
 		return nil
@@ -629,22 +648,39 @@ func (s *Scheduler) output(readable uint32, writer io.Writer, typ PayloadID, htt
 		r.remove()
 	}
 	f := s.hostFuture(typ)
+	// The completion may itself move to a third instance or to Go.
+	// Its writer is driven by the scheduler that took the stream.
+	f.peer.owner = s
 	r.host = &hostStream{writer: writer, http: http, completion: f.peer}
 	if http {
 		r.host.closer, _ = writer.(io.Closer)
 	}
 	if staged {
-		end := f.peer
+		end, sink := f.peer, r.host
 		r.host.completion = nil
-		upload.SetTransmission(func(payload []byte) error { return resolveFuture(end, payload) })
+		upload.SetTransmission(func(payload []byte) error {
+			// A request may be dropped or aborted before the body closes.
+			sink.releaseSink()
+			return resolveFuture(end, payload)
+		})
 	}
 	switch {
 	case r.peer == nil:
 		err = r.host.complete(nil)
 	case r.peer.host != nil:
 		err = s.relayHostStream(r.host, r.peer.host)
-	case r.peer.buffer != nil:
-		err = r.peer.notifyHost()
+	default:
+		if s.sinks == nil {
+			s.sinks = make(map[*hostStream]*streamEnd)
+		}
+		r.host.sinkOwner = s
+		s.sinks[r.host] = r
+		if r.peer.buffer != nil {
+			err = r.peer.notifyHost()
+			if err != nil {
+				r.host.releaseSink()
+			}
+		}
 	}
 	return f.id, err
 }

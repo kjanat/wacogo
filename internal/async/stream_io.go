@@ -194,7 +194,11 @@ func (e *streamEnd) startBytes(h *hostStream, mem []byte) {
 
 func (s *Scheduler) relayHostStream(dst, src *hostStream) error {
 	if dst.writer == nil || src.reader == nil {
+		dst.releaseSink()
 		return errors.New("direct forwarding requires host byte streams")
+	}
+	if src.completion != nil {
+		src.completion.owner = s
 	}
 	w, r := dst.writer, src.reader
 	op := startBytes(nil, func([]byte) (int, error) {
@@ -207,6 +211,7 @@ func (s *Scheduler) relayHostStream(dst, src *hostStream) error {
 		stop: func() {
 			// An HTTP response body owns its request cancellation. An output
 			// writer may still be in use, so it must not be closed concurrently.
+			dst.releaseSink()
 			_ = src.complete(io.ErrClosedPipe)
 			if dst.closer != nil {
 				closer := dst.closer

@@ -430,6 +430,7 @@ var (
 // Only the scheduler resumes it. No goroutine can concurrently enter wasm.
 type subtask struct {
 	owner, target                  *Scheduler
+	waitingOn                      *Scheduler
 	id                             uint32
 	root, callback, starting       bool
 	resolved, cancelled, abandoned bool
@@ -581,6 +582,14 @@ func (s *Scheduler) waitSources(producer *Scheduler) iter.Seq[*Scheduler] {
 			src := queue[i]
 			if !yield(src) {
 				return
+			}
+			for _, c := range src.queue {
+				add(c.waitingOn)
+			}
+			for _, r := range src.sinks {
+				if r.peer != nil {
+					add(r.peer.owner)
+				}
 			}
 			for id, e := range src.ends {
 				if e.write || e.buffer == nil || e.peer == nil || e.peer.owner == src {
@@ -746,7 +755,12 @@ func (s *Scheduler) WaitUntil(ctx context.Context, ready func() bool) error {
 			return err
 		}
 		if c := childOf(ctx); c != nil {
-			if err := c.waitHost(ctx, ready); err != nil {
+			// A request handle can move to another guest before send.
+			// Let that guest drive the original upload while suspended.
+			c.waitingOn = s
+			err := c.waitHost(ctx, ready)
+			c.waitingOn = nil
+			if err != nil {
 				return err
 			}
 			continue
