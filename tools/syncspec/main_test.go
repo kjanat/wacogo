@@ -230,7 +230,11 @@ func TestExtractPreservesRecoveryOutsideFixtureDiscovery(t *testing.T) {
 	}
 	for _, subdirs := range [][]string{nil, {".syncspec-old-retained", ".syncspec-old-retained/old", "a"}} {
 		files, err := spectest.ListWast(dir, subdirs)
-		if err != nil || len(files) != 1 || files[0].Rel != "a/one.wast" {
+		want := 1
+		if subdirs == nil {
+			want = 2
+		}
+		if err != nil || len(files) != want || files[0].Rel != "a/one.wast" || want == 2 && files[1].Rel != "two.wast" {
 			t.Fatalf("ListWast(%v) = %v, %v", subdirs, files, err)
 		}
 	}
@@ -638,5 +642,50 @@ func TestWriteFileErrors(t *testing.T) {
 	}
 	if err := writeFile(root, "b.wast", iotest.ErrReader(os.ErrClosed)); err == nil || !strings.HasPrefix(err.Error(), "write ") {
 		t.Fatalf("writeFile with failing reader = %v", err)
+	}
+}
+
+func TestPublicationGuards(t *testing.T) {
+	for _, mode := range []string{"wrong prefix", "busy", "pin changed", "bad metadata"} {
+		t.Run(mode, func(t *testing.T) {
+			dir := seedMirror(t)
+			archive := testArchive(t)
+			commit := "c1"
+			switch mode {
+			case "wrong prefix":
+				commit = "other"
+			case "busy":
+				unlock, err := spectest.LockMirror(dir)
+				if err != nil {
+					t.Fatal(err)
+				}
+				defer func() {
+					if err := unlock(); err != nil {
+						t.Error(err)
+					}
+				}()
+			case "pin changed":
+				writeTestFile(t, filepath.Join(dir, "UPSTREAM.txt"), "commit: c2\n")
+			case "bad metadata":
+				if err := os.Remove(filepath.Join(dir, "UPSTREAM.txt")); err != nil {
+					t.Fatal(err)
+				}
+				if err := os.Mkdir(filepath.Join(dir, "UPSTREAM.txt"), 0700); err != nil {
+					t.Fatal(err)
+				}
+				if _, err := checkedPin(dir); err == nil || !strings.Contains(err.Error(), "regular file") {
+					t.Fatal(err)
+				}
+			}
+			before := snapshot(t, dir)
+			n, err := install(bytes.NewReader(archive), commit, dir, true)
+			if err == nil || n != 0 {
+				t.Fatal(n, err)
+			}
+			if mode == "wrong prefix" && !strings.Contains(err.Error(), "component-model-other/test/") {
+				t.Fatal(err)
+			}
+			assertUnchanged(t, dir, before)
+		})
 	}
 }

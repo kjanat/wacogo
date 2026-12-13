@@ -25,7 +25,7 @@ const (
 
 // IsSyncWorkspace reports names reserved for staging and mirror recovery.
 func IsSyncWorkspace(name string) bool {
-	return strings.HasPrefix(name, SyncStagePrefix) || strings.HasPrefix(name, SyncBackupPrefix)
+	return name == ".syncspec-lock" || strings.HasPrefix(name, SyncStagePrefix) || strings.HasPrefix(name, SyncBackupPrefix)
 }
 
 // ListWast lists all .wast files in the given subdirectories of the spec
@@ -36,17 +36,8 @@ func IsSyncWorkspace(name string) bool {
 // like "wasm-tools" or "wasmtime"; pass nil to walk everything.
 func ListWast(specRoot string, subdirs []string) ([]WastFile, error) {
 	if len(subdirs) == 0 {
-		entries, err := os.ReadDir(specRoot)
-		if err != nil {
-			return nil, fmt.Errorf("read spec root %s: %w", specRoot, err)
-		}
-		for _, e := range entries {
-			if e.IsDir() {
-				subdirs = append(subdirs, e.Name())
-			}
-		}
+		subdirs = []string{"."}
 	}
-
 	var out []WastFile
 	for _, sub := range subdirs {
 		top, _, _ := strings.Cut(filepath.ToSlash(filepath.Clean(sub)), "/")
@@ -80,4 +71,14 @@ func ListWast(specRoot string, subdirs []string) ([]WastFile, error) {
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].Rel < out[j].Rel })
 	return out, nil
+}
+
+// LockMirror coordinates publication and regeneration. A process killed
+// during publication leaves the directory in place for manual recovery.
+func LockMirror(dir string) (func() error, error) {
+	path := filepath.Join(dir, ".syncspec-lock")
+	if err := os.Mkdir(path, 0700); err != nil {
+		return nil, fmt.Errorf("lock mirror (see tools/syncspec/README.md for recovery): %w", err)
+	}
+	return func() error { return os.Remove(path) }, nil
 }
