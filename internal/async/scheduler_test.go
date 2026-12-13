@@ -31,7 +31,7 @@ func TestCancelBeforeEntry(t *testing.T) {
 	if err := callee.Backpressure(false); err != nil {
 		t.Fatal(err)
 	}
-	if ran, err := caller.advance(); ran || err != nil {
+	if ran, err := caller.advance(nil); ran || err != nil {
 		t.Fatalf("resumed cancelled subtask: %v, %v", ran, err)
 	}
 }

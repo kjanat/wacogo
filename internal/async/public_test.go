@@ -32,21 +32,7 @@ func TestMovedReadableWaitsForProducer(t *testing.T) {
 				defer out.Close()
 				ctx, cancel := context.WithTimeout(t.Context(), 2*time.Second)
 				defer cancel()
-				status, err := producer.Lower(ctx, func(ctx context.Context) error {
-					if tc.future {
-						if _, err := RunIO(ctx, func() (int, error) { time.Sleep(time.Second); return 1, nil }, nil); err != nil {
-							return err
-						}
-					} else if err := WaitFor(ctx, time.Second); err != nil {
-						return err
-					}
-					mem := &streamMemory{data: []byte{42}}
-					_, err := producer.Transfer(w, typ, true, mem.bytes(0, 1))
-					return err
-				})
-				if err != nil || status&15 != started {
-					t.Fatal(status, err)
-				}
+				startDelayedWriter(t, ctx, &producer, w, typ)
 				got, err := out.Read(ctx, func(b Buffer, offset uint32) (any, error) {
 					data, err := b.span(offset, 1)
 					if err != nil {
@@ -59,5 +45,25 @@ func TestMovedReadableWaitsForProducer(t *testing.T) {
 				}
 			})
 		})
+	}
+}
+
+// Provide one byte only after the producer wakes on a timer or host I/O.
+func startDelayedWriter(t *testing.T, ctx context.Context, producer *Scheduler, w uint32, typ PayloadID) {
+	t.Helper()
+	status, err := producer.Lower(ctx, func(ctx context.Context) error {
+		if typ.future {
+			if _, err := RunIO(ctx, func() (int, error) { time.Sleep(time.Second); return 1, nil }, nil); err != nil {
+				return err
+			}
+		} else if err := WaitFor(ctx, time.Second); err != nil {
+			return err
+		}
+		mem := &streamMemory{data: []byte{42}}
+		_, err := producer.Transfer(w, typ, true, mem.bytes(0, 1))
+		return err
+	})
+	if err != nil || status&15 != started {
+		t.Fatal(status, err)
 	}
 }

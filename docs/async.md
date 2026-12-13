@@ -60,9 +60,11 @@ instead of `WithAsync()` for guests that create or switch those threads.
 Independent instances can run on separate goroutines.
 
 A waitable belongs to an instance. A stream or future transfers its readable
-end across a component boundary. Do not copy raw handle indices between
-instances. The [binding generator](../cmd/wacogo-witgen/) keeps generated Go
-methods synchronous from the caller's perspective.
+end across a component boundary. If you pass a readable from A to B, a read
+in B can resume the writer in A. Keep A open and serialize calls to both
+instances while they share the channel. Do not copy raw handle indices
+between instances. The [binding generator](../cmd/wacogo-witgen/) keeps
+generated Go methods synchronous from the caller's perspective.
 
 ## Host support
 
@@ -105,8 +107,11 @@ is built separately so the Go module does not have to carry a second JS engine.
 from the `wacogo` package and pass them to `Call` like any other value.
 Passing a readable end to a guest transfers ownership.
 
-For a returned `*wacogo.ValStream`, call `Next(ctx)` until `io.EOF` and
-`Close()` the stream before closing its instance. For a returned
-`*wacogo.ValFuture`, use `Await(ctx)` to consume its value or `Close()` to
-abandon it. These operations must be serialized with other instance calls.
+For a returned `*wacogo.ValStream`, call `Next(ctx)` until `io.EOF` or another
+error and `Close()` the stream before closing its instance. If a host reader
+returns a byte and an error together, `Next` delivers the byte first and the
+error on the next call. The WASI completion future settles immediately.
+
+For a returned `*wacogo.ValFuture`, use `Await(ctx)` to consume its value or
+`Close()` to abandon it. Serialize these operations with other instance calls.
 Generated bindings and `CallRaw` use the underlying handle indices.

@@ -541,9 +541,51 @@ func (s *Scheduler) resumeSubtask(c *subtask) error {
 	return nil
 }
 
+// waitSources follows pending reads to the schedulers that still own their
+// writers. A readable can move again or be forwarded, so resolve the peer
+// at wait time. Multiple handles can share a writer instance, and two
+// instances can each be waiting on the other.
+func (s *Scheduler) waitSources(producer *Scheduler) iter.Seq[*Scheduler] {
+	return func(yield func(*Scheduler) bool) {
+		seen := map[*Scheduler]bool{s: true}
+		queue := []*Scheduler{s}
+		add := func(p *Scheduler) {
+			if p != nil && !seen[p] {
+				seen[p] = true
+				queue = append(queue, p)
+			}
+		}
+		add(producer)
+		for i := 0; i < len(queue); i++ {
+			src := queue[i]
+			if !yield(src) {
+				return
+			}
+			for id, e := range src.ends {
+				if e.write || e.buffer == nil || e.peer == nil || e.peer.owner == src {
+					continue
+				}
+				w := src.slots[id]
+				if w.waiting || w.set != 0 && src.sets[w.set].waiting > 0 {
+					add(e.peer.owner)
+				}
+			}
+		}
+	}
+}
+
+func (s *Scheduler) advance(producer *Scheduler) (bool, error) {
+	for src := range s.waitSources(producer) {
+		if ran, err := src.advanceLocal(); ran || err != nil {
+			return ran, err
+		}
+	}
+	return false, nil
+}
+
 // Remove a continuation before resuming it. Nested calls may themselves
 // suspend or schedule more work on this instance.
-func (s *Scheduler) advance() (bool, error) {
+func (s *Scheduler) advanceLocal() (bool, error) {
 	if ran, err := s.drainStreams(); ran || err != nil {
 		return ran, err
 	}
@@ -585,7 +627,7 @@ func (s *Scheduler) park(ctx context.Context, callback bool, ready func() bool) 
 		return err
 	}
 	if c := childOf(ctx); c == nil || c.root && !c.resolved {
-		if progressed, err := s.advance(); progressed || err != nil {
+		if progressed, err := s.advance(nil); progressed || err != nil {
 			return err
 		}
 	}
@@ -604,8 +646,7 @@ func (s *Scheduler) park(ctx context.Context, callback bool, ready func() bool) 
 // parkChild yields to the caller before driving more work in this instance.
 func (s *Scheduler) parkChild(ctx context.Context, c *subtask, callback bool, ready func() bool) error {
 	c.callback = callback
-	c.deadline = s.wakeup()
-	c.wakes = s.pendingIO()
+	c.deadline, c.wakes = s.wakeups(nil, c.owner)
 	if !c.suspend(func() bool {
 		if callback && s.exclusive != nil && s.exclusive != c {
 			return false
@@ -613,12 +654,18 @@ func (s *Scheduler) parkChild(ctx context.Context, c *subtask, callback bool, re
 		if callback && c.cancel || ready() || s.threads.hasReadyWorker() || s.streamsReady() {
 			return true
 		}
-		if c.owner == s {
-			return false
-		}
-		for _, inner := range s.queue {
-			if inner != c && inner.canResume() {
+		for src := range s.waitSources(nil) {
+			// The calling scheduler already checks its own queue.
+			if src == c.owner {
+				continue
+			}
+			if src != s && src.streamsReady() {
 				return true
+			}
+			for _, inner := range src.queue {
+				if inner != c && inner.canResume() {
+					return true
+				}
 			}
 		}
 		return false
@@ -633,21 +680,11 @@ func (s *Scheduler) parkChild(ctx context.Context, c *subtask, callback bool, re
 		return err
 	}
 	if !ready() && !c.cancel {
-		if _, err := s.advance(); err != nil {
+		if _, err := s.advance(nil); err != nil {
 			return err
 		}
 	}
 	return ctx.Err()
-}
-
-func (s *Scheduler) wakeup() time.Time {
-	var wake time.Time
-	for _, c := range s.queue {
-		if !c.deadline.IsZero() && (wake.IsZero() || c.deadline.Before(wake)) {
-			wake = c.deadline
-		}
-	}
-	return wake
 }
 
 // BindHostGate lets a lowered Go host import release its entry lock while

@@ -114,15 +114,9 @@ func (r *Readable) Read(ctx context.Context, lift func(Buffer, uint32) (any, err
 		}
 		// The initial call may have returned before a callback supplied
 		// its first value. Drive that continuation from the host read.
-		ran, err := r.driver.advance()
+		ran, err := r.driver.advance(w.owner)
 		if err != nil {
 			return nil, err
-		}
-		if !ran && w.owner != nil && w.owner != r.driver {
-			ran, err = w.owner.advance()
-			if err != nil {
-				return nil, err
-			}
 		}
 		if !ran {
 			if err := r.driver.idle(ctx, w.owner); err != nil {

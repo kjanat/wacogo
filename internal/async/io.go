@@ -56,30 +56,30 @@ func RunIO[T any](ctx context.Context, work func() (T, error), discard func(T)) 
 	return result, failure
 }
 
-func (s *Scheduler) pendingIO() []<-chan struct{} {
-	var signals []<-chan struct{}
-	for _, job := range s.jobs {
-		signals = append(signals, job.done)
+// A nested wait passes its wakeups to the caller. Skip that caller's
+// own queue to avoid copying its signals back into the suspended task.
+func (s *Scheduler) wakeups(producer, caller *Scheduler) (deadline time.Time, signals []<-chan struct{}) {
+	for src := range s.waitSources(producer) {
+		if src == caller {
+			continue
+		}
+		for _, job := range src.jobs {
+			signals = append(signals, job.done)
+		}
+		for _, c := range src.queue {
+			signals = append(signals, c.wakes...)
+			if d := c.deadline; !d.IsZero() && (deadline.IsZero() || d.Before(deadline)) {
+				deadline = d
+			}
+		}
 	}
-	for _, c := range s.queue {
-		signals = append(signals, c.wakes...)
-	}
-	return signals
+	return deadline, signals
 }
 
-// Only the outermost idle scheduler blocks. Nested instances propagate their
-// wakeups through the suspended task so any ready sibling can still run.
+// Only the outermost idle scheduler blocks. Wait on both the consumer
+// and its producers, including a writer passed through Go.
 func (s *Scheduler) idle(ctx context.Context, producer *Scheduler) error {
-	deadline := s.wakeup()
-	signals := s.pendingIO()
-	// A forwarded readable can still be driven by its original writer.
-	// Wait for either scheduler without delaying the earlier deadline.
-	if producer != nil && producer != s {
-		if d := producer.wakeup(); !d.IsZero() && (deadline.IsZero() || d.Before(deadline)) {
-			deadline = d
-		}
-		signals = append(signals, producer.pendingIO()...)
-	}
+	deadline, signals := s.wakeups(producer, nil)
 	if len(signals) == 0 {
 		if deadline.IsZero() {
 			return errDeadlock
