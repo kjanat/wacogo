@@ -144,6 +144,10 @@ const pr46HTTPGuestWAT = `(component $C
     (data (i32.const 1040) "4")
     (data (i32.const 1048) "example.test")
     (data (i32.const 65536) "body")
+    (func (export "relay") (param $body i32) (param $trailers i32) (result i32)
+      (call $request-new (call $fields-new) (i32.const 1) (local.get $body) (local.get $trailers) (i32.const 0) (i32.const 0) (i32.const 512))
+      (drop (call $set-authority (i32.load (i32.const 512)) (i32.const 1) (i32.const 1048) (i32.const 12)))
+      (i32.const 512))
     (func (export "prepare") (param $len i32) (param $has-body i32) (param $content-length i32) (param $trailers i32) (result i32)
       (local $fields i32) (local $ends i64) (local $body-r i32) (local $body-w i32)
       (local $t-ends i64) (local $t-r i32) (local $t-w i32)
@@ -192,6 +196,9 @@ const pr46HTTPGuestWAT = `(component $C
     (param "len" u32) (param "has-body" u32) (param "content-length" u32) (param "trailers" u32)
     (result $prepared)
     (canon lift (core func $g "prepare") (memory $mem)))
+  (func (export "relay")
+    (param "body" $body) (param "trailers" $trailers) (result $prepared)
+    (canon lift (core func $g "relay") (memory $mem)))
   (export "send" (func $client "send")))`
 
 const (

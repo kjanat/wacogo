@@ -737,17 +737,29 @@ func (c *subtask) waitHost(ctx context.Context, ready func() bool) error {
 	return ctx.Err()
 }
 
-func WaitUntil(ctx context.Context, ready func() bool) error {
+// WaitUntil yields a lowered host import to its caller. A host function
+// re-exported directly to Go has no such caller. In that case the scheduler
+// that owns the pending operation must drive it, just as for Readable.Read.
+func (s *Scheduler) WaitUntil(ctx context.Context, ready func() bool) error {
 	for !ready() {
 		if err := ctx.Err(); err != nil {
 			return err
 		}
-		c := childOf(ctx)
-		if c == nil {
+		if c := childOf(ctx); c != nil {
+			if err := c.waitHost(ctx, ready); err != nil {
+				return err
+			}
+			continue
+		}
+		if s == nil {
 			return errDeadlock
 		}
-		if err := c.waitHost(ctx, ready); err != nil {
+		if ran, err := s.advance(nil); err != nil {
 			return err
+		} else if !ran {
+			if err := s.idle(ctx, nil); err != nil {
+				return err
+			}
 		}
 	}
 	return nil

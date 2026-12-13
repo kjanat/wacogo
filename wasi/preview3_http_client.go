@@ -22,6 +22,7 @@ type p3Request struct {
 	method, scheme, authority, path string
 	headers                         http.Header
 	body                            httpUpload
+	scheduler                       *async.Scheduler
 	trailers                        *canon.HostFuture
 	sending                         bool
 }
@@ -73,7 +74,7 @@ func newHTTPRequest(ctx context.Context, cc *host.CallContext, h *host.Component
 	if err = errors.Join(err, own.Drop(ctx)); err != nil {
 		return err
 	}
-	req := &p3Request{method: "GET", scheme: "https", path: "/", headers: make(http.Header)}
+	req := &p3Request{method: "GET", scheme: "https", path: "/", headers: make(http.Header), scheduler: s}
 	for _, entry := range entries {
 		req.headers.Add(entry.F0, string(entry.F1))
 	}
@@ -231,7 +232,7 @@ func (r *p3Request) waitUpload(ctx context.Context) (byte, error) {
 		if closed && r.trailers == nil {
 			return 0, nil
 		}
-		if err := async.WaitUntil(ctx, func() bool {
+		if err := r.scheduler.WaitUntil(ctx, func() bool {
 			return !closed && r.body.isClosed() || r.trailers != nil && r.trailers.Ready()
 		}); err != nil {
 			return 0, err
