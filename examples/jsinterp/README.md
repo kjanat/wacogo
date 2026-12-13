@@ -11,7 +11,7 @@ The script prints a greeting, waits for a timer, then fetches a response from
 httpbin.org. To run your own code offline, pass a local file instead.
 
 ```sh
-echo 'console.log(await Promise.resolve(42))' > /tmp/answer.js
+echo 'console.log(await Promise.resolve(42))' >/tmp/answer.js
 go run ./examples/jsinterp /tmp/answer.js
 # 42
 ```
