@@ -3,6 +3,7 @@ package core
 import (
 	"bytes"
 	"context"
+	"strings"
 	"testing"
 	"time"
 
@@ -72,6 +73,96 @@ func TestAsyncCallbackLift(t *testing.T) {
 		if len(got) != 1 || got[0] != arg+1 {
 			t.Fatalf("inc(%d) = %v", arg, got)
 		}
+	}
+}
+
+// A drop after task.return must not retroactively satisfy the borrow check.
+// Use an imported resource so lowering actually creates a borrow handle.
+func TestAsyncBorrowAtTaskReturn(t *testing.T) {
+	ctx := t.Context()
+	engine := NewEngine(ctx, WithAsync())
+	defer engine.Close(ctx)
+	load := func(wat string) *Component {
+		t.Helper()
+		c, err := engine.LoadComponent(ctx, bytes.NewReader(buildComponentBytes(t, wat)))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return c
+	}
+	source, err := load(`(component (type $r (resource (rep i32))) (export "r" (type $r)))`).Instantiate(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer source.Close(ctx)
+	rt := source.ExportedType("r").(*TypeResource)
+	guest := load(`(component
+  (import "r" (type $r (sub resource)))
+  (canon task.return (core func $done))
+  (core func $drop (canon resource.drop $r))
+  (core module $m
+    (import "" "done" (func $done))
+    (import "" "drop" (func $drop (param i32)))
+    (func (export "late") (param i32)
+      (call $done)
+      (call $drop (local.get 0)))
+    (func (export "early") (param i32)
+      (call $drop (local.get 0))
+      (call $done)))
+  (core instance $i (instantiate $m (with "" (instance
+    (export "done" (func $done))
+    (export "drop" (func $drop))))))
+  (func (export "late") async (param "handle" (borrow $r)) (canon lift (core func $i "late") async))
+  (func (export "early") async (param "handle" (borrow $r)) (canon lift (core func $i "early") async)))`)
+	for _, mode := range []string{"Call", "CallRaw"} {
+		t.Run(mode, func(t *testing.T) {
+			inst, err := guest.Instantiate(ctx, WithResourceTypeImport("r", source, "r"))
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer inst.Close(ctx)
+			for _, name := range []string{"early", "late"} {
+				fn := inst.ExportedFunc(name)
+				if mode == "Call" {
+					h := new(canon.ValOwnHandle)
+					h.IssueOwn(resourceType{rt}, 42)
+					_, err = fn.Call(ctx, h)
+					if dropErr := h.Drop(ctx); dropErr != nil {
+						t.Fatal(dropErr)
+					}
+				} else {
+					h := source.resources.IssueOwn(rt, 42)
+					var releasedArgs, releasedResults int
+					err = fn.CallRaw(ctx, source, func(_, dst *CallContext, stack []uint64) error {
+						dst.Task().AddRelease(func() { releasedArgs++ })
+						b, err := h.LendTo(dst.TransferTarget(), dst.Task())
+						if err != nil {
+							return err
+						}
+						stack[0] = uint64(b.HandleID())
+						return nil
+					}, func(_, dst *CallContext, _ []uint64) error {
+						if name == "late" || releasedArgs != 1 {
+							t.Errorf("published results for %s drop after %d argument releases", name, releasedArgs)
+						}
+						dst.Task().AddRelease(func() { releasedResults++ })
+						return nil
+					})
+					if dropErr := h.Drop(ctx); dropErr != nil {
+						t.Fatal(dropErr)
+					}
+					if releasedArgs != 1 || name == "early" && releasedResults != 1 {
+						t.Errorf("%s drop: argument releases = %d, result releases = %d", name, releasedArgs, releasedResults)
+					}
+				}
+				if name == "early" && err != nil {
+					t.Fatal(err)
+				}
+				if name == "late" && (err == nil || !strings.Contains(err.Error(), "outstanding borrows") || inst.Poisoned() == nil) {
+					t.Fatalf("late drop: err = %v, poison = %v", err, inst.Poisoned())
+				}
+			}
+		})
 	}
 }
 

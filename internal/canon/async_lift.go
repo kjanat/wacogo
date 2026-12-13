@@ -67,15 +67,29 @@ func (cb *CallBinding) callAsync(ctx context.Context, args []Val) (results []Val
 			panic(p)
 		}
 	}()
+	// A continuation may drop a borrow after task.return. End the argument
+	// scope before lifting results, with the deferred finalizer as a fallback
+	// for errors in lowering or guest execution.
+	ended := false
+	endArgs := func() error {
+		if ended {
+			return nil
+		}
+		ended = true
+		return gcc.Task.End()
+	}
 	err = cb.invokeAsync(ctx, func(stack []uint64) error {
 		gcc.registers = stack
 		return lowerGoParams(ctx, cb.plan, &gcc, args)
 	}, func(ctx context.Context, stack []uint64) error {
+		if err := endArgs(); err != nil {
+			return err
+		}
 		gcc.registers = stack
 		var e error
 		results, e = liftGoResults(ctx, cb.plan, &gcc)
 		return e
-	}, gcc.Task.End)
+	}, endArgs)
 	return results, err
 }
 

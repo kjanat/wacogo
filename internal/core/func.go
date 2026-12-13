@@ -115,6 +115,14 @@ func (f *Func) CallRaw(
 			return nil
 		},
 		func(stack []uint64) error {
+			// Async results become visible at task.return. Validate and
+			// release the argument borrows first. The deferred finalizer
+			// still cleans up any new transfers made by the read callback.
+			if callee.Async {
+				if err := resources.finishTask(); err != nil {
+					return err
+				}
+			}
 			resources.phase = rawReading
 			return read(callerCC, calleeCC, stack)
 		},
