@@ -95,3 +95,28 @@ jobs:
         shell: bash
         env: *timer
         run: *run-timer
+
+  rebuild-embedded:
+    runs-on: *ubuntu
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with: { persist-credentials: false }
+      - uses: kjanat/mise-action@v6
+        with: { mise_env: p2 }
+      - name: Build Preview 2 wrapper
+        working-directory: examples/jsinterp
+        run: |
+          mkdir wit
+          cp wrapper/wrapper.wit wit/
+          export CLANG_PATH="$WASI_SDK/bin/clang"
+          export BINDGEN_EXTRA_CLANG_ARGS_wasm32_wasip2="-resource-dir=$("$CLANG_PATH" -print-resource-dir)"
+          wasm-rquickjs generate-wrapper-crate --target wasi-p2 --wit wit --js wrapper/wrapper.js --output guest
+          cargo build --release --locked --target wasm32-wasip2 --manifest-path guest/Cargo.toml
+          cp guest/target/wasm32-wasip2/release/component.wasm wrapper/wrapper.wasm
+          wasm-tools validate wrapper/wrapper.wasm
+          sha256sum wrapper/wrapper.wasm
+      - uses: actions/upload-artifact@v7
+        with:
+          name: quickjs-p2
+          path: examples/jsinterp/wrapper/wrapper.wasm
