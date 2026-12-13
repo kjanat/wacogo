@@ -16,6 +16,7 @@ func TestInputLimit(t *testing.T) {
 		}
 	}
 }
+
 func TestPythonJSON(t *testing.T) {
 	path := os.Getenv("PYTHON_JSON_COMPONENT")
 	if path == "" {

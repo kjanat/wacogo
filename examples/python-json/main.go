@@ -5,13 +5,14 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"github.com/kjanat/wazero"
-	"github.com/kjanat/wazero/api"
-	"github.com/kjanat/wazero/experimental"
 	"io"
 	"log"
 	"os"
 	"time"
+
+	"github.com/kjanat/wazero"
+	"github.com/kjanat/wazero/api"
+	"github.com/kjanat/wazero/experimental"
 
 	"github.com/kjanat/wacogo"
 )
@@ -59,6 +60,7 @@ func withFormatter(ctx context.Context, guest io.Reader, use func(*wacogo.Export
 
 	return use(format)
 }
+
 func formatJSON(ctx context.Context, format *wacogo.ExportedFunc, source []byte) ([]byte, error) {
 	input := make([]wacogo.ValU8, len(source))
 	for i, b := range source {
