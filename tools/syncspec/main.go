@@ -17,6 +17,8 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+
+	"github.com/kjanat/wacogo/internal/spectest"
 )
 
 func main() {
@@ -71,7 +73,7 @@ func extract(archive io.Reader, commit, specDir string) (count int, err error) {
 		return 0, err
 	}
 
-	stagePath, err := os.MkdirTemp(specDir, ".syncspec-new-")
+	stagePath, err := os.MkdirTemp(specDir, spectest.SyncStagePrefix)
 	if err != nil {
 		return 0, fmt.Errorf("create staging directory: %w", err)
 	}
@@ -89,7 +91,7 @@ func extract(archive io.Reader, commit, specDir string) (count int, err error) {
 		return 0, err
 	}
 
-	backupPath, err := os.MkdirTemp(specDir, ".syncspec-old-")
+	backupPath, err := os.MkdirTemp(specDir, spectest.SyncBackupPrefix)
 	if err != nil {
 		return 0, fmt.Errorf("create backup directory: %w", err)
 	}
@@ -98,7 +100,7 @@ func extract(archive io.Reader, commit, specDir string) (count int, err error) {
 		return 0, errors.Join(err, root.Remove(backupName))
 	}
 	if err := root.RemoveAll(backupName); err != nil {
-		return 0, fmt.Errorf("remove previous mirror: %w", err)
+		fmt.Fprintf(os.Stderr, "syncspec: warning: installed mirror, but could not remove backup %s: %v\n", backupPath, err)
 	}
 	return count, nil
 }
@@ -143,8 +145,12 @@ func stageArchive(root *os.Root, stageName string, gz io.Reader, commit string) 
 		if !ok || !strings.HasSuffix(rel, ".wast") {
 			continue
 		}
-		if top, _, _ := strings.Cut(rel, "/"); slices.Contains(metadataFiles, top) {
+		top, _, _ := strings.Cut(rel, "/")
+		if slices.Contains(metadataFiles, top) {
 			return 0, fmt.Errorf("spec path %q is inside mirror metadata", rel)
+		}
+		if spectest.IsSyncWorkspace(top) {
+			return 0, fmt.Errorf("spec path %q is inside a reserved sync workspace", rel)
 		}
 		if err := writeFile(stage, rel, tr); err != nil {
 			return 0, err
@@ -201,7 +207,7 @@ func mirrorEntries(root *os.Root, dir string, exclude ...string) ([]string, erro
 	}
 	var names []string
 	for _, e := range entries {
-		if slices.Contains(exclude, e.Name()) {
+		if slices.Contains(exclude, e.Name()) || (dir == "." && spectest.IsSyncWorkspace(e.Name())) {
 			continue
 		}
 		names = append(names, e.Name())
