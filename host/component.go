@@ -232,6 +232,7 @@ func (c *Component) buildFuncExports(
 			h.validateArgs[fr] = validator
 		}
 		callee := canon.Callee{
+			AsyncType:      coreFT.Async,
 			LiftLimits:     limits,
 			Arguments:      validator,
 			Instance:       core.InstanceAsCanon(inst),

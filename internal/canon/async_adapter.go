@@ -174,7 +174,7 @@ func (a *asyncAdapter) invoke(ctx context.Context, stack []uint64) (err error) {
 	if a.callee.Async {
 		return a.callee.lift(ctx, registers[:a.plan.nParamRegs], a.results, receive)
 	}
-	if a.caller.Async && a.callee.Direct != nil {
+	if (a.caller.Async || a.callee.AsyncType) && a.callee.Direct != nil {
 		if gate, ok := inst.(interface{ ParkHostCall() func() error }); ok {
 			async.BindHostGate(ctx, gate.ParkHostCall)
 		}

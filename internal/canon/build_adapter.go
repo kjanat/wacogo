@@ -19,7 +19,9 @@ func (h *Host) BuildAdapter(
 	callee Callee,
 	params, results []Type,
 ) (*CallAdapter, error) {
-	if caller.Async || callee.Async || callee.Scheduler != nil {
+	// A Go host function can have an async type and a synchronous ABI.
+	// Its caller supplies the scheduler even for a synchronous canon.lower.
+	if caller.Async || callee.Async || callee.AsyncType || callee.Scheduler != nil {
 		return buildAsyncAdapter(caller, callee, params, results)
 	}
 	// 1. Compute flat param/result counts for the adapter's core ABI signature.
