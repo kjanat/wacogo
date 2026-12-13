@@ -1,10 +1,11 @@
 package streams
 
 import (
-	"golang.org/x/sys/unix"
 	"os"
 	"testing"
 	"time"
+
+	"golang.org/x/sys/unix"
 )
 
 func TestShutdownInheritedPipe(t *testing.T) {

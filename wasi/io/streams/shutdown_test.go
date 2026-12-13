@@ -15,6 +15,7 @@ func (r blockingContextReader) ReadContext(ctx context.Context, _ []byte) (int, 
 	<-ctx.Done()
 	return 0, ctx.Err()
 }
+
 func TestInputViewChildren(t *testing.T) {
 	ctx := t.Context()
 	r := blockingContextReader{make(chan struct{})}
@@ -52,6 +53,7 @@ func TestInputViewChildren(t *testing.T) {
 		t.Fatal("reader still waiting")
 	}
 }
+
 func TestShutdownWakesOutputWaiter(t *testing.T) {
 	s := &IOWriterOutputStream{w: io.Discard, wake: make(chan struct{}, 1)}
 	s.flushReq.Store(true)

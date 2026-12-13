@@ -396,6 +396,7 @@ func (v *inputView) Subscribe(context.Context) (*poll.PollableHandle, error) {
 	v.children.Add(1)
 	return v.source.subscribe(&v.children), nil
 }
+
 func (v *inputView) Drop(context.Context) error {
 	if v.children.Load() != 0 {
 		return errors.New("wasi:io/streams: dropping stdin handle with active pollables")
@@ -410,6 +411,7 @@ func (v *inputView) Drop(context.Context) error {
 func (s *IOReaderInputStream) Subscribe(_ context.Context) (*poll.PollableHandle, error) {
 	return s.subscribe(nil), nil
 }
+
 func (s *IOReaderInputStream) subscribe(parent *atomic.Int64) *poll.PollableHandle {
 	s.activePollables.Add(1)
 	return poll.NewPollableHandleIn(s.pollInst, &inputPollable{stream: s, parent: parent})
