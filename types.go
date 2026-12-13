@@ -124,6 +124,10 @@ type TypeString = core.TypeString
 // TypeList is the component-model list<T> type.
 type TypeList = core.TypeList
 
+// TypeMap is the component-model map<K, V> type. Its values are lists of
+// (key, value) tuples.
+type TypeMap = core.TypeMap
+
 // TypeTuple is the component-model tuple type.
 type TypeTuple = core.TypeTuple
 

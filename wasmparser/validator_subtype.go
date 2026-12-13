@@ -265,6 +265,11 @@ func (sc *SubtypeChecker) isDefinedTypeSubtypeImpl(a, b ComponentDefinedTypeID) 
 		return sc.isVariantSubtype(at.Variant, bt.Variant)
 	case DefinedKindList:
 		return sc.isValTypeSubtype(at.List, bt.List)
+	case DefinedKindMap:
+		if err := sc.isValTypeSubtype(at.MapKey, bt.MapKey); err != nil {
+			return err
+		}
+		return sc.isValTypeSubtype(at.MapValue, bt.MapValue)
 	case DefinedKindTuple:
 		return sc.isTupleSubtype(at.Tuple, bt.Tuple)
 	case DefinedKindFlags:
@@ -763,6 +768,9 @@ func (sc *SubtypeChecker) remapDefinedType(id ComponentDefinedTypeID) ComponentD
 		}
 	case DefinedKindList:
 		newDT.List = sc.remapValType(dt.List)
+	case DefinedKindMap:
+		newDT.MapKey = sc.remapValType(dt.MapKey)
+		newDT.MapValue = sc.remapValType(dt.MapValue)
 	case DefinedKindTuple:
 		tuple := make([]ValTypeDesc, len(dt.Tuple))
 		for i, t := range dt.Tuple {
@@ -829,6 +837,8 @@ func (sc *SubtypeChecker) definedTypeChanges(dt *DefinedTypeDesc) bool {
 		}
 	case DefinedKindList:
 		return sc.valTypeChanges(dt.List)
+	case DefinedKindMap:
+		return sc.valTypeChanges(dt.MapKey) || sc.valTypeChanges(dt.MapValue)
 	case DefinedKindTuple:
 		return slices.ContainsFunc(dt.Tuple, sc.valTypeChanges)
 	case DefinedKindOption:
@@ -1044,6 +1054,8 @@ func definedTypeKindName(k ComponentDefinedTypeKind) string {
 		return "variant"
 	case DefinedKindList:
 		return "list"
+	case DefinedKindMap:
+		return "map"
 	case DefinedKindTuple:
 		return "tuple"
 	case DefinedKindFlags:

@@ -87,6 +87,8 @@ func (v *Validator) definedTypeDepth(dt *DefinedTypeDesc) int {
 		}
 	case DefinedKindList:
 		maxChild = v.valTypeDepth(dt.List)
+	case DefinedKindMap:
+		maxChild = max(v.valTypeDepth(dt.MapKey), v.valTypeDepth(dt.MapValue))
 	case DefinedKindTuple:
 		for _, t := range dt.Tuple {
 			if d := v.valTypeDepth(t); d > maxChild {
@@ -202,6 +204,25 @@ func (v *Validator) resolveDefinedType(cs *ComponentState, dt ComponentDefinedTy
 			return DefinedTypeDesc{}, err
 		}
 		return DefinedTypeDesc{Kind: DefinedKindList, List: ivt}, nil
+	case *MapType:
+		if !cs.features.Has(FeatureMap) {
+			return DefinedTypeDesc{}, fmt.Errorf("`map` requires the component model map feature")
+		}
+		key, err := internalValTypeFromParsed(t.Key, cs)
+		if err != nil {
+			return DefinedTypeDesc{}, err
+		}
+		if !v.isMapKeyType(key) {
+			return DefinedTypeDesc{}, fmt.Errorf("invalid map key type")
+		}
+		value, err := internalValTypeFromParsed(t.Value, cs)
+		if err != nil {
+			return DefinedTypeDesc{}, err
+		}
+		if v.mapValueContainsHandle(value) {
+			return DefinedTypeDesc{}, fmt.Errorf("map value type cannot contain a handle")
+		}
+		return DefinedTypeDesc{Kind: DefinedKindMap, MapKey: key, MapValue: value}, nil
 	case *TupleType:
 		if len(t.Types) == 0 {
 			return DefinedTypeDesc{}, fmt.Errorf("tuple type must have at least one type")
@@ -926,4 +947,55 @@ func (v *Validator) validateBracketName(cs *ComponentState, name string, et Comp
 	// through aliases and instance exports.
 
 	return nil
+}
+
+// isMapKeyType reports whether a type is one of the map key types in
+// Text.md: bool, the integer types, char or string.
+func (v *Validator) isMapKeyType(ivt ValTypeDesc) bool {
+	p := ivt.Primitive
+	if !ivt.IsPrimitive {
+		dt := v.arena.DefinedTypes[ivt.TypeID]
+		if dt.Kind != DefinedKindPrimitive {
+			return false
+		}
+		p = dt.Primitive
+	}
+	switch p {
+	case PrimBool, PrimS8, PrimU8, PrimS16, PrimU16, PrimS32, PrimU32, PrimS64, PrimU64, PrimChar, PrimString:
+		return true
+	}
+	return false
+}
+
+// mapValueContainsHandle reports whether a map value type transitively
+// contains an own, borrow or error-context, which Binary.md forbids.
+func (v *Validator) mapValueContainsHandle(ivt ValTypeDesc) bool {
+	if ivt.IsPrimitive {
+		return ivt.Primitive == PrimErrorContext
+	}
+	dt := v.arena.DefinedTypes[ivt.TypeID]
+	switch dt.Kind {
+	case DefinedKindOwn, DefinedKindBorrow:
+		return true
+	case DefinedKindPrimitive:
+		return dt.Primitive == PrimErrorContext
+	case DefinedKindRecord:
+		return dt.Record != nil && slices.ContainsFunc(dt.Record.Fields, func(f FieldDesc) bool { return v.mapValueContainsHandle(f.Type) })
+	case DefinedKindVariant:
+		return dt.Variant != nil && slices.ContainsFunc(dt.Variant.Cases, func(c VariantCaseDesc) bool {
+			return c.Type.Valid && v.mapValueContainsHandle(c.Type.Value)
+		})
+	case DefinedKindList:
+		return v.mapValueContainsHandle(dt.List)
+	case DefinedKindMap:
+		return v.mapValueContainsHandle(dt.MapValue)
+	case DefinedKindTuple:
+		return slices.ContainsFunc(dt.Tuple, v.mapValueContainsHandle)
+	case DefinedKindOption:
+		return v.mapValueContainsHandle(dt.Option)
+	case DefinedKindResult:
+		return (dt.ResultOk.Valid && v.mapValueContainsHandle(dt.ResultOk.Value)) ||
+			(dt.ResultErr.Valid && v.mapValueContainsHandle(dt.ResultErr.Value))
+	}
+	return false
 }

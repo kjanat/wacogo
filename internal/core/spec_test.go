@@ -124,7 +124,7 @@ func TestSpecConformance(t *testing.T) {
 			}
 
 			ctx := context.Background()
-			engine := core.NewEngine(ctx)
+			engine := core.NewEngine(ctx, core.WithMapTypes())
 			defer engine.Close(ctx)
 
 			hostOpts, err := buildSpecHost(ctx, engine)
@@ -698,15 +698,20 @@ func specValueToVal(sv specValue, ty core.Type) (core.Val, error) {
 		return core.ValString(s), nil
 
 	case "list":
-		lt, ok := ty.(core.TypeList)
-		if !ok {
+		var elem core.Type
+		switch lt := ty.(type) {
+		case core.TypeList:
+			elem = lt.Elem
+		case core.TypeMap:
+			elem = core.TypeTuple{Types: []core.Type{lt.Key, lt.Value}}
+		default:
 			return nil, fmt.Errorf("list value for %T", ty)
 		}
 		var elems []specValue
 		if err := json.Unmarshal(sv.Value, &elems); err != nil {
 			return nil, fmt.Errorf("parse list: %w", err)
 		}
-		vals, err := specValuesToVals(elems, slices.Repeat([]core.Type{lt.Elem}, len(elems)))
+		vals, err := specValuesToVals(elems, slices.Repeat([]core.Type{elem}, len(elems)))
 		if err != nil {
 			return nil, err
 		}

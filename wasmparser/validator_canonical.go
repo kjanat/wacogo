@@ -300,7 +300,7 @@ func (v *Validator) valTypeContainsPtr(ivt ValTypeDesc) bool {
 		return ivt.Primitive == PrimString
 	}
 	return v.walkValType(ivt, func(dt *DefinedTypeDesc) bool {
-		return dt.Kind == DefinedKindList
+		return dt.Kind == DefinedKindList || dt.Kind == DefinedKindMap
 	})
 }
 
@@ -326,7 +326,7 @@ func (v *Validator) flattenDefinedType(dt *DefinedTypeDesc) int {
 	switch dt.Kind {
 	case DefinedKindPrimitive:
 		return flattenPrimitiveCount(dt.Primitive)
-	case DefinedKindList:
+	case DefinedKindList, DefinedKindMap:
 		return 2 // ptr + len
 	case DefinedKindRecord:
 		n := 0
@@ -526,7 +526,7 @@ func (v *Validator) flattenDefinedToCoreTypes(dt *DefinedTypeDesc) []CoreValType
 	switch dt.Kind {
 	case DefinedKindPrimitive:
 		return flattenPrimitiveToCoreTypes(dt.Primitive)
-	case DefinedKindList:
+	case DefinedKindList, DefinedKindMap:
 		return []CoreValType{CoreValTypeI32, CoreValTypeI32}
 	case DefinedKindRecord:
 		var types []CoreValType

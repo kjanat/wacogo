@@ -282,6 +282,8 @@ type DefinedTypeDesc struct {
 	ResultErr Optional[ValTypeDesc]
 	Own       ResourceID
 	Borrow    ResourceID
+	MapKey    ValTypeDesc // only valid when Kind == DefinedKindMap
+	MapValue  ValTypeDesc // only valid when Kind == DefinedKindMap
 }
 
 type ComponentDefinedTypeKind uint8
@@ -298,6 +300,7 @@ const (
 	DefinedKindResult
 	DefinedKindOwn
 	DefinedKindBorrow
+	DefinedKindMap
 )
 
 type RecordTypeDesc struct {
@@ -573,6 +576,8 @@ func (a *TypeArena) computeDefinedTypeSize(t *DefinedTypeDesc) uint32 {
 		return size
 	case DefinedKindList:
 		return satAddU32(1, a.valTypeSize(t.List))
+	case DefinedKindMap:
+		return satAddU32(1, satAddU32(a.valTypeSize(t.MapKey), a.valTypeSize(t.MapValue)))
 	case DefinedKindTuple:
 		size := uint32(1)
 		for _, v := range t.Tuple {

@@ -85,6 +85,8 @@ func buildDefinedTypeResolver(dt wasmparser.ComponentDefinedType) typeResolver {
 		return variantResolver{cases: cases}
 	case *wasmparser.ListType:
 		return listResolver{elem: componentValTypeResolver(t.Element)}
+	case *wasmparser.MapType:
+		return mapResolver{key: componentValTypeResolver(t.Key), value: componentValTypeResolver(t.Value)}
 	case *wasmparser.TupleType:
 		elems := make([]typeResolver, len(t.Types))
 		for i, e := range t.Types {
@@ -246,6 +248,8 @@ func (l *componentLoader) buildArenaDefinedType(arena *wasmparser.TypeArena, dt 
 		r = variantResolver{cases: cases}
 	case wasmparser.DefinedKindList:
 		r = listResolver{elem: val(dt.List)}
+	case wasmparser.DefinedKindMap:
+		r = mapResolver{key: val(dt.MapKey), value: val(dt.MapValue)}
 	case wasmparser.DefinedKindTuple:
 		elems := make([]typeResolver, len(dt.Tuple))
 		for i, e := range dt.Tuple {

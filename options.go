@@ -43,6 +43,14 @@ func WithParseLimits(limits ParseLimits) EngineOption {
 	return core.WithParseLimits(limits)
 }
 
+// WithMapTypes accepts components that use the map<K, V> value type. A map
+// value crosses the Go boundary as a *ValList of two-field records, the key
+// in field "0" and the value in field "1", in the order the component wrote
+// them.
+func WithMapTypes() EngineOption {
+	return core.WithMapTypes()
+}
+
 // ErrInstanceLimitExceeded is wrapped by the error LoadComponent reports when
 // one instantiation of a component would create more instances than ParseLimits
 // allows.

@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### Added
+
+- `WithMapTypes` lets an engine load components that use `map<K, V>`. A map value crosses the Go boundary as a `*ValList` of two-field records, the key in field `"0"` and the value in field `"1"`, in the order the component wrote them, duplicate keys included. `TypeMap` describes the type. Without the option, loading fails with ``map` requires the component model map feature``.
+- `wasmparser` decodes `map` types (opcode `0x63`) behind `FeatureMap`, rejects keys other than `bool`, the integer types, `char` and `string`, and rejects values that contain an `own`, `borrow` or `error-context`.
+
 ### Fixed
 
 - `syncspec` replaces the fixture mirror only after the whole archive extracts and its gzip checksum and length verify. A failed sync leaves the previous mirror in place; a backup cleanup failure after installation is reported as a warning.

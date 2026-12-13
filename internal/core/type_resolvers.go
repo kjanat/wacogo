@@ -52,6 +52,17 @@ func (r listResolver) resolve(rc *resolverCtx) Type {
 	return TypeList{Elem: elem}
 }
 
+type mapResolver struct{ key, value typeResolver }
+
+func (r mapResolver) resolve(rc *resolverCtx) Type {
+	key := r.key.resolve(rc)
+	value := r.value.resolve(rc)
+	if key == nil || value == nil {
+		return nil
+	}
+	return TypeMap{Key: key, Value: value}
+}
+
 type recordResolverField struct {
 	name string
 	t    typeResolver
