@@ -5,11 +5,13 @@ package stdin
 import (
 	"bytes"
 	"context"
+	"errors"
 	"io"
 
 	"github.com/kjanat/wacogo"
 	"github.com/kjanat/wacogo/host"
 	gen "github.com/kjanat/wacogo/internal/wasi/gen/wasi/cli/stdin"
+	"github.com/kjanat/wacogo/wasi/io/poll"
 	"github.com/kjanat/wacogo/wasi/io/streams"
 )
 
@@ -19,14 +21,41 @@ const InterfaceName = gen.InterfaceName
 type Stdin = gen.Stdin
 
 type impl struct {
-	stdin *streams.InputStreamHandle
+	streamsInst *host.ComponentInstance
+	stdin       *streams.IOReaderInputStream
 }
 
 func (i *impl) GetStdin(_ context.Context) (*streams.InputStreamHandle, error) {
-	return i.stdin, nil
+	return streams.NewInputStreamHandleIn(i.streamsInst, stdinHandleStream{stdin: i.stdin}), nil
 }
 
 var _ gen.Stdin = (*impl)(nil)
+
+type stdinHandleStream struct {
+	stdin *streams.IOReaderInputStream
+}
+
+func (s stdinHandleStream) Read(ctx context.Context, n uint64) (streams.ResultListU8StreamError, error) {
+	return s.stdin.Read(ctx, n)
+}
+
+func (s stdinHandleStream) BlockingRead(ctx context.Context, n uint64) (streams.ResultListU8StreamError, error) {
+	return s.stdin.BlockingRead(ctx, n)
+}
+
+func (s stdinHandleStream) Skip(ctx context.Context, n uint64) (streams.ResultU64StreamError, error) {
+	return s.stdin.Skip(ctx, n)
+}
+
+func (s stdinHandleStream) BlockingSkip(ctx context.Context, n uint64) (streams.ResultU64StreamError, error) {
+	return s.stdin.BlockingSkip(ctx, n)
+}
+
+func (s stdinHandleStream) Subscribe(ctx context.Context) (*poll.PollableHandle, error) {
+	return s.stdin.Subscribe(ctx)
+}
+
+var _ streams.InputStream = stdinHandleStream{}
 
 func NewInstance(ctx context.Context, engine *wacogo.Engine, streamsInst, errorInst, pollInst *host.ComponentInstance, stdin io.Reader, opts ...host.InstantiateOption) (*host.ComponentInstance, error) {
 	fac, err := gen.NewFactory(ctx, engine)
@@ -37,10 +66,14 @@ func NewInstance(ctx context.Context, engine *wacogo.Engine, streamsInst, errorI
 		stdin = bytes.NewReader(nil)
 	}
 	is := streams.NewIOReaderInputStream(errorInst, pollInst, stdin)
-	handle := streams.NewInputStreamHandleIn(streamsInst, is)
-	return fac.NewInstance(ctx, &impl{stdin: handle}, &gen.Deps{
+	inst, err := fac.NewInstance(ctx, &impl{streamsInst: streamsInst, stdin: is}, &gen.Deps{
 		Error:   errorInst.Core(),
 		Poll:    pollInst.Core(),
 		Streams: streamsInst.Core(),
 	}, opts...)
+	if err != nil {
+		return nil, errors.Join(err, is.DestroyOrphan(ctx))
+	}
+	inst.RegisterResource(is)
+	return inst, nil
 }

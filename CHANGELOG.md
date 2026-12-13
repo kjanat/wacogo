@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- `wasi:cli/stdin.get-stdin` returns a new handle on each call, and every handle reads from one shared stream. Dropping a handle leaves the stream readable through the others. Closing the stdin instance stops the reader and closes it if it is an `io.Closer`. A composition of two components adapted from Preview 1 instantiates, with each adapter calling `get-stdin` at startup.
+
 ## [0.4.0] - 2026-12-13
 
 ### Added
