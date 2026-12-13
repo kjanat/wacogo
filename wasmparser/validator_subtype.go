@@ -154,6 +154,9 @@ func (sc *SubtypeChecker) isModuleSubtype(a, b CoreModuleTypeID) error {
 func (sc *SubtypeChecker) isFuncTypeSubtype(a, b ComponentFuncTypeID) error {
 	at := sc.aArena.FuncTypes[a]
 	bt := sc.bArena.FuncTypes[b]
+	if at.Async != bt.Async {
+		return fmt.Errorf("function type mismatch: async and sync functions are distinct")
+	}
 
 	if len(at.Params) != len(bt.Params) {
 		return fmt.Errorf("expected %d parameters, found %d", len(bt.Params), len(at.Params))
@@ -265,6 +268,14 @@ func (sc *SubtypeChecker) isDefinedTypeSubtypeImpl(a, b ComponentDefinedTypeID) 
 		return sc.isVariantSubtype(at.Variant, bt.Variant)
 	case DefinedKindList:
 		return sc.isValTypeSubtype(at.List, bt.List)
+	case DefinedKindFuture, DefinedKindStream:
+		if at.Payload.Valid != bt.Payload.Valid {
+			return fmt.Errorf("%s payload mismatch", definedTypeKindName(at.Kind))
+		}
+		if at.Payload.Valid {
+			return sc.isValTypeSubtype(at.Payload.Value, bt.Payload.Value)
+		}
+		return nil
 	case DefinedKindMap:
 		if err := sc.isValTypeSubtype(at.MapKey, bt.MapKey); err != nil {
 			return err
@@ -768,6 +779,10 @@ func (sc *SubtypeChecker) remapDefinedType(id ComponentDefinedTypeID) ComponentD
 		}
 	case DefinedKindList:
 		newDT.List = sc.remapValType(dt.List)
+	case DefinedKindFuture, DefinedKindStream:
+		if dt.Payload.Valid {
+			newDT.Payload = Some(sc.remapValType(dt.Payload.Value))
+		}
 	case DefinedKindMap:
 		newDT.MapKey = sc.remapValType(dt.MapKey)
 		newDT.MapValue = sc.remapValType(dt.MapValue)
@@ -837,6 +852,8 @@ func (sc *SubtypeChecker) definedTypeChanges(dt *DefinedTypeDesc) bool {
 		}
 	case DefinedKindList:
 		return sc.valTypeChanges(dt.List)
+	case DefinedKindFuture, DefinedKindStream:
+		return dt.Payload.Valid && sc.valTypeChanges(dt.Payload.Value)
 	case DefinedKindMap:
 		return sc.valTypeChanges(dt.MapKey) || sc.valTypeChanges(dt.MapValue)
 	case DefinedKindTuple:
@@ -927,7 +944,7 @@ func (sc *SubtypeChecker) remapFuncType(id ComponentFuncTypeID) ComponentFuncTyp
 	for i, r := range ft.Results {
 		results[i] = FuncParamDesc{Name: r.Name, Type: sc.remapValType(r.Type)}
 	}
-	newID := sc.writeArena.pushFuncType(FuncTypeDesc{Params: params, Results: results})
+	newID := sc.writeArena.pushFuncType(FuncTypeDesc{Async: ft.Async, Params: params, Results: results})
 	if sc.funcTypeRemap != nil {
 		sc.funcTypeRemap[id] = newID
 	}
@@ -1054,6 +1071,10 @@ func definedTypeKindName(k ComponentDefinedTypeKind) string {
 		return "variant"
 	case DefinedKindList:
 		return "list"
+	case DefinedKindFuture:
+		return "future"
+	case DefinedKindStream:
+		return "stream"
 	case DefinedKindMap:
 		return "map"
 	case DefinedKindTuple:

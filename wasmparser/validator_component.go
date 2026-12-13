@@ -87,6 +87,10 @@ func (v *Validator) definedTypeDepth(dt *DefinedTypeDesc) int {
 		}
 	case DefinedKindList:
 		maxChild = v.valTypeDepth(dt.List)
+	case DefinedKindFuture, DefinedKindStream:
+		if dt.Payload.Valid {
+			maxChild = v.valTypeDepth(dt.Payload.Value)
+		}
 	case DefinedKindMap:
 		maxChild = max(v.valTypeDepth(dt.MapKey), v.valTypeDepth(dt.MapValue))
 	case DefinedKindTuple:
@@ -204,6 +208,10 @@ func (v *Validator) resolveDefinedType(cs *ComponentState, dt ComponentDefinedTy
 			return DefinedTypeDesc{}, err
 		}
 		return DefinedTypeDesc{Kind: DefinedKindList, List: ivt}, nil
+	case *FutureType:
+		return v.asyncPayload(cs, DefinedKindFuture, t.Element)
+	case *StreamType:
+		return v.asyncPayload(cs, DefinedKindStream, t.Element)
 	case *MapType:
 		if !cs.features.Has(FeatureMap) {
 			return DefinedTypeDesc{}, fmt.Errorf("`map` requires the component model map feature")
@@ -324,7 +332,39 @@ func (v *Validator) resolveDefinedType(cs *ComponentState, dt ComponentDefinedTy
 	}
 }
 
+func (v *Validator) asyncPayload(cs *ComponentState, kind ComponentDefinedTypeKind, elem Optional[ComponentValType]) (DefinedTypeDesc, error) {
+	if !cs.features.Has(FeatureAsync) {
+		return DefinedTypeDesc{}, fmt.Errorf("`%s` requires the component model async feature", definedTypeKindName(kind))
+	}
+	dt := DefinedTypeDesc{Kind: kind}
+	if elem.Valid {
+		t, err := internalValTypeFromParsed(elem.Value, cs)
+		if err != nil {
+			return DefinedTypeDesc{}, err
+		}
+		if v.valTypeContainsBorrow(t) {
+			return DefinedTypeDesc{}, fmt.Errorf("`%s` payload cannot contain a `borrow` type", definedTypeKindName(kind))
+		}
+		if kind == DefinedKindStream && v.isChar(t) {
+			return DefinedTypeDesc{}, fmt.Errorf("`stream<char>` is not valid at this time")
+		}
+		dt.Payload = Some(t)
+	}
+	return dt, nil
+}
+
+func (v *Validator) isChar(t ValTypeDesc) bool {
+	if t.IsPrimitive {
+		return t.Primitive == PrimChar
+	}
+	d := v.arena.DefinedTypes[t.TypeID]
+	return d.Kind == DefinedKindPrimitive && d.Primitive == PrimChar
+}
+
 func (v *Validator) addFuncType(cs *ComponentState, ft *ComponentFuncType) error {
+	if ft.Async && !cs.features.Has(FeatureAsync) {
+		return fmt.Errorf("async function types require the component model async feature")
+	}
 	params := make([]FuncParamDesc, len(ft.Params))
 	paramNames := make(map[string]string)
 	for i, p := range ft.Params {
@@ -369,7 +409,7 @@ func (v *Validator) addFuncType(cs *ComponentState, ft *ComponentFuncType) error
 			return fmt.Errorf("function result cannot contain a `borrow` type")
 		}
 	}
-	id := v.arena.pushFuncType(FuncTypeDesc{Params: params, Results: results})
+	id := v.arena.pushFuncType(FuncTypeDesc{Async: ft.Async, Params: params, Results: results})
 	if v.arena.FuncTypeSizes[id] > v.limits.EffectiveTypeSize {
 		return fmt.Errorf("effective type size exceeds the limit")
 	}
@@ -975,7 +1015,7 @@ func (v *Validator) mapValueContainsHandle(ivt ValTypeDesc) bool {
 	}
 	dt := v.arena.DefinedTypes[ivt.TypeID]
 	switch dt.Kind {
-	case DefinedKindOwn, DefinedKindBorrow:
+	case DefinedKindOwn, DefinedKindBorrow, DefinedKindStream, DefinedKindFuture:
 		return true
 	case DefinedKindPrimitive:
 		return dt.Primitive == PrimErrorContext

@@ -2,6 +2,7 @@ package wasmparser
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 )
 
@@ -37,6 +38,8 @@ func (v *Validator) addCanonical(cs *ComponentState, cf CanonicalFunction) error
 		return fmt.Errorf("canonical functions cannot be defined in type declarations")
 	}
 	switch c := cf.(type) {
+	case CanonBuiltin:
+		return v.canonBuiltin(cs, c)
 	case CanonLift:
 		return v.canonLift(cs, c)
 	case CanonLower:
@@ -77,6 +80,14 @@ func (v *Validator) canonLift(cs *ComponentState, c CanonLift) error {
 
 	// Check memory/realloc requirements based on the function type
 	needsMemory, needsRealloc := v.liftRequirements(&funcType)
+	if opts.async {
+		if !funcType.Async {
+			return fmt.Errorf("the `async` canonical option requires an async function type")
+		}
+		// The result is passed as the argument of task.return, so the
+		// parameter limit applies rather than the single-result limit.
+		needsMemory = needsRealloc || v.funcTypeResultsContainPtr(&funcType) || v.flatResultCount(&funcType) > maxFlatParams
+	}
 	if needsMemory && !opts.hasMemory {
 		return fmt.Errorf("canonical option `memory` is required")
 	}
@@ -105,6 +116,12 @@ func (v *Validator) canonLift(cs *ComponentState, c CanonLift) error {
 	// Verify the core function's signature matches the canonical lowering
 	// of the component function type being lifted to.
 	expected := v.flattenFuncType(&funcType, true)
+	if opts.async {
+		expected.Results = nil
+		if opts.hasCallback {
+			expected.Results = []CoreValType{CoreValTypeI32}
+		}
+	}
 	if !coreValTypesEqual(expected.Params, actual.Params) {
 		return fmt.Errorf("lowered parameter types %s do not match parameter types %s",
 			formatCoreValTypes(expected.Params), formatCoreValTypes(actual.Params))
@@ -136,6 +153,12 @@ func (v *Validator) canonLower(cs *ComponentState, c CanonLower) error {
 
 	// Check memory/realloc requirements based on the function type
 	needsMemory, needsRealloc := v.lowerRequirements(&funcType)
+	if opts.async {
+		if !funcType.Async {
+			return fmt.Errorf("the `async` canonical option requires an async function type")
+		}
+		needsMemory = needsMemory || len(funcType.Results) > 0 || v.flatParamCount(&funcType) > maxFlatAsyncParams
+	}
 	if needsMemory && !opts.hasMemory {
 		return fmt.Errorf("canonical option `memory` is required")
 	}
@@ -153,6 +176,19 @@ func (v *Validator) canonLower(cs *ComponentState, c CanonLower) error {
 
 	// Lower produces a core function — compute the lowered signature
 	lowered := v.flattenFuncType(&funcType, false)
+	if opts.async {
+		// A non-void async result always has a caller-supplied return
+		// pointer. The immediate i32 result reports subtask status.
+		args := FuncTypeDesc{Params: funcType.Params}
+		lowered = v.flattenFuncType(&args, false)
+		if v.flatParamCount(&funcType) > maxFlatAsyncParams {
+			lowered.Params = []CoreValType{CoreValTypeI32}
+		}
+		if len(funcType.Results) > 0 {
+			lowered.Params = append(lowered.Params, CoreValTypeI32)
+		}
+		lowered.Results = []CoreValType{CoreValTypeI32}
+	}
 	loweredType := v.arena.pushCoreFuncType(lowered)
 	cs.coreFuncs = append(cs.coreFuncs, loweredType)
 	return nil
@@ -233,12 +269,17 @@ func (v *Validator) canonResourceRep(cs *ComponentState, c CanonResourceRep) err
 // maxFlatParams is the maximum number of core wasm params before going indirect.
 const maxFlatParams = 16
 
+// An async lower has fewer argument registers than a synchronous lower.
+const maxFlatAsyncParams = 4
+
 // maxFlatResults is the maximum number of core wasm results before going indirect.
 const maxFlatResults = 1
 
 // canonOptionsResolved holds the validated, deduplicated canonical options
 // extracted from a canon-lift or canon-lower's options list.
 type canonOptionsResolved struct {
+	async            bool
+	hasCallback      bool
 	hasMemory        bool
 	hasRealloc       bool
 	reallocFuncID    CoreFuncTypeID
@@ -299,9 +340,26 @@ func (v *Validator) valTypeContainsPtr(ivt ValTypeDesc) bool {
 	if ivt.IsPrimitive {
 		return ivt.Primitive == PrimString
 	}
-	return v.walkValType(ivt, func(dt *DefinedTypeDesc) bool {
-		return dt.Kind == DefinedKindList || dt.Kind == DefinedKindMap
-	})
+	// Do not look through future/stream handles: transferring a handle
+	// does not transfer its payload. The read/write options govern that.
+	dt := v.arena.DefinedTypes[ivt.TypeID]
+	switch dt.Kind {
+	case DefinedKindPrimitive:
+		return dt.Primitive == PrimString
+	case DefinedKindList, DefinedKindMap:
+		return true
+	case DefinedKindTuple:
+		return slices.ContainsFunc(dt.Tuple, v.valTypeContainsPtr)
+	case DefinedKindOption:
+		return v.valTypeContainsPtr(dt.Option)
+	case DefinedKindResult:
+		return dt.ResultOk.Valid && v.valTypeContainsPtr(dt.ResultOk.Value) || dt.ResultErr.Valid && v.valTypeContainsPtr(dt.ResultErr.Value)
+	case DefinedKindRecord:
+		return dt.Record != nil && slices.ContainsFunc(dt.Record.Fields, func(f FieldDesc) bool { return v.valTypeContainsPtr(f.Type) })
+	case DefinedKindVariant:
+		return dt.Variant != nil && slices.ContainsFunc(dt.Variant.Cases, func(c VariantCaseDesc) bool { return c.Type.Valid && v.valTypeContainsPtr(c.Type.Value) })
+	}
+	return false
 }
 
 // flattenValType returns the number of core wasm values needed to represent this type.
@@ -379,7 +437,7 @@ func (v *Validator) flattenDefinedType(dt *DefinedTypeDesc) int {
 			}
 		}
 		return 1 + maxPayload
-	case DefinedKindOwn, DefinedKindBorrow:
+	case DefinedKindOwn, DefinedKindBorrow, DefinedKindFuture, DefinedKindStream:
 		return 1 // i32 handle
 	default:
 		return 1
@@ -576,7 +634,7 @@ func (v *Validator) flattenDefinedToCoreTypes(dt *DefinedTypeDesc) []CoreValType
 			types[i] = CoreValTypeI32
 		}
 		return types
-	case DefinedKindOwn, DefinedKindBorrow:
+	case DefinedKindOwn, DefinedKindBorrow, DefinedKindFuture, DefinedKindStream:
 		return []CoreValType{CoreValTypeI32}
 	default:
 		return []CoreValType{CoreValTypeI32}
@@ -641,6 +699,30 @@ func (v *Validator) checkCanonOptions(cs *ComponentState, opts []CanonicalOption
 				return out, err
 			}
 			out.reallocFuncID = id
+		case CanonOptAsync:
+			if !cs.features.Has(FeatureAsync) {
+				return out, fmt.Errorf("canonical option `async` requires the component model async feature")
+			}
+			if out.async {
+				return out, fmt.Errorf("canonical option `async` is specified more than once")
+			}
+			out.async = true
+		case CanonOptCallback:
+			if !isLift {
+				return out, fmt.Errorf("canonical option `callback` cannot be specified for lowerings")
+			}
+			if out.hasCallback {
+				return out, fmt.Errorf("canonical option `callback` is specified more than once")
+			}
+			id, err := cs.getCoreFunc(o.Index)
+			if err != nil {
+				return out, err
+			}
+			cb := v.arena.CoreFuncTypes[id]
+			if !coreValTypesEqual(cb.Params, []CoreValType{CoreValTypeI32, CoreValTypeI32, CoreValTypeI32}) || !coreValTypesEqual(cb.Results, []CoreValType{CoreValTypeI32}) {
+				return out, fmt.Errorf("canonical option `callback` uses a core function with an incorrect signature")
+			}
+			out.hasCallback = true
 		case CanonOptPostReturn:
 			if !isLift {
 				return out, fmt.Errorf("canonical option `post-return` cannot be specified for lowerings")
@@ -655,6 +737,12 @@ func (v *Validator) checkCanonOptions(cs *ComponentState, opts []CanonicalOption
 			}
 			out.postReturnFuncID = id
 		}
+	}
+	if out.hasCallback && !out.async {
+		return out, fmt.Errorf("cannot specify callback without async")
+	}
+	if out.hasPostReturn && out.async {
+		return out, fmt.Errorf("cannot specify post-return function in async")
 	}
 	if out.hasRealloc && !out.hasMemory {
 		return out, fmt.Errorf("canonical option `realloc` requires `memory` to also be specified")

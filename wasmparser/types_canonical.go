@@ -1,7 +1,7 @@
 package wasmparser
 
 // CanonicalFunction is the union of canonical function definitions.
-// Variants: CanonLift, CanonLower, CanonResourceNew, CanonResourceDrop, CanonResourceRep.
+// Variants: CanonLift, CanonLower, CanonResourceNew, CanonResourceDrop, CanonResourceRep, CanonBuiltin.
 type CanonicalFunction interface {
 	canonicalFunction()
 }
@@ -39,7 +39,7 @@ type CanonResourceRep struct{ TypeIndex uint32 }
 func (CanonResourceRep) canonicalFunction() {}
 
 // CanonicalOption is the union of canonical options.
-// Variants: CanonOptUTF8, CanonOptUTF16, CanonOptLatin1UTF16, CanonOptMemory, CanonOptRealloc, CanonOptPostReturn.
+// Variants: CanonOptUTF8, CanonOptUTF16, CanonOptLatin1UTF16, CanonOptMemory, CanonOptRealloc, CanonOptPostReturn, CanonOptAsync, CanonOptCallback.
 type CanonicalOption interface {
 	canonicalOption()
 }
@@ -114,6 +114,14 @@ func readCanonicalOptions(r *BinaryReader) ([]CanonicalOption, error) {
 				return nil, err
 			}
 			opts = append(opts, CanonOptPostReturn{Index: idx})
+		case 0x06:
+			opts = append(opts, CanonOptAsync{})
+		case 0x07:
+			idx, err := r.ReadU32()
+			if err != nil {
+				return nil, err
+			}
+			opts = append(opts, CanonOptCallback{Index: idx})
 		default:
 			return nil, errfAt(r.Offset()-1, "invalid leading byte (0x%x) for canonical option", b)
 		}
@@ -190,6 +198,6 @@ func readCanonicalFunction(r *BinaryReader) (CanonicalFunction, error) {
 		}
 		return CanonResourceRep{TypeIndex: typeIdx}, nil
 	default:
-		return nil, errfAt(r.Offset()-1, "invalid leading byte (0x%x) for canonical function", b)
+		return readCanonicalBuiltin(r, b)
 	}
 }
