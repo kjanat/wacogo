@@ -31,12 +31,12 @@ func main() {
 	}
 }
 
-func checkedPin(dir string) (string, error) {
+func checkedPin(dir string) (pin string, err error) {
 	root, err := os.OpenRoot(dir)
 	if err != nil {
 		return "", err
 	}
-	defer root.Close()
+	defer closeInto(&err, root)
 	if err := checkMetadata(root); err != nil {
 		return "", err
 	}
