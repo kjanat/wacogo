@@ -60,7 +60,7 @@ func newNestedSyncSwitchBinding(t *testing.T, observe func(int)) (*CallBinding, 
 		}
 		must(state.Switch(ctx, "thread.resume-later", nested))
 	}
-	cb := NewCallBinding(nil, nil, Callee{CallSide: CallSide{Instance: inst, Scheduler: state}, Direct: direct})
+	cb := NewCallBinding(nil, nil, Callee{Instance: inst, Scheduler: state, Direct: direct})
 	return cb, inst
 }
 
