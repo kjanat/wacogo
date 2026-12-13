@@ -5,10 +5,15 @@ wasi-sdk      = {
   version          = "24",
   version_prefix   = "wasi-sdk-",
   asset_pattern    = "wasi-sdk-*-x86_64-linux.tar.gz",
+  checksum         = "sha256:c6c38aab56e5de88adf6c1ebc9c3ae8da72f88ec2b656fb024eda8d4167a0bc5",
   strip_components = 1,
   bin_path         = "bin"
 }
-wasm-rquickjs = { version = "0.5.7", asset_pattern = "wasm-rquickjs-cli-*-x86_64-unknown-linux-gnu.tar.gz" }
+wasm-rquickjs = {
+  version       = "0.5.7",
+  asset_pattern = "wasm-rquickjs-cli-*-x86_64-unknown-linux-gnu.tar.gz",
+  checksum      = "sha256:12d066b4578ac13f1d161285d6225b86625e83b24a4293d29354b394177868f1"
+}
 
 [tool_alias]
 wasi-sdk      = "github:WebAssembly/wasi-sdk"
