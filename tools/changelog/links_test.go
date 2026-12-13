@@ -35,6 +35,7 @@ func checkLinks(s string) error {
 	}
 	return nil
 }
+
 func hasOnly(s, label, want string) bool {
 	count := 0
 	for line := range strings.SplitSeq(s, "\n") {
@@ -47,6 +48,7 @@ func hasOnly(s, label, want string) bool {
 	}
 	return count == 1
 }
+
 func TestChangelog(t *testing.T) {
 	b, err := os.ReadFile("../../CHANGELOG.md")
 	if err != nil {
