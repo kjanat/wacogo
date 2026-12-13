@@ -55,22 +55,31 @@ func generateFromResolve(res *wit.Resolve, opts Options) (map[string][]byte, err
 		return nil, fmt.Errorf("witgen: validation failed: %w", err)
 	}
 	sourceFile := filepath.Base(opts.WitPath)
-	out := make(map[string][]byte, len(pkg.Interfaces)*2)
+	out := make(map[string][]byte, len(pkg.Interfaces)*4)
 	for _, iface := range pkg.Interfaces {
 		relDir := filepath.Join(iface.Namespace, iface.Package, iface.GoPackage)
+		doc, err := renderTemplate("doc.tmpl", fileHeaderView{Interface: iface, SourceFile: sourceFile})
+		if err != nil {
+			return nil, fmt.Errorf("emit %s docs: %w", iface.Name, err)
+		}
 		ifaceFile, err := emitIfaceFile(iface, sourceFile)
 		if err != nil {
 			return nil, fmt.Errorf("emit %s: %w", iface.Name, err)
-		}
-		bindFile, err := emitBindFile(iface, sourceFile)
-		if err != nil {
-			return nil, fmt.Errorf("emit %s.bind: %w", iface.Name, err)
 		}
 		wrapFile, err := emitWrapperFile(iface, sourceFile)
 		if err != nil {
 			return nil, fmt.Errorf("emit %s.wrap: %w", iface.Name, err)
 		}
-		out[filepath.Join(relDir, iface.GoPackage+".go")] = ifaceFile
+		bindFile, err := emitBindFile(iface, sourceFile, wrapFile)
+		if err != nil {
+			return nil, fmt.Errorf("emit %s.bind: %w", iface.Name, err)
+		}
+		name := iface.GoPackage + ".go"
+		if name == "doc.go" {
+			name = "doc.types.go"
+		}
+		out[filepath.Join(relDir, "doc.go")] = doc
+		out[filepath.Join(relDir, name)] = ifaceFile
 		out[filepath.Join(relDir, iface.GoPackage+".bind.go")] = bindFile
 		out[filepath.Join(relDir, iface.GoPackage+".wrap.go")] = wrapFile
 	}

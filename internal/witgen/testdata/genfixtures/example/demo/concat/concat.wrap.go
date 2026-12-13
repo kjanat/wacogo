@@ -23,7 +23,7 @@ type concatWrapper struct {
 // handles minted by callee during those calls.
 func WrapInstance(caller *host.ComponentInstance, callee *wacogo.ComponentInstance) Concat {
 	w_ := &concatWrapper{callerInst: caller}
-	w_.fnJoin = host.WrapExportedFunc(callee.ExportedFunc("join"))
+	w_.fnJoin = host.LookupExport(callee, "join")
 	return w_
 }
 

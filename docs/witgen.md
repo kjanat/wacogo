@@ -187,10 +187,9 @@ The collection result drives:
 
 ### Per-type helpers — two families
 
-For every non-primitive type T in `HelperTypes(types)` the emitter
-unconditionally produces eight functions, four per family. The split
-keeps the two call sites' lifecycle assumptions separate without a
-per-type predicate at the call site.
+Witgen follows helper references from the host trampolines, forwarders and
+Go wrappers. It emits each required conversion once per package, including
+nested conversions such as reading a string from a list in guest memory.
 
 **`to/fromGo` family — trampoline-side, no canon transfer.**
 Emitted into `<iface>.bind.go`. The trampoline is invoked *after*
@@ -296,23 +295,11 @@ method calls the wrapper's `[method]` export and lends the handle as
 
 ## Resource handle types
 
-Each WIT resource generates a `*<R>Handle` struct whose lifecycle is
-managed by an embedded `handleState` interface. The state machine
-covers four states — `unregisteredHandleState` (impl held in Go,
-not yet in any canon table), `boundHandleState` (registered in a
-specific instance's canon table), `invalidatedHandleState`
-(transferred out, further bind attempts fail), and a
-shortcut-borrow state — and the constructor naming convention is
-described in `CLAUDE.md` ("Resource Handles"). The design rationale
-is that handles need to be constructible *before* an instance is
-available (unregistered), bound lazily on first transfer (bound),
-guarded against double-use (invalidated), and able to round-trip a
-borrow without minting a canon entry (shortcut-borrow).
+Each generated `*<R>Handle` delegates binding, lookup and cleanup to
+[`host.HandleState`](../host/handle_state.go). The first bind registers a
+pending Go implementation. A transfer invalidates the source handle.
+A same-component borrow uses the existing representation directly.
 
-Witgen emission is the consumer of that design:
-
-- `<iface>.go` declares `<R>Handle`, the `handleState` impls, and
-  the local-dispatch / remote-dispatch dispatcher structs.
 - `NewXxxHandle(impl)` and `NewXxxHandleIn(definer, impl)` are
   emitted as package-level free functions — same-package vs
   cross-package construction.

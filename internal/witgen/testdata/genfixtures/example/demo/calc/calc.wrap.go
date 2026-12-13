@@ -23,7 +23,7 @@ type calcWrapper struct {
 // handles minted by callee during those calls.
 func WrapInstance(caller *host.ComponentInstance, callee *wacogo.ComponentInstance) Calc {
 	w_ := &calcWrapper{callerInst: caller}
-	w_.fnAdd = host.WrapExportedFunc(callee.ExportedFunc("add"))
+	w_.fnAdd = host.LookupExport(callee, "add")
 	return w_
 }
 

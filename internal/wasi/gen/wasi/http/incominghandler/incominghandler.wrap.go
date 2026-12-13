@@ -24,7 +24,7 @@ type incomingHandlerWrapper struct {
 // handles minted by callee during those calls.
 func WrapInstance(caller *host.ComponentInstance, callee *wacogo.ComponentInstance) IncomingHandler {
 	w_ := &incomingHandlerWrapper{callerInst: caller}
-	w_.fnHandle = host.WrapExportedFunc(callee.ExportedFunc("handle"))
+	w_.fnHandle = host.LookupExport(callee, "handle")
 	return w_
 }
 
@@ -40,11 +40,7 @@ func (w *incomingHandlerWrapper) Handle(ctx context.Context, request *types.Inco
 					if err_ != nil {
 						return err_
 					}
-					srcH_, err_ := caller.LookupOwn(tr_, callerH_)
-					if err_ != nil {
-						return err_
-					}
-					dstH_, err_ := srcH_.TransferOwn(callee.TransferTarget())
+					dstH_, err_ := caller.TransferOwnTo(callee, tr_, callerH_)
 					if err_ != nil {
 						return err_
 					}
@@ -57,11 +53,7 @@ func (w *incomingHandlerWrapper) Handle(ctx context.Context, request *types.Inco
 					if err_ != nil {
 						return err_
 					}
-					srcH_, err_ := caller.LookupOwn(tr_, callerH_)
-					if err_ != nil {
-						return err_
-					}
-					dstH_, err_ := srcH_.TransferOwn(callee.TransferTarget())
+					dstH_, err_ := caller.TransferOwnTo(callee, tr_, callerH_)
 					if err_ != nil {
 						return err_
 					}

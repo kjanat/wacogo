@@ -23,7 +23,7 @@ type aclWrapper struct {
 // handles minted by callee during those calls.
 func WrapInstance(caller *host.ComponentInstance, callee *wacogo.ComponentInstance) Acl {
 	w_ := &aclWrapper{callerInst: caller}
-	w_.fnGrant = host.WrapExportedFunc(callee.ExportedFunc("grant"))
+	w_.fnGrant = host.LookupExport(callee, "grant")
 	return w_
 }
 

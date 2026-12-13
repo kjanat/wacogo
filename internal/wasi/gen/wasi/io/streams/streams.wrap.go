@@ -38,21 +38,21 @@ type streamsWrapper struct {
 // handles minted by callee during those calls.
 func WrapInstance(caller *host.ComponentInstance, callee *wacogo.ComponentInstance) Streams {
 	w_ := &streamsWrapper{callerInst: caller}
-	w_.fnInputStreamBlockingRead = host.WrapExportedFunc(callee.ExportedFunc("[method]input-stream.blocking-read"))
-	w_.fnInputStreamBlockingSkip = host.WrapExportedFunc(callee.ExportedFunc("[method]input-stream.blocking-skip"))
-	w_.fnInputStreamRead = host.WrapExportedFunc(callee.ExportedFunc("[method]input-stream.read"))
-	w_.fnInputStreamSkip = host.WrapExportedFunc(callee.ExportedFunc("[method]input-stream.skip"))
-	w_.fnInputStreamSubscribe = host.WrapExportedFunc(callee.ExportedFunc("[method]input-stream.subscribe"))
-	w_.fnOutputStreamBlockingFlush = host.WrapExportedFunc(callee.ExportedFunc("[method]output-stream.blocking-flush"))
-	w_.fnOutputStreamBlockingSplice = host.WrapExportedFunc(callee.ExportedFunc("[method]output-stream.blocking-splice"))
-	w_.fnOutputStreamBlockingWriteAndFlush = host.WrapExportedFunc(callee.ExportedFunc("[method]output-stream.blocking-write-and-flush"))
-	w_.fnOutputStreamBlockingWriteZeroesAndFlush = host.WrapExportedFunc(callee.ExportedFunc("[method]output-stream.blocking-write-zeroes-and-flush"))
-	w_.fnOutputStreamCheckWrite = host.WrapExportedFunc(callee.ExportedFunc("[method]output-stream.check-write"))
-	w_.fnOutputStreamFlush = host.WrapExportedFunc(callee.ExportedFunc("[method]output-stream.flush"))
-	w_.fnOutputStreamSplice = host.WrapExportedFunc(callee.ExportedFunc("[method]output-stream.splice"))
-	w_.fnOutputStreamSubscribe = host.WrapExportedFunc(callee.ExportedFunc("[method]output-stream.subscribe"))
-	w_.fnOutputStreamWrite = host.WrapExportedFunc(callee.ExportedFunc("[method]output-stream.write"))
-	w_.fnOutputStreamWriteZeroes = host.WrapExportedFunc(callee.ExportedFunc("[method]output-stream.write-zeroes"))
+	w_.fnInputStreamBlockingRead = host.LookupExport(callee, "[method]input-stream.blocking-read")
+	w_.fnInputStreamBlockingSkip = host.LookupExport(callee, "[method]input-stream.blocking-skip")
+	w_.fnInputStreamRead = host.LookupExport(callee, "[method]input-stream.read")
+	w_.fnInputStreamSkip = host.LookupExport(callee, "[method]input-stream.skip")
+	w_.fnInputStreamSubscribe = host.LookupExport(callee, "[method]input-stream.subscribe")
+	w_.fnOutputStreamBlockingFlush = host.LookupExport(callee, "[method]output-stream.blocking-flush")
+	w_.fnOutputStreamBlockingSplice = host.LookupExport(callee, "[method]output-stream.blocking-splice")
+	w_.fnOutputStreamBlockingWriteAndFlush = host.LookupExport(callee, "[method]output-stream.blocking-write-and-flush")
+	w_.fnOutputStreamBlockingWriteZeroesAndFlush = host.LookupExport(callee, "[method]output-stream.blocking-write-zeroes-and-flush")
+	w_.fnOutputStreamCheckWrite = host.LookupExport(callee, "[method]output-stream.check-write")
+	w_.fnOutputStreamFlush = host.LookupExport(callee, "[method]output-stream.flush")
+	w_.fnOutputStreamSplice = host.LookupExport(callee, "[method]output-stream.splice")
+	w_.fnOutputStreamSubscribe = host.LookupExport(callee, "[method]output-stream.subscribe")
+	w_.fnOutputStreamWrite = host.LookupExport(callee, "[method]output-stream.write")
+	w_.fnOutputStreamWriteZeroes = host.LookupExport(callee, "[method]output-stream.write-zeroes")
 	return w_
 }
 
@@ -251,14 +251,9 @@ func (d_ *inputStreamRemote) Subscribe(ctx context.Context) (*poll.PollableHandl
 			func(caller, callee *host.CallContext, stack []uint64) error {
 				{
 					tr_ := d_.w.fnInputStreamSubscribe.ResultType(0).(wacogo.TypeOwn).ResourceType
-					calleeH_ := uint32(stack[0])
-					srcH_, srcErr_ := callee.LookupOwn(tr_, calleeH_)
-					if srcErr_ != nil {
-						return srcErr_
-					}
-					dstH_, dstErr_ := srcH_.TransferOwn(caller.TransferTarget())
-					if dstErr_ != nil {
-						return dstErr_
+					dstH_, err_ := callee.TransferOwnTo(caller, tr_, uint32(stack[0]))
+					if err_ != nil {
+						return err_
 					}
 					state_ := d_.w.callerInst.UserState().(*instanceState)
 					fwd_ := &pollPollableForwarder{caller: d_.w.callerInst, rh: dstH_, fns: state_.pollPollableFwdFns}
@@ -622,14 +617,9 @@ func (d_ *outputStreamRemote) Subscribe(ctx context.Context) (*poll.PollableHand
 			func(caller, callee *host.CallContext, stack []uint64) error {
 				{
 					tr_ := d_.w.fnOutputStreamSubscribe.ResultType(0).(wacogo.TypeOwn).ResourceType
-					calleeH_ := uint32(stack[0])
-					srcH_, srcErr_ := callee.LookupOwn(tr_, calleeH_)
-					if srcErr_ != nil {
-						return srcErr_
-					}
-					dstH_, dstErr_ := srcH_.TransferOwn(caller.TransferTarget())
-					if dstErr_ != nil {
-						return dstErr_
+					dstH_, err_ := callee.TransferOwnTo(caller, tr_, uint32(stack[0]))
+					if err_ != nil {
+						return err_
 					}
 					state_ := d_.w.callerInst.UserState().(*instanceState)
 					fwd_ := &pollPollableForwarder{caller: d_.w.callerInst, rh: dstH_, fns: state_.pollPollableFwdFns}

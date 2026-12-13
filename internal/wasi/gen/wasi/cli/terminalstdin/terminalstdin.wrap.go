@@ -23,7 +23,7 @@ type terminalStdinWrapper struct {
 // handles minted by callee during those calls.
 func WrapInstance(caller *host.ComponentInstance, callee *wacogo.ComponentInstance) TerminalStdin {
 	w_ := &terminalStdinWrapper{callerInst: caller}
-	w_.fnGetTerminalStdin = host.WrapExportedFunc(callee.ExportedFunc("get-terminal-stdin"))
+	w_.fnGetTerminalStdin = host.LookupExport(callee, "get-terminal-stdin")
 	return w_
 }
 

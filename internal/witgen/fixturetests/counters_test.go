@@ -275,7 +275,15 @@ func TestCounters_FallibleCtorThroughWrapper(t *testing.T) {
 type myRegistry struct{}
 
 func (myRegistry) Adopt(ctx context.Context, g *counters.GaugeHandle) (int32, error) {
-	return g.Level(ctx)
+	first, err := g.Level(ctx)
+	if err != nil {
+		return 0, err
+	}
+	next, err := g.Level(ctx)
+	if err != nil || next != first {
+		return 0, context.Canceled
+	}
+	return next, g.Drop(ctx)
 }
 
 func TestRegistry_ImportsFallibleCtorResource(t *testing.T) {
@@ -317,11 +325,46 @@ func TestRegistry_ImportsFallibleCtorResource(t *testing.T) {
 	defer inst.Close(ctx)
 
 	w := registry.WrapInstance(inst, inst.Core())
+	countersInst.RegisterResource(&countersGauge{level: 99})
 	level, err := w.Adopt(ctx, counters.NewGaugeHandleIn(countersInst, &countersGauge{level: 4}))
 	if err != nil {
 		t.Fatalf("Adopt: %v", err)
 	}
 	if level != 4 {
 		t.Errorf("Adopt = %d, want 4", level)
+	}
+}
+
+type reentrantCounter struct {
+	countersCounter
+	handle *counters.CounterHandle
+	calls  int
+}
+
+func (c *reentrantCounter) Drop(ctx context.Context) error {
+	c.calls++
+	if c.calls == 1 {
+		if err := c.handle.Drop(ctx); err != nil {
+			return err
+		}
+	}
+	return context.Canceled
+}
+
+func TestUnboundDropIsTerminal(t *testing.T) {
+	c := &reentrantCounter{}
+	h := counters.NewCounterHandle(c)
+	c.handle = h
+	if err := h.Drop(t.Context()); err != context.Canceled {
+		t.Fatal(err)
+	}
+	if err := h.Drop(t.Context()); err != nil || c.calls != 1 {
+		t.Fatal(err, c.calls)
+	}
+	if _, ok := h.LocalImpl(); ok {
+		t.Fatal("dropped implementation visible")
+	}
+	if _, err := counters.HandleValueFor(nil, nil, h); err == nil {
+		t.Fatal("rebound dropped handle")
 	}
 }

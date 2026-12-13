@@ -137,8 +137,11 @@ func (s *IOWriterOutputStream) DestroyOrphan(_ context.Context) error {
 }
 
 func (s *IOWriterOutputStream) destroy() error {
-	s.stopReq.Store(true)
+	if s.stopReq.Swap(true) {
+		return nil
+	}
 	s.closed.Store(true)
+	s.subscriptions.notify()
 	s.signal(s.wake)
 	return closeUnderlyingAndWaitForWorker(s.w, &s.drainerWG)
 }
@@ -332,6 +335,9 @@ func (s *IOWriterOutputStream) blockingWriteAndFlush(total uint64, stage func(of
 		if !s.readyForWrite() {
 			<-s.subscriptions.subscribe(s.readyForWrite)
 		}
+		if s.closed.Load() {
+			return Result_StreamErrorErr{Value: s.takeStreamError()}, nil
+		}
 		n := total - off
 		free := s.freeNow()
 		if n > free {
@@ -392,6 +398,9 @@ func (s *IOWriterOutputStream) BlockingSplice(ctx context.Context, src *InputStr
 	}
 	if !s.readyForWrite() {
 		<-s.subscriptions.subscribe(s.readyForWrite)
+		if s.closed.Load() {
+			return ResultU64StreamErrorErr{Value: s.takeStreamError()}, nil
+		}
 	}
 	free := s.freeNow()
 	if n > free {

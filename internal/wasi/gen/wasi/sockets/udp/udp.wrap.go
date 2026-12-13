@@ -42,24 +42,24 @@ type udpWrapper struct {
 // handles minted by callee during those calls.
 func WrapInstance(caller *host.ComponentInstance, callee *wacogo.ComponentInstance) Udp {
 	w_ := &udpWrapper{callerInst: caller}
-	w_.fnUdpSocketAddressFamily = host.WrapExportedFunc(callee.ExportedFunc("[method]udp-socket.address-family"))
-	w_.fnUdpSocketFinishBind = host.WrapExportedFunc(callee.ExportedFunc("[method]udp-socket.finish-bind"))
-	w_.fnUdpSocketLocalAddress = host.WrapExportedFunc(callee.ExportedFunc("[method]udp-socket.local-address"))
-	w_.fnUdpSocketReceiveBufferSize = host.WrapExportedFunc(callee.ExportedFunc("[method]udp-socket.receive-buffer-size"))
-	w_.fnUdpSocketRemoteAddress = host.WrapExportedFunc(callee.ExportedFunc("[method]udp-socket.remote-address"))
-	w_.fnUdpSocketSendBufferSize = host.WrapExportedFunc(callee.ExportedFunc("[method]udp-socket.send-buffer-size"))
-	w_.fnUdpSocketSetReceiveBufferSize = host.WrapExportedFunc(callee.ExportedFunc("[method]udp-socket.set-receive-buffer-size"))
-	w_.fnUdpSocketSetSendBufferSize = host.WrapExportedFunc(callee.ExportedFunc("[method]udp-socket.set-send-buffer-size"))
-	w_.fnUdpSocketSetUnicastHopLimit = host.WrapExportedFunc(callee.ExportedFunc("[method]udp-socket.set-unicast-hop-limit"))
-	w_.fnUdpSocketStartBind = host.WrapExportedFunc(callee.ExportedFunc("[method]udp-socket.start-bind"))
-	w_.fnUdpSocketStream = host.WrapExportedFunc(callee.ExportedFunc("[method]udp-socket.stream"))
-	w_.fnUdpSocketSubscribe = host.WrapExportedFunc(callee.ExportedFunc("[method]udp-socket.subscribe"))
-	w_.fnUdpSocketUnicastHopLimit = host.WrapExportedFunc(callee.ExportedFunc("[method]udp-socket.unicast-hop-limit"))
-	w_.fnIncomingDatagramStreamReceive = host.WrapExportedFunc(callee.ExportedFunc("[method]incoming-datagram-stream.receive"))
-	w_.fnIncomingDatagramStreamSubscribe = host.WrapExportedFunc(callee.ExportedFunc("[method]incoming-datagram-stream.subscribe"))
-	w_.fnOutgoingDatagramStreamCheckSend = host.WrapExportedFunc(callee.ExportedFunc("[method]outgoing-datagram-stream.check-send"))
-	w_.fnOutgoingDatagramStreamSend = host.WrapExportedFunc(callee.ExportedFunc("[method]outgoing-datagram-stream.send"))
-	w_.fnOutgoingDatagramStreamSubscribe = host.WrapExportedFunc(callee.ExportedFunc("[method]outgoing-datagram-stream.subscribe"))
+	w_.fnUdpSocketAddressFamily = host.LookupExport(callee, "[method]udp-socket.address-family")
+	w_.fnUdpSocketFinishBind = host.LookupExport(callee, "[method]udp-socket.finish-bind")
+	w_.fnUdpSocketLocalAddress = host.LookupExport(callee, "[method]udp-socket.local-address")
+	w_.fnUdpSocketReceiveBufferSize = host.LookupExport(callee, "[method]udp-socket.receive-buffer-size")
+	w_.fnUdpSocketRemoteAddress = host.LookupExport(callee, "[method]udp-socket.remote-address")
+	w_.fnUdpSocketSendBufferSize = host.LookupExport(callee, "[method]udp-socket.send-buffer-size")
+	w_.fnUdpSocketSetReceiveBufferSize = host.LookupExport(callee, "[method]udp-socket.set-receive-buffer-size")
+	w_.fnUdpSocketSetSendBufferSize = host.LookupExport(callee, "[method]udp-socket.set-send-buffer-size")
+	w_.fnUdpSocketSetUnicastHopLimit = host.LookupExport(callee, "[method]udp-socket.set-unicast-hop-limit")
+	w_.fnUdpSocketStartBind = host.LookupExport(callee, "[method]udp-socket.start-bind")
+	w_.fnUdpSocketStream = host.LookupExport(callee, "[method]udp-socket.stream")
+	w_.fnUdpSocketSubscribe = host.LookupExport(callee, "[method]udp-socket.subscribe")
+	w_.fnUdpSocketUnicastHopLimit = host.LookupExport(callee, "[method]udp-socket.unicast-hop-limit")
+	w_.fnIncomingDatagramStreamReceive = host.LookupExport(callee, "[method]incoming-datagram-stream.receive")
+	w_.fnIncomingDatagramStreamSubscribe = host.LookupExport(callee, "[method]incoming-datagram-stream.subscribe")
+	w_.fnOutgoingDatagramStreamCheckSend = host.LookupExport(callee, "[method]outgoing-datagram-stream.check-send")
+	w_.fnOutgoingDatagramStreamSend = host.LookupExport(callee, "[method]outgoing-datagram-stream.send")
+	w_.fnOutgoingDatagramStreamSubscribe = host.LookupExport(callee, "[method]outgoing-datagram-stream.subscribe")
 	return w_
 }
 
@@ -550,14 +550,9 @@ func (d_ *udpSocketRemote) Subscribe(ctx context.Context) (*poll.PollableHandle,
 			func(caller, callee *host.CallContext, stack []uint64) error {
 				{
 					tr_ := d_.w.fnUdpSocketSubscribe.ResultType(0).(wacogo.TypeOwn).ResourceType
-					calleeH_ := uint32(stack[0])
-					srcH_, srcErr_ := callee.LookupOwn(tr_, calleeH_)
-					if srcErr_ != nil {
-						return srcErr_
-					}
-					dstH_, dstErr_ := srcH_.TransferOwn(caller.TransferTarget())
-					if dstErr_ != nil {
-						return dstErr_
+					dstH_, err_ := callee.TransferOwnTo(caller, tr_, uint32(stack[0]))
+					if err_ != nil {
+						return err_
 					}
 					state_ := d_.w.callerInst.UserState().(*instanceState)
 					fwd_ := &pollPollableForwarder{caller: d_.w.callerInst, rh: dstH_, fns: state_.pollPollableFwdFns}
@@ -684,14 +679,9 @@ func (d_ *incomingDatagramStreamRemote) Subscribe(ctx context.Context) (*poll.Po
 			func(caller, callee *host.CallContext, stack []uint64) error {
 				{
 					tr_ := d_.w.fnIncomingDatagramStreamSubscribe.ResultType(0).(wacogo.TypeOwn).ResourceType
-					calleeH_ := uint32(stack[0])
-					srcH_, srcErr_ := callee.LookupOwn(tr_, calleeH_)
-					if srcErr_ != nil {
-						return srcErr_
-					}
-					dstH_, dstErr_ := srcH_.TransferOwn(caller.TransferTarget())
-					if dstErr_ != nil {
-						return dstErr_
+					dstH_, err_ := callee.TransferOwnTo(caller, tr_, uint32(stack[0]))
+					if err_ != nil {
+						return err_
 					}
 					state_ := d_.w.callerInst.UserState().(*instanceState)
 					fwd_ := &pollPollableForwarder{caller: d_.w.callerInst, rh: dstH_, fns: state_.pollPollableFwdFns}
@@ -820,14 +810,9 @@ func (d_ *outgoingDatagramStreamRemote) Subscribe(ctx context.Context) (*poll.Po
 			func(caller, callee *host.CallContext, stack []uint64) error {
 				{
 					tr_ := d_.w.fnOutgoingDatagramStreamSubscribe.ResultType(0).(wacogo.TypeOwn).ResourceType
-					calleeH_ := uint32(stack[0])
-					srcH_, srcErr_ := callee.LookupOwn(tr_, calleeH_)
-					if srcErr_ != nil {
-						return srcErr_
-					}
-					dstH_, dstErr_ := srcH_.TransferOwn(caller.TransferTarget())
-					if dstErr_ != nil {
-						return dstErr_
+					dstH_, err_ := callee.TransferOwnTo(caller, tr_, uint32(stack[0]))
+					if err_ != nil {
+						return err_
 					}
 					state_ := d_.w.callerInst.UserState().(*instanceState)
 					fwd_ := &pollPollableForwarder{caller: d_.w.callerInst, rh: dstH_, fns: state_.pollPollableFwdFns}

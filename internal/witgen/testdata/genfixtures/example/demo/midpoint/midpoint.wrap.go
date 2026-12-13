@@ -23,7 +23,7 @@ type midpointWrapper struct {
 // handles minted by callee during those calls.
 func WrapInstance(caller *host.ComponentInstance, callee *wacogo.ComponentInstance) Midpoint {
 	w_ := &midpointWrapper{callerInst: caller}
-	w_.fnAvg = host.WrapExportedFunc(callee.ExportedFunc("avg"))
+	w_.fnAvg = host.LookupExport(callee, "avg")
 	return w_
 }
 

@@ -20,6 +20,11 @@ func WithLiftLimits(limits LiftLimits) EngineOption {
 	return core.WithLiftLimits(limits)
 }
 
+// DefaultRuntimeConfig returns the engine defaults for use with WithRuntimeConfig.
+func DefaultRuntimeConfig() wazero.RuntimeConfig {
+	return core.DefaultRuntimeConfig()
+}
+
 // WithRuntimeConfig overrides the wazero RuntimeConfig used to build the
 // engine's runtime. If unset, wacogo uses a default config with
 // CoreFeaturesV2 and the extended-const proposal enabled.

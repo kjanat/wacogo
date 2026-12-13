@@ -12,7 +12,7 @@ jobs:
     name: autofix
     if: github.event.pull_request.stack == null
     runs-on: ubuntu-latest
-    timeout-minutes: 2
+    timeout-minutes: 5
     cancel-timeout-minutes: 1
     steps:
       - uses: actions/checkout@v7
@@ -30,6 +30,8 @@ jobs:
           if [[ $(grep '^commit:' "$pin") != "$previous" ]]; then
           	go run ./tools/syncspec
           fi
+      - name: Regenerate WIT bindings
+        run: go generate ./internal/witgen ./examples/calculator ./examples/host-imports ./wasi
       - name: Modernize (go)
         run: go run golang.org/x/tools/go/analysis/passes/modernize/cmd/modernize@latest -fix ./...
       - name: Gomod tidy

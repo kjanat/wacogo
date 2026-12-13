@@ -24,7 +24,7 @@ type registryWrapper struct {
 // handles minted by callee during those calls.
 func WrapInstance(caller *host.ComponentInstance, callee *wacogo.ComponentInstance) Registry {
 	w_ := &registryWrapper{callerInst: caller}
-	w_.fnAdopt = host.WrapExportedFunc(callee.ExportedFunc("adopt"))
+	w_.fnAdopt = host.LookupExport(callee, "adopt")
 	return w_
 }
 
@@ -40,11 +40,7 @@ func (w *registryWrapper) Adopt(ctx context.Context, g *counters.GaugeHandle) (i
 					if err_ != nil {
 						return err_
 					}
-					srcH_, err_ := caller.LookupOwn(tr_, callerH_)
-					if err_ != nil {
-						return err_
-					}
-					dstH_, err_ := srcH_.TransferOwn(callee.TransferTarget())
+					dstH_, err_ := caller.TransferOwnTo(callee, tr_, callerH_)
 					if err_ != nil {
 						return err_
 					}

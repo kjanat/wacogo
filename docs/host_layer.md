@@ -409,16 +409,9 @@ see one nominal type for both the lender and the importer.
 
 ### Alignment with handle management
 
-The witgen-emitted `*<R>Handle` state machine
-(`unregisteredHandleState`, `boundHandleState`,
-`invalidatedHandleState` — described in `CLAUDE.md`'s "Resource
-Handles" section) sits on top of this extern-table infrastructure.
-`bind` is the operation that calls `hostInst.RegisterResource(impl)`
-and `cc.IssueOwnHandle(tr, uint32(eh))` — the wrapper provides the
-first half, the call context the second. The handle-state machine
-can therefore be lazy with `cc`: as long as something eventually
-reaches a bind site with a live `cc`, the extern entry and canon
-entry are issued together.
+Generated handles use [`host.HandleState`](../host/handle_state.go).
+On first bind, it registers the implementation with the defining instance
+and issues the canonical handle in the caller's resource table.
 
 ## Host imports: same-shape factory wiring
 

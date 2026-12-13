@@ -23,7 +23,7 @@ type sumlistWrapper struct {
 // handles minted by callee during those calls.
 func WrapInstance(caller *host.ComponentInstance, callee *wacogo.ComponentInstance) Sumlist {
 	w_ := &sumlistWrapper{callerInst: caller}
-	w_.fnSum = host.WrapExportedFunc(callee.ExportedFunc("sum"))
+	w_.fnSum = host.LookupExport(callee, "sum")
 	return w_
 }
 

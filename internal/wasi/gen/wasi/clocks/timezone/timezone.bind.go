@@ -87,180 +87,12 @@ func (f *Factory) NewInstance(ctx context.Context, impl Timezone, deps *Deps, op
 // remain callable until each is closed individually.
 func (f *Factory) Close(ctx context.Context) error { return f.comp.Close(ctx) }
 
-func toGoFlatString(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, stack []uint64) (string, error) {
-	_ = ty
-	ptr_ := uint32(stack[0])
-	ln_ := uint32(stack[1])
-	bs_, ok_ := cc.Memory().Read(ptr_, ln_)
-	if !ok_ {
-		return "", fmt.Errorf("wacogo/witgen: toGoFlatString: bad memory read")
-	}
-	return string(bs_), nil
-}
-
-func toGoMemString(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, ptr uint32) (string, error) {
-	_ = ty
-	var sptr_ uint32
-	if tmp_, ok_ := cc.Memory().ReadUint32Le(ptr); !ok_ {
-		return "", fmt.Errorf("wacogo/witgen: toGoMemString: string ptr: bad memory read")
-	} else {
-		sptr_ = tmp_
-	}
-	var ln_ uint32
-	if tmp_, ok_ := cc.Memory().ReadUint32Le(ptr + 4); !ok_ {
-		return "", fmt.Errorf("wacogo/witgen: toGoMemString: string len: bad memory read")
-	} else {
-		ln_ = tmp_
-	}
-	bs_, ok_ := cc.Memory().Read(sptr_, ln_)
-	if !ok_ {
-		return "", fmt.Errorf("wacogo/witgen: toGoMemString: bad memory read")
-	}
-	return string(bs_), nil
-}
-
-func fromGoFlatString(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, stack []uint64, v string) error {
-	bs_ := []byte(v)
-	ptr_, err_ := cc.Realloc(ctx, 0, 0, 1, uint32(len(bs_)))
-	if err_ != nil {
-		return fmt.Errorf("wacogo/witgen: fromGoFlatString: realloc failed: %w", err_)
-	}
-	if ok_ := cc.Memory().Write(ptr_, bs_); !ok_ {
-		return fmt.Errorf("wacogo/witgen: fromGoFlatString: bad memory write")
-	}
-	stack[0] = uint64(ptr_)
-	stack[1] = uint64(len(bs_))
-	return nil
-}
-
 func fromGoMemString(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ptr uint32, v string) error {
-	bs_ := []byte(v)
-	sptr_, err_ := cc.Realloc(ctx, 0, 0, 1, uint32(len(bs_)))
-	if err_ != nil {
-		return fmt.Errorf("wacogo/witgen: fromGoMemString: realloc failed: %w", err_)
-	}
-	if ok_ := cc.Memory().Write(sptr_, bs_); !ok_ {
-		return fmt.Errorf("wacogo/witgen: fromGoMemString: bad memory write")
-	}
-	if ok_ := cc.Memory().WriteUint32Le(ptr, sptr_); !ok_ {
-		return fmt.Errorf("wacogo/witgen: fromGoMemString: string ptr: bad memory write")
-	}
-	if ok_ := cc.Memory().WriteUint32Le(ptr+4, uint32(len(bs_))); !ok_ {
-		return fmt.Errorf("wacogo/witgen: fromGoMemString: string len: bad memory write")
-	}
-	return nil
-}
-
-func liftFlatString(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, w_ *timezoneWrapper, ty wacogo.Type, stack []uint64) (string, error) {
-	ptr_ := uint32(stack[0])
-	ln_ := uint32(stack[1])
-	bs_, ok_ := callee.Memory().Read(ptr_, ln_)
-	if !ok_ {
-		return "", fmt.Errorf("wacogo/witgen: liftFlatString: bad memory read")
-	}
-	return string(bs_), nil
+	return host.LowerBytesAt(ctx, cc, ptr, []byte(v))
 }
 
 func liftMemString(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, w_ *timezoneWrapper, ty wacogo.Type, ptr uint32) (string, error) {
-	var sptr_ uint32
-	if tmp_, ok_ := callee.Memory().ReadUint32Le(ptr); !ok_ {
-		return "", fmt.Errorf("wacogo/witgen: liftMemString: string ptr: bad memory read")
-	} else {
-		sptr_ = tmp_
-	}
-	var ln_ uint32
-	if tmp_, ok_ := callee.Memory().ReadUint32Le(ptr + 4); !ok_ {
-		return "", fmt.Errorf("wacogo/witgen: liftMemString: string len: bad memory read")
-	} else {
-		ln_ = tmp_
-	}
-	bs_, ok_ := callee.Memory().Read(sptr_, ln_)
-	if !ok_ {
-		return "", fmt.Errorf("wacogo/witgen: liftMemString: bad memory read")
-	}
-	return string(bs_), nil
-}
-
-func lowerFlatString(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, stack []uint64, v string) error {
-	bs_ := []byte(v)
-	ptr_, err_ := callee.Realloc(ctx, 0, 0, 1, uint32(len(bs_)))
-	if err_ != nil {
-		return fmt.Errorf("wacogo/witgen: lowerFlatString: realloc failed: %w", err_)
-	}
-	if ok_ := callee.Memory().Write(ptr_, bs_); !ok_ {
-		return fmt.Errorf("wacogo/witgen: lowerFlatString: bad memory write")
-	}
-	stack[0] = uint64(ptr_)
-	stack[1] = uint64(len(bs_))
-	return nil
-}
-
-func lowerMemString(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, ptr uint32, v string) error {
-	bs_ := []byte(v)
-	sptr_, err_ := callee.Realloc(ctx, 0, 0, 1, uint32(len(bs_)))
-	if err_ != nil {
-		return fmt.Errorf("wacogo/witgen: lowerMemString: realloc failed: %w", err_)
-	}
-	if ok_ := callee.Memory().Write(sptr_, bs_); !ok_ {
-		return fmt.Errorf("wacogo/witgen: lowerMemString: bad memory write")
-	}
-	if ok_ := callee.Memory().WriteUint32Le(ptr, sptr_); !ok_ {
-		return fmt.Errorf("wacogo/witgen: lowerMemString: string ptr: bad memory write")
-	}
-	if ok_ := callee.Memory().WriteUint32Le(ptr+4, uint32(len(bs_))); !ok_ {
-		return fmt.Errorf("wacogo/witgen: lowerMemString: string len: bad memory write")
-	}
-	return nil
-}
-
-func toGoFlatTimezoneDisplay(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, stack []uint64) (TimezoneDisplay, error) {
-	var v_ TimezoneDisplay
-	recT_ := ty.(wacogo.TypeRecord)
-	_ = recT_
-	v_.UtcOffset = int32(int64(stack[0]))
-	if tmp_, err_ := toGoFlatString(ctx, cc, h, recT_.Fields[1].Type, stack[1:3]); err_ != nil {
-		return TimezoneDisplay{}, err_
-	} else {
-		v_.Name = tmp_
-	}
-	v_.InDaylightSavingTime = stack[3] != 0
-	return v_, nil
-}
-
-func toGoMemTimezoneDisplay(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, ptr uint32) (TimezoneDisplay, error) {
-	var v_ TimezoneDisplay
-	recT_ := ty.(wacogo.TypeRecord)
-	_ = recT_
-	if tmp_, ok_ := cc.Memory().ReadUint32Le(ptr); !ok_ {
-		return TimezoneDisplay{}, fmt.Errorf("wacogo/witgen: toGoMemTimezoneDisplay: field UtcOffset: bad memory read")
-	} else {
-		v_.UtcOffset = int32(tmp_)
-	}
-	if tmp_, err_ := toGoMemString(ctx, cc, h, recT_.Fields[1].Type, ptr+4); err_ != nil {
-		return TimezoneDisplay{}, err_
-	} else {
-		v_.Name = tmp_
-	}
-	if tmp_, ok_ := cc.Memory().ReadByte(ptr + 12); !ok_ {
-		return TimezoneDisplay{}, fmt.Errorf("wacogo/witgen: toGoMemTimezoneDisplay: field InDaylightSavingTime: bad memory read")
-	} else {
-		v_.InDaylightSavingTime = tmp_ != 0
-	}
-	return v_, nil
-}
-
-func fromGoFlatTimezoneDisplay(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, stack []uint64, v TimezoneDisplay) error {
-	stack[0] = uint64(uint32(v.UtcOffset))
-	if err_ := fromGoFlatString(ctx, cc, h, stack[1:3], v.Name); err_ != nil {
-		return err_
-	}
-	stack[3] = func() uint64 {
-		if v.InDaylightSavingTime {
-			return 1
-		}
-		return 0
-	}()
-	return nil
+	return host.LiftBytesAt[string](callee.Memory(), ptr)
 }
 
 func fromGoMemTimezoneDisplay(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ptr uint32, v TimezoneDisplay) error {
@@ -279,20 +111,6 @@ func fromGoMemTimezoneDisplay(ctx context.Context, cc *host.CallContext, h *host
 		return fmt.Errorf("wacogo/witgen: fromGoMemTimezoneDisplay: field InDaylightSavingTime: bad memory write")
 	}
 	return nil
-}
-
-func liftFlatTimezoneDisplay(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, w_ *timezoneWrapper, ty wacogo.Type, stack []uint64) (TimezoneDisplay, error) {
-	var v_ TimezoneDisplay
-	recT_ := ty.(wacogo.TypeRecord)
-	_ = recT_
-	v_.UtcOffset = int32(int64(stack[0]))
-	if tmp_, err_ := liftFlatString(ctx, caller, callee, h, w_, recT_.Fields[1].Type, stack[1:3]); err_ != nil {
-		return TimezoneDisplay{}, err_
-	} else {
-		v_.Name = tmp_
-	}
-	v_.InDaylightSavingTime = stack[3] != 0
-	return v_, nil
 }
 
 func liftMemTimezoneDisplay(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, w_ *timezoneWrapper, ty wacogo.Type, ptr uint32) (TimezoneDisplay, error) {
@@ -317,42 +135,6 @@ func liftMemTimezoneDisplay(ctx context.Context, caller, callee *host.CallContex
 	return v_, nil
 }
 
-func lowerFlatTimezoneDisplay(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, stack []uint64, v TimezoneDisplay) error {
-	recT_ := ty.(wacogo.TypeRecord)
-	_ = recT_
-	stack[0] = uint64(uint32(v.UtcOffset))
-	if err_ := lowerFlatString(ctx, caller, callee, h, recT_.Fields[1].Type, stack[1:3], v.Name); err_ != nil {
-		return err_
-	}
-	stack[3] = func() uint64 {
-		if v.InDaylightSavingTime {
-			return 1
-		}
-		return 0
-	}()
-	return nil
-}
-
-func lowerMemTimezoneDisplay(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, ptr uint32, v TimezoneDisplay) error {
-	recT_ := ty.(wacogo.TypeRecord)
-	_ = recT_
-	if ok_ := callee.Memory().WriteUint32Le(ptr, uint32(v.UtcOffset)); !ok_ {
-		return fmt.Errorf("wacogo/witgen: lowerMemTimezoneDisplay: field UtcOffset: bad memory write")
-	}
-	if err_ := lowerMemString(ctx, caller, callee, h, recT_.Fields[1].Type, ptr+4, v.Name); err_ != nil {
-		return err_
-	}
-	if ok_ := callee.Memory().WriteByte(ptr+12, func() byte {
-		if v.InDaylightSavingTime {
-			return 1
-		}
-		return 0
-	}()); !ok_ {
-		return fmt.Errorf("wacogo/witgen: lowerMemTimezoneDisplay: field InDaylightSavingTime: bad memory write")
-	}
-	return nil
-}
-
 func toGoFlatWallclockDatetime(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, stack []uint64) (wallclock.Datetime, error) {
 	var v_ wallclock.Datetime
 	recT_ := ty.(wacogo.TypeRecord)
@@ -362,82 +144,11 @@ func toGoFlatWallclockDatetime(ctx context.Context, cc *host.CallContext, h *hos
 	return v_, nil
 }
 
-func toGoMemWallclockDatetime(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, ptr uint32) (wallclock.Datetime, error) {
-	var v_ wallclock.Datetime
-	recT_ := ty.(wacogo.TypeRecord)
-	_ = recT_
-	if tmp_, ok_ := cc.Memory().ReadUint64Le(ptr); !ok_ {
-		return wallclock.Datetime{}, fmt.Errorf("wacogo/witgen: toGoMemWallclockDatetime: field Seconds: bad memory read")
-	} else {
-		v_.Seconds = tmp_
-	}
-	if tmp_, ok_ := cc.Memory().ReadUint32Le(ptr + 8); !ok_ {
-		return wallclock.Datetime{}, fmt.Errorf("wacogo/witgen: toGoMemWallclockDatetime: field Nanoseconds: bad memory read")
-	} else {
-		v_.Nanoseconds = tmp_
-	}
-	return v_, nil
-}
-
-func fromGoFlatWallclockDatetime(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, stack []uint64, v wallclock.Datetime) error {
-	stack[0] = v.Seconds
-	stack[1] = uint64(v.Nanoseconds)
-	return nil
-}
-
-func fromGoMemWallclockDatetime(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ptr uint32, v wallclock.Datetime) error {
-	if ok_ := cc.Memory().WriteUint64Le(ptr, v.Seconds); !ok_ {
-		return fmt.Errorf("wacogo/witgen: fromGoMemWallclockDatetime: field Seconds: bad memory write")
-	}
-	if ok_ := cc.Memory().WriteUint32Le(ptr+8, v.Nanoseconds); !ok_ {
-		return fmt.Errorf("wacogo/witgen: fromGoMemWallclockDatetime: field Nanoseconds: bad memory write")
-	}
-	return nil
-}
-
-func liftFlatWallclockDatetime(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, w_ *timezoneWrapper, ty wacogo.Type, stack []uint64) (wallclock.Datetime, error) {
-	var v_ wallclock.Datetime
-	recT_ := ty.(wacogo.TypeRecord)
-	_ = recT_
-	v_.Seconds = stack[0]
-	v_.Nanoseconds = uint32(stack[1])
-	return v_, nil
-}
-
-func liftMemWallclockDatetime(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, w_ *timezoneWrapper, ty wacogo.Type, ptr uint32) (wallclock.Datetime, error) {
-	var v_ wallclock.Datetime
-	recT_ := ty.(wacogo.TypeRecord)
-	_ = recT_
-	if tmp_, ok_ := callee.Memory().ReadUint64Le(ptr); !ok_ {
-		return wallclock.Datetime{}, fmt.Errorf("wacogo/witgen: liftMemWallclockDatetime: field Seconds: bad memory read")
-	} else {
-		v_.Seconds = tmp_
-	}
-	if tmp_, ok_ := callee.Memory().ReadUint32Le(ptr + 8); !ok_ {
-		return wallclock.Datetime{}, fmt.Errorf("wacogo/witgen: liftMemWallclockDatetime: field Nanoseconds: bad memory read")
-	} else {
-		v_.Nanoseconds = tmp_
-	}
-	return v_, nil
-}
-
 func lowerFlatWallclockDatetime(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, stack []uint64, v wallclock.Datetime) error {
 	recT_ := ty.(wacogo.TypeRecord)
 	_ = recT_
 	stack[0] = v.Seconds
 	stack[1] = uint64(v.Nanoseconds)
-	return nil
-}
-
-func lowerMemWallclockDatetime(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, ptr uint32, v wallclock.Datetime) error {
-	recT_ := ty.(wacogo.TypeRecord)
-	_ = recT_
-	if ok_ := callee.Memory().WriteUint64Le(ptr, v.Seconds); !ok_ {
-		return fmt.Errorf("wacogo/witgen: lowerMemWallclockDatetime: field Seconds: bad memory write")
-	}
-	if ok_ := callee.Memory().WriteUint32Le(ptr+8, v.Nanoseconds); !ok_ {
-		return fmt.Errorf("wacogo/witgen: lowerMemWallclockDatetime: field Nanoseconds: bad memory write")
-	}
 	return nil
 }
 
@@ -454,13 +165,13 @@ func wrapDisplay(f *Factory) host.Func {
 			}
 			when = v_
 		}
-		result_, implErr_ := state_.impl.Display(ctx, when)
-		if implErr_ != nil {
-			return fmt.Errorf("wacogo/witgen: display: impl returned error: %w", implErr_)
-		}
 		outPtr_, rerr_ := cc.Realloc(ctx, 0, 0, 4, 16)
 		if rerr_ != nil {
 			return fmt.Errorf("wacogo/witgen: display: realloc failed: %w", rerr_)
+		}
+		result_, implErr_ := state_.impl.Display(ctx, when)
+		if implErr_ != nil {
+			return fmt.Errorf("wacogo/witgen: display: impl returned error: %w", implErr_)
 		}
 		if err_ := fromGoMemTimezoneDisplay(ctx, cc, h, outPtr_, result_); err_ != nil {
 			return err_

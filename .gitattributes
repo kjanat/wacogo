@@ -1,1 +1,5 @@
 * text=auto eol=lf
+
+internal/witgen/testdata/genfixtures/**/*.go linguist-generated=true
+internal/wasi/gen/**/*.go linguist-generated=true
+examples/*/gen/**/*.go linguist-generated=true

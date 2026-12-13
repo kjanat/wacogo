@@ -27,11 +27,11 @@ type countersWrapper struct {
 // handles minted by callee during those calls.
 func WrapInstance(caller *host.ComponentInstance, callee *wacogo.ComponentInstance) Counters {
 	w_ := &countersWrapper{callerInst: caller}
-	w_.fnNewCounter = host.WrapExportedFunc(callee.ExportedFunc("[constructor]counter"))
-	w_.fnCounterAdd = host.WrapExportedFunc(callee.ExportedFunc("[method]counter.add"))
-	w_.fnCounterGet = host.WrapExportedFunc(callee.ExportedFunc("[method]counter.get"))
-	w_.fnNewGauge = host.WrapExportedFunc(callee.ExportedFunc("[constructor]gauge"))
-	w_.fnGaugeLevel = host.WrapExportedFunc(callee.ExportedFunc("[method]gauge.level"))
+	w_.fnNewCounter = host.LookupExport(callee, "[constructor]counter")
+	w_.fnCounterAdd = host.LookupExport(callee, "[method]counter.add")
+	w_.fnCounterGet = host.LookupExport(callee, "[method]counter.get")
+	w_.fnNewGauge = host.LookupExport(callee, "[constructor]gauge")
+	w_.fnGaugeLevel = host.LookupExport(callee, "[method]gauge.level")
 	return w_
 }
 

@@ -24,7 +24,7 @@ type canvasWrapper struct {
 // handles minted by callee during those calls.
 func WrapInstance(caller *host.ComponentInstance, callee *wacogo.ComponentInstance) Canvas {
 	w_ := &canvasWrapper{callerInst: caller}
-	w_.fnArea = host.WrapExportedFunc(callee.ExportedFunc("area"))
+	w_.fnArea = host.LookupExport(callee, "area")
 	return w_
 }
 

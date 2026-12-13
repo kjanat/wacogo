@@ -133,11 +133,8 @@ type countersGaugeForwarder struct {
 func (f *countersGaugeForwarder) Level(ctx context.Context) (int32, error) {
 	var resVal_ int32
 	{
-		callErr_ := f.fns.fnLevel.CallRaw(ctx, f.caller,
-			func(caller, callee *host.CallContext, stack []uint64) error {
-				stack[0] = uint64(f.rh.HandleID())
-				return nil
-			},
+		callErr_ := f.fns.fnLevel.CallMethodRaw(ctx, f.caller, f.rh,
+			nil,
 			func(caller, callee *host.CallContext, stack []uint64) error {
 				resVal_ = int32(int64(stack[0]))
 				return nil

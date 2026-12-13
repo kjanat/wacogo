@@ -23,7 +23,7 @@ type divideWrapper struct {
 // handles minted by callee during those calls.
 func WrapInstance(caller *host.ComponentInstance, callee *wacogo.ComponentInstance) Divide {
 	w_ := &divideWrapper{callerInst: caller}
-	w_.fnDivide = host.WrapExportedFunc(callee.ExportedFunc("divide"))
+	w_.fnDivide = host.LookupExport(callee, "divide")
 	return w_
 }
 

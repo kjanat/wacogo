@@ -24,8 +24,8 @@ type exitWrapper struct {
 // handles minted by callee during those calls.
 func WrapInstance(caller *host.ComponentInstance, callee *wacogo.ComponentInstance) Exit {
 	w_ := &exitWrapper{callerInst: caller}
-	w_.fnExit = host.WrapExportedFunc(callee.ExportedFunc("exit"))
-	w_.fnExitWithCode = host.WrapExportedFunc(callee.ExportedFunc("exit-with-code"))
+	w_.fnExit = host.LookupExport(callee, "exit")
+	w_.fnExitWithCode = host.LookupExport(callee, "exit-with-code")
 	return w_
 }
 

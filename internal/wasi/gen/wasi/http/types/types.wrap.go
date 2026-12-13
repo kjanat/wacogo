@@ -76,58 +76,58 @@ type typesWrapper struct {
 // handles minted by callee during those calls.
 func WrapInstance(caller *host.ComponentInstance, callee *wacogo.ComponentInstance) Types {
 	w_ := &typesWrapper{callerInst: caller}
-	w_.fnHTTPErrorCode = host.WrapExportedFunc(callee.ExportedFunc("http-error-code"))
-	w_.fnNewFields = host.WrapExportedFunc(callee.ExportedFunc("[constructor]fields"))
-	w_.fnFieldsAppend = host.WrapExportedFunc(callee.ExportedFunc("[method]fields.append"))
-	w_.fnFieldsClone = host.WrapExportedFunc(callee.ExportedFunc("[method]fields.clone"))
-	w_.fnFieldsDelete = host.WrapExportedFunc(callee.ExportedFunc("[method]fields.delete"))
-	w_.fnFieldsEntries = host.WrapExportedFunc(callee.ExportedFunc("[method]fields.entries"))
-	w_.fnFieldsGet = host.WrapExportedFunc(callee.ExportedFunc("[method]fields.get"))
-	w_.fnFieldsHas = host.WrapExportedFunc(callee.ExportedFunc("[method]fields.has"))
-	w_.fnFieldsSet = host.WrapExportedFunc(callee.ExportedFunc("[method]fields.set"))
-	w_.fnFieldsFromList = host.WrapExportedFunc(callee.ExportedFunc("[static]fields.from-list"))
-	w_.fnIncomingRequestAuthority = host.WrapExportedFunc(callee.ExportedFunc("[method]incoming-request.authority"))
-	w_.fnIncomingRequestConsume = host.WrapExportedFunc(callee.ExportedFunc("[method]incoming-request.consume"))
-	w_.fnIncomingRequestHeaders = host.WrapExportedFunc(callee.ExportedFunc("[method]incoming-request.headers"))
-	w_.fnIncomingRequestMethod = host.WrapExportedFunc(callee.ExportedFunc("[method]incoming-request.method"))
-	w_.fnIncomingRequestPathWithQuery = host.WrapExportedFunc(callee.ExportedFunc("[method]incoming-request.path-with-query"))
-	w_.fnIncomingRequestScheme = host.WrapExportedFunc(callee.ExportedFunc("[method]incoming-request.scheme"))
-	w_.fnNewOutgoingRequest = host.WrapExportedFunc(callee.ExportedFunc("[constructor]outgoing-request"))
-	w_.fnOutgoingRequestAuthority = host.WrapExportedFunc(callee.ExportedFunc("[method]outgoing-request.authority"))
-	w_.fnOutgoingRequestBody = host.WrapExportedFunc(callee.ExportedFunc("[method]outgoing-request.body"))
-	w_.fnOutgoingRequestHeaders = host.WrapExportedFunc(callee.ExportedFunc("[method]outgoing-request.headers"))
-	w_.fnOutgoingRequestMethod = host.WrapExportedFunc(callee.ExportedFunc("[method]outgoing-request.method"))
-	w_.fnOutgoingRequestPathWithQuery = host.WrapExportedFunc(callee.ExportedFunc("[method]outgoing-request.path-with-query"))
-	w_.fnOutgoingRequestScheme = host.WrapExportedFunc(callee.ExportedFunc("[method]outgoing-request.scheme"))
-	w_.fnOutgoingRequestSetAuthority = host.WrapExportedFunc(callee.ExportedFunc("[method]outgoing-request.set-authority"))
-	w_.fnOutgoingRequestSetMethod = host.WrapExportedFunc(callee.ExportedFunc("[method]outgoing-request.set-method"))
-	w_.fnOutgoingRequestSetPathWithQuery = host.WrapExportedFunc(callee.ExportedFunc("[method]outgoing-request.set-path-with-query"))
-	w_.fnOutgoingRequestSetScheme = host.WrapExportedFunc(callee.ExportedFunc("[method]outgoing-request.set-scheme"))
-	w_.fnNewRequestOptions = host.WrapExportedFunc(callee.ExportedFunc("[constructor]request-options"))
-	w_.fnRequestOptionsBetweenBytesTimeout = host.WrapExportedFunc(callee.ExportedFunc("[method]request-options.between-bytes-timeout"))
-	w_.fnRequestOptionsConnectTimeout = host.WrapExportedFunc(callee.ExportedFunc("[method]request-options.connect-timeout"))
-	w_.fnRequestOptionsFirstByteTimeout = host.WrapExportedFunc(callee.ExportedFunc("[method]request-options.first-byte-timeout"))
-	w_.fnRequestOptionsSetBetweenBytesTimeout = host.WrapExportedFunc(callee.ExportedFunc("[method]request-options.set-between-bytes-timeout"))
-	w_.fnRequestOptionsSetConnectTimeout = host.WrapExportedFunc(callee.ExportedFunc("[method]request-options.set-connect-timeout"))
-	w_.fnRequestOptionsSetFirstByteTimeout = host.WrapExportedFunc(callee.ExportedFunc("[method]request-options.set-first-byte-timeout"))
-	w_.fnResponseOutparamSendInformational = host.WrapExportedFunc(callee.ExportedFunc("[method]response-outparam.send-informational"))
-	w_.fnResponseOutparamSet = host.WrapExportedFunc(callee.ExportedFunc("[static]response-outparam.set"))
-	w_.fnIncomingResponseConsume = host.WrapExportedFunc(callee.ExportedFunc("[method]incoming-response.consume"))
-	w_.fnIncomingResponseHeaders = host.WrapExportedFunc(callee.ExportedFunc("[method]incoming-response.headers"))
-	w_.fnIncomingResponseStatus = host.WrapExportedFunc(callee.ExportedFunc("[method]incoming-response.status"))
-	w_.fnIncomingBodyStream = host.WrapExportedFunc(callee.ExportedFunc("[method]incoming-body.stream"))
-	w_.fnIncomingBodyFinish = host.WrapExportedFunc(callee.ExportedFunc("[static]incoming-body.finish"))
-	w_.fnFutureTrailersGet = host.WrapExportedFunc(callee.ExportedFunc("[method]future-trailers.get"))
-	w_.fnFutureTrailersSubscribe = host.WrapExportedFunc(callee.ExportedFunc("[method]future-trailers.subscribe"))
-	w_.fnNewOutgoingResponse = host.WrapExportedFunc(callee.ExportedFunc("[constructor]outgoing-response"))
-	w_.fnOutgoingResponseBody = host.WrapExportedFunc(callee.ExportedFunc("[method]outgoing-response.body"))
-	w_.fnOutgoingResponseHeaders = host.WrapExportedFunc(callee.ExportedFunc("[method]outgoing-response.headers"))
-	w_.fnOutgoingResponseSetStatusCode = host.WrapExportedFunc(callee.ExportedFunc("[method]outgoing-response.set-status-code"))
-	w_.fnOutgoingResponseStatusCode = host.WrapExportedFunc(callee.ExportedFunc("[method]outgoing-response.status-code"))
-	w_.fnOutgoingBodyWrite = host.WrapExportedFunc(callee.ExportedFunc("[method]outgoing-body.write"))
-	w_.fnOutgoingBodyFinish = host.WrapExportedFunc(callee.ExportedFunc("[static]outgoing-body.finish"))
-	w_.fnFutureIncomingResponseGet = host.WrapExportedFunc(callee.ExportedFunc("[method]future-incoming-response.get"))
-	w_.fnFutureIncomingResponseSubscribe = host.WrapExportedFunc(callee.ExportedFunc("[method]future-incoming-response.subscribe"))
+	w_.fnHTTPErrorCode = host.LookupExport(callee, "http-error-code")
+	w_.fnNewFields = host.LookupExport(callee, "[constructor]fields")
+	w_.fnFieldsAppend = host.LookupExport(callee, "[method]fields.append")
+	w_.fnFieldsClone = host.LookupExport(callee, "[method]fields.clone")
+	w_.fnFieldsDelete = host.LookupExport(callee, "[method]fields.delete")
+	w_.fnFieldsEntries = host.LookupExport(callee, "[method]fields.entries")
+	w_.fnFieldsGet = host.LookupExport(callee, "[method]fields.get")
+	w_.fnFieldsHas = host.LookupExport(callee, "[method]fields.has")
+	w_.fnFieldsSet = host.LookupExport(callee, "[method]fields.set")
+	w_.fnFieldsFromList = host.LookupExport(callee, "[static]fields.from-list")
+	w_.fnIncomingRequestAuthority = host.LookupExport(callee, "[method]incoming-request.authority")
+	w_.fnIncomingRequestConsume = host.LookupExport(callee, "[method]incoming-request.consume")
+	w_.fnIncomingRequestHeaders = host.LookupExport(callee, "[method]incoming-request.headers")
+	w_.fnIncomingRequestMethod = host.LookupExport(callee, "[method]incoming-request.method")
+	w_.fnIncomingRequestPathWithQuery = host.LookupExport(callee, "[method]incoming-request.path-with-query")
+	w_.fnIncomingRequestScheme = host.LookupExport(callee, "[method]incoming-request.scheme")
+	w_.fnNewOutgoingRequest = host.LookupExport(callee, "[constructor]outgoing-request")
+	w_.fnOutgoingRequestAuthority = host.LookupExport(callee, "[method]outgoing-request.authority")
+	w_.fnOutgoingRequestBody = host.LookupExport(callee, "[method]outgoing-request.body")
+	w_.fnOutgoingRequestHeaders = host.LookupExport(callee, "[method]outgoing-request.headers")
+	w_.fnOutgoingRequestMethod = host.LookupExport(callee, "[method]outgoing-request.method")
+	w_.fnOutgoingRequestPathWithQuery = host.LookupExport(callee, "[method]outgoing-request.path-with-query")
+	w_.fnOutgoingRequestScheme = host.LookupExport(callee, "[method]outgoing-request.scheme")
+	w_.fnOutgoingRequestSetAuthority = host.LookupExport(callee, "[method]outgoing-request.set-authority")
+	w_.fnOutgoingRequestSetMethod = host.LookupExport(callee, "[method]outgoing-request.set-method")
+	w_.fnOutgoingRequestSetPathWithQuery = host.LookupExport(callee, "[method]outgoing-request.set-path-with-query")
+	w_.fnOutgoingRequestSetScheme = host.LookupExport(callee, "[method]outgoing-request.set-scheme")
+	w_.fnNewRequestOptions = host.LookupExport(callee, "[constructor]request-options")
+	w_.fnRequestOptionsBetweenBytesTimeout = host.LookupExport(callee, "[method]request-options.between-bytes-timeout")
+	w_.fnRequestOptionsConnectTimeout = host.LookupExport(callee, "[method]request-options.connect-timeout")
+	w_.fnRequestOptionsFirstByteTimeout = host.LookupExport(callee, "[method]request-options.first-byte-timeout")
+	w_.fnRequestOptionsSetBetweenBytesTimeout = host.LookupExport(callee, "[method]request-options.set-between-bytes-timeout")
+	w_.fnRequestOptionsSetConnectTimeout = host.LookupExport(callee, "[method]request-options.set-connect-timeout")
+	w_.fnRequestOptionsSetFirstByteTimeout = host.LookupExport(callee, "[method]request-options.set-first-byte-timeout")
+	w_.fnResponseOutparamSendInformational = host.LookupExport(callee, "[method]response-outparam.send-informational")
+	w_.fnResponseOutparamSet = host.LookupExport(callee, "[static]response-outparam.set")
+	w_.fnIncomingResponseConsume = host.LookupExport(callee, "[method]incoming-response.consume")
+	w_.fnIncomingResponseHeaders = host.LookupExport(callee, "[method]incoming-response.headers")
+	w_.fnIncomingResponseStatus = host.LookupExport(callee, "[method]incoming-response.status")
+	w_.fnIncomingBodyStream = host.LookupExport(callee, "[method]incoming-body.stream")
+	w_.fnIncomingBodyFinish = host.LookupExport(callee, "[static]incoming-body.finish")
+	w_.fnFutureTrailersGet = host.LookupExport(callee, "[method]future-trailers.get")
+	w_.fnFutureTrailersSubscribe = host.LookupExport(callee, "[method]future-trailers.subscribe")
+	w_.fnNewOutgoingResponse = host.LookupExport(callee, "[constructor]outgoing-response")
+	w_.fnOutgoingResponseBody = host.LookupExport(callee, "[method]outgoing-response.body")
+	w_.fnOutgoingResponseHeaders = host.LookupExport(callee, "[method]outgoing-response.headers")
+	w_.fnOutgoingResponseSetStatusCode = host.LookupExport(callee, "[method]outgoing-response.set-status-code")
+	w_.fnOutgoingResponseStatusCode = host.LookupExport(callee, "[method]outgoing-response.status-code")
+	w_.fnOutgoingBodyWrite = host.LookupExport(callee, "[method]outgoing-body.write")
+	w_.fnOutgoingBodyFinish = host.LookupExport(callee, "[static]outgoing-body.finish")
+	w_.fnFutureIncomingResponseGet = host.LookupExport(callee, "[method]future-incoming-response.get")
+	w_.fnFutureIncomingResponseSubscribe = host.LookupExport(callee, "[method]future-incoming-response.subscribe")
 	return w_
 }
 
@@ -181,14 +181,9 @@ func (w *typesWrapper) NewFields(ctx context.Context) (*FieldsHandle, error) {
 			func(caller, callee *host.CallContext, stack []uint64) error {
 				{
 					tr_ := w.fnNewFields.ResultType(0).(wacogo.TypeOwn).ResourceType
-					calleeH_ := uint32(stack[0])
-					srcH_, srcErr_ := callee.LookupOwn(tr_, calleeH_)
-					if srcErr_ != nil {
-						return srcErr_
-					}
-					dstH_, dstErr_ := srcH_.TransferOwn(caller.TransferTarget())
-					if dstErr_ != nil {
-						return dstErr_
+					dstH_, err_ := callee.TransferOwnTo(caller, tr_, uint32(stack[0]))
+					if err_ != nil {
+						return err_
 					}
 					var impl_ Fields
 					if obj_, ok_ := dstH_.Type().Instance().LookupExtern(dstH_.Rep()); ok_ {
@@ -316,14 +311,9 @@ func (d_ *fieldsRemote) Clone(ctx context.Context) (*FieldsHandle, error) {
 			func(caller, callee *host.CallContext, stack []uint64) error {
 				{
 					tr_ := d_.w.fnFieldsClone.ResultType(0).(wacogo.TypeOwn).ResourceType
-					calleeH_ := uint32(stack[0])
-					srcH_, srcErr_ := callee.LookupOwn(tr_, calleeH_)
-					if srcErr_ != nil {
-						return srcErr_
-					}
-					dstH_, dstErr_ := srcH_.TransferOwn(caller.TransferTarget())
-					if dstErr_ != nil {
-						return dstErr_
+					dstH_, err_ := callee.TransferOwnTo(caller, tr_, uint32(stack[0]))
+					if err_ != nil {
+						return err_
 					}
 					var impl_ Fields
 					if obj_, ok_ := dstH_.Type().Instance().LookupExtern(dstH_.Rep()); ok_ {
@@ -666,14 +656,9 @@ func (d_ *incomingRequestRemote) Headers(ctx context.Context) (*FieldsHandle, er
 			func(caller, callee *host.CallContext, stack []uint64) error {
 				{
 					tr_ := d_.w.fnIncomingRequestHeaders.ResultType(0).(wacogo.TypeOwn).ResourceType
-					calleeH_ := uint32(stack[0])
-					srcH_, srcErr_ := callee.LookupOwn(tr_, calleeH_)
-					if srcErr_ != nil {
-						return srcErr_
-					}
-					dstH_, dstErr_ := srcH_.TransferOwn(caller.TransferTarget())
-					if dstErr_ != nil {
-						return dstErr_
+					dstH_, err_ := callee.TransferOwnTo(caller, tr_, uint32(stack[0]))
+					if err_ != nil {
+						return err_
 					}
 					var impl_ Fields
 					if obj_, ok_ := dstH_.Type().Instance().LookupExtern(dstH_.Rep()); ok_ {
@@ -825,11 +810,7 @@ func (w *typesWrapper) NewOutgoingRequest(ctx context.Context, headers *FieldsHa
 					if err_ != nil {
 						return err_
 					}
-					srcH_, err_ := caller.LookupOwn(tr_, callerH_)
-					if err_ != nil {
-						return err_
-					}
-					dstH_, err_ := srcH_.TransferOwn(callee.TransferTarget())
+					dstH_, err_ := caller.TransferOwnTo(callee, tr_, callerH_)
 					if err_ != nil {
 						return err_
 					}
@@ -841,14 +822,9 @@ func (w *typesWrapper) NewOutgoingRequest(ctx context.Context, headers *FieldsHa
 			func(caller, callee *host.CallContext, stack []uint64) error {
 				{
 					tr_ := w.fnNewOutgoingRequest.ResultType(0).(wacogo.TypeOwn).ResourceType
-					calleeH_ := uint32(stack[0])
-					srcH_, srcErr_ := callee.LookupOwn(tr_, calleeH_)
-					if srcErr_ != nil {
-						return srcErr_
-					}
-					dstH_, dstErr_ := srcH_.TransferOwn(caller.TransferTarget())
-					if dstErr_ != nil {
-						return dstErr_
+					dstH_, err_ := callee.TransferOwnTo(caller, tr_, uint32(stack[0]))
+					if err_ != nil {
+						return err_
 					}
 					var impl_ OutgoingRequest
 					if obj_, ok_ := dstH_.Type().Instance().LookupExtern(dstH_.Rep()); ok_ {
@@ -980,14 +956,9 @@ func (d_ *outgoingRequestRemote) Headers(ctx context.Context) (*FieldsHandle, er
 			func(caller, callee *host.CallContext, stack []uint64) error {
 				{
 					tr_ := d_.w.fnOutgoingRequestHeaders.ResultType(0).(wacogo.TypeOwn).ResourceType
-					calleeH_ := uint32(stack[0])
-					srcH_, srcErr_ := callee.LookupOwn(tr_, calleeH_)
-					if srcErr_ != nil {
-						return srcErr_
-					}
-					dstH_, dstErr_ := srcH_.TransferOwn(caller.TransferTarget())
-					if dstErr_ != nil {
-						return dstErr_
+					dstH_, err_ := callee.TransferOwnTo(caller, tr_, uint32(stack[0]))
+					if err_ != nil {
+						return err_
 					}
 					var impl_ Fields
 					if obj_, ok_ := dstH_.Type().Instance().LookupExtern(dstH_.Rep()); ok_ {
@@ -1309,14 +1280,9 @@ func (w *typesWrapper) NewRequestOptions(ctx context.Context) (*RequestOptionsHa
 			func(caller, callee *host.CallContext, stack []uint64) error {
 				{
 					tr_ := w.fnNewRequestOptions.ResultType(0).(wacogo.TypeOwn).ResourceType
-					calleeH_ := uint32(stack[0])
-					srcH_, srcErr_ := callee.LookupOwn(tr_, calleeH_)
-					if srcErr_ != nil {
-						return srcErr_
-					}
-					dstH_, dstErr_ := srcH_.TransferOwn(caller.TransferTarget())
-					if dstErr_ != nil {
-						return dstErr_
+					dstH_, err_ := callee.TransferOwnTo(caller, tr_, uint32(stack[0]))
+					if err_ != nil {
+						return err_
 					}
 					var impl_ RequestOptions
 					if obj_, ok_ := dstH_.Type().Instance().LookupExtern(dstH_.Rep()); ok_ {
@@ -1602,11 +1568,7 @@ func (w *typesWrapper) ResponseOutparamSet(ctx context.Context, param *ResponseO
 					if err_ != nil {
 						return err_
 					}
-					srcH_, err_ := caller.LookupOwn(tr_, callerH_)
-					if err_ != nil {
-						return err_
-					}
-					dstH_, err_ := srcH_.TransferOwn(callee.TransferTarget())
+					dstH_, err_ := caller.TransferOwnTo(callee, tr_, callerH_)
 					if err_ != nil {
 						return err_
 					}
@@ -1664,11 +1626,7 @@ func (d_ *responseOutparamRemote) SendInformational(ctx context.Context, status 
 					if err_ != nil {
 						return err_
 					}
-					srcH_, err_ := caller.LookupOwn(tr_, callerH_)
-					if err_ != nil {
-						return err_
-					}
-					dstH_, err_ := srcH_.TransferOwn(callee.TransferTarget())
+					dstH_, err_ := caller.TransferOwnTo(callee, tr_, callerH_)
 					if err_ != nil {
 						return err_
 					}
@@ -1763,14 +1721,9 @@ func (d_ *incomingResponseRemote) Headers(ctx context.Context) (*FieldsHandle, e
 			func(caller, callee *host.CallContext, stack []uint64) error {
 				{
 					tr_ := d_.w.fnIncomingResponseHeaders.ResultType(0).(wacogo.TypeOwn).ResourceType
-					calleeH_ := uint32(stack[0])
-					srcH_, srcErr_ := callee.LookupOwn(tr_, calleeH_)
-					if srcErr_ != nil {
-						return srcErr_
-					}
-					dstH_, dstErr_ := srcH_.TransferOwn(caller.TransferTarget())
-					if dstErr_ != nil {
-						return dstErr_
+					dstH_, err_ := callee.TransferOwnTo(caller, tr_, uint32(stack[0]))
+					if err_ != nil {
+						return err_
 					}
 					var impl_ Fields
 					if obj_, ok_ := dstH_.Type().Instance().LookupExtern(dstH_.Rep()); ok_ {
@@ -1840,11 +1793,7 @@ func (w *typesWrapper) IncomingBodyFinish(ctx context.Context, this *IncomingBod
 					if err_ != nil {
 						return err_
 					}
-					srcH_, err_ := caller.LookupOwn(tr_, callerH_)
-					if err_ != nil {
-						return err_
-					}
-					dstH_, err_ := srcH_.TransferOwn(callee.TransferTarget())
+					dstH_, err_ := caller.TransferOwnTo(callee, tr_, callerH_)
 					if err_ != nil {
 						return err_
 					}
@@ -1856,14 +1805,9 @@ func (w *typesWrapper) IncomingBodyFinish(ctx context.Context, this *IncomingBod
 			func(caller, callee *host.CallContext, stack []uint64) error {
 				{
 					tr_ := w.fnIncomingBodyFinish.ResultType(0).(wacogo.TypeOwn).ResourceType
-					calleeH_ := uint32(stack[0])
-					srcH_, srcErr_ := callee.LookupOwn(tr_, calleeH_)
-					if srcErr_ != nil {
-						return srcErr_
-					}
-					dstH_, dstErr_ := srcH_.TransferOwn(caller.TransferTarget())
-					if dstErr_ != nil {
-						return dstErr_
+					dstH_, err_ := callee.TransferOwnTo(caller, tr_, uint32(stack[0]))
+					if err_ != nil {
+						return err_
 					}
 					var impl_ FutureTrailers
 					if obj_, ok_ := dstH_.Type().Instance().LookupExtern(dstH_.Rep()); ok_ {
@@ -2000,14 +1944,9 @@ func (d_ *futureTrailersRemote) Subscribe(ctx context.Context) (*poll.PollableHa
 			func(caller, callee *host.CallContext, stack []uint64) error {
 				{
 					tr_ := d_.w.fnFutureTrailersSubscribe.ResultType(0).(wacogo.TypeOwn).ResourceType
-					calleeH_ := uint32(stack[0])
-					srcH_, srcErr_ := callee.LookupOwn(tr_, calleeH_)
-					if srcErr_ != nil {
-						return srcErr_
-					}
-					dstH_, dstErr_ := srcH_.TransferOwn(caller.TransferTarget())
-					if dstErr_ != nil {
-						return dstErr_
+					dstH_, err_ := callee.TransferOwnTo(caller, tr_, uint32(stack[0]))
+					if err_ != nil {
+						return err_
 					}
 					state_ := d_.w.callerInst.UserState().(*instanceState)
 					fwd_ := &pollPollableForwarder{caller: d_.w.callerInst, rh: dstH_, fns: state_.pollPollableFwdFns}
@@ -2035,11 +1974,7 @@ func (w *typesWrapper) NewOutgoingResponse(ctx context.Context, headers *FieldsH
 					if err_ != nil {
 						return err_
 					}
-					srcH_, err_ := caller.LookupOwn(tr_, callerH_)
-					if err_ != nil {
-						return err_
-					}
-					dstH_, err_ := srcH_.TransferOwn(callee.TransferTarget())
+					dstH_, err_ := caller.TransferOwnTo(callee, tr_, callerH_)
 					if err_ != nil {
 						return err_
 					}
@@ -2051,14 +1986,9 @@ func (w *typesWrapper) NewOutgoingResponse(ctx context.Context, headers *FieldsH
 			func(caller, callee *host.CallContext, stack []uint64) error {
 				{
 					tr_ := w.fnNewOutgoingResponse.ResultType(0).(wacogo.TypeOwn).ResourceType
-					calleeH_ := uint32(stack[0])
-					srcH_, srcErr_ := callee.LookupOwn(tr_, calleeH_)
-					if srcErr_ != nil {
-						return srcErr_
-					}
-					dstH_, dstErr_ := srcH_.TransferOwn(caller.TransferTarget())
-					if dstErr_ != nil {
-						return dstErr_
+					dstH_, err_ := callee.TransferOwnTo(caller, tr_, uint32(stack[0]))
+					if err_ != nil {
+						return err_
 					}
 					var impl_ OutgoingResponse
 					if obj_, ok_ := dstH_.Type().Instance().LookupExtern(dstH_.Rep()); ok_ {
@@ -2151,14 +2081,9 @@ func (d_ *outgoingResponseRemote) Headers(ctx context.Context) (*FieldsHandle, e
 			func(caller, callee *host.CallContext, stack []uint64) error {
 				{
 					tr_ := d_.w.fnOutgoingResponseHeaders.ResultType(0).(wacogo.TypeOwn).ResourceType
-					calleeH_ := uint32(stack[0])
-					srcH_, srcErr_ := callee.LookupOwn(tr_, calleeH_)
-					if srcErr_ != nil {
-						return srcErr_
-					}
-					dstH_, dstErr_ := srcH_.TransferOwn(caller.TransferTarget())
-					if dstErr_ != nil {
-						return dstErr_
+					dstH_, err_ := callee.TransferOwnTo(caller, tr_, uint32(stack[0]))
+					if err_ != nil {
+						return err_
 					}
 					var impl_ Fields
 					if obj_, ok_ := dstH_.Type().Instance().LookupExtern(dstH_.Rep()); ok_ {
@@ -2270,11 +2195,7 @@ func (w *typesWrapper) OutgoingBodyFinish(ctx context.Context, this *OutgoingBod
 					if err_ != nil {
 						return err_
 					}
-					srcH_, err_ := caller.LookupOwn(tr_, callerH_)
-					if err_ != nil {
-						return err_
-					}
-					dstH_, err_ := srcH_.TransferOwn(callee.TransferTarget())
+					dstH_, err_ := caller.TransferOwnTo(callee, tr_, callerH_)
 					if err_ != nil {
 						return err_
 					}
@@ -2416,14 +2337,9 @@ func (d_ *futureIncomingResponseRemote) Subscribe(ctx context.Context) (*poll.Po
 			func(caller, callee *host.CallContext, stack []uint64) error {
 				{
 					tr_ := d_.w.fnFutureIncomingResponseSubscribe.ResultType(0).(wacogo.TypeOwn).ResourceType
-					calleeH_ := uint32(stack[0])
-					srcH_, srcErr_ := callee.LookupOwn(tr_, calleeH_)
-					if srcErr_ != nil {
-						return srcErr_
-					}
-					dstH_, dstErr_ := srcH_.TransferOwn(caller.TransferTarget())
-					if dstErr_ != nil {
-						return dstErr_
+					dstH_, err_ := callee.TransferOwnTo(caller, tr_, uint32(stack[0]))
+					if err_ != nil {
+						return err_
 					}
 					state_ := d_.w.callerInst.UserState().(*instanceState)
 					fwd_ := &pollPollableForwarder{caller: d_.w.callerInst, rh: dstH_, fns: state_.pollPollableFwdFns}

@@ -24,8 +24,8 @@ type randomWrapper struct {
 // handles minted by callee during those calls.
 func WrapInstance(caller *host.ComponentInstance, callee *wacogo.ComponentInstance) Random {
 	w_ := &randomWrapper{callerInst: caller}
-	w_.fnGetRandomBytes = host.WrapExportedFunc(callee.ExportedFunc("get-random-bytes"))
-	w_.fnGetRandomU64 = host.WrapExportedFunc(callee.ExportedFunc("get-random-u64"))
+	w_.fnGetRandomBytes = host.LookupExport(callee, "get-random-bytes")
+	w_.fnGetRandomU64 = host.LookupExport(callee, "get-random-u64")
 	return w_
 }
 

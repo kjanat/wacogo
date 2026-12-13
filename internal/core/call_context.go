@@ -92,3 +92,12 @@ func (cc *CallContext) TransferTarget() TransferTarget {
 	}
 	return cc.inst.runtimeOwner().resources
 }
+
+// TransferOwnTo moves a typed own handle into the destination's resource table.
+func (cc *CallContext) TransferOwnTo(dst *CallContext, tr *TypeResource, id uint32) (ResourceHandle, error) {
+	h, err := cc.LookupOwn(tr, id)
+	if err != nil {
+		return nil, err
+	}
+	return h.TransferOwn(dst.TransferTarget())
+}
