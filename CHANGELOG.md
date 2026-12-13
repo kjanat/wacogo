@@ -2,9 +2,11 @@
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-13
+
 ### Added
 
-- `WithMapTypes` lets an engine load components that use `map<K, V>`. A map value crosses the Go boundary as a `*ValList` of two-field records, the key in field `"0"` and the value in field `"1"`, in the order the component wrote them, duplicate keys included. `TypeMap` describes the type. Without the option, loading fails with ``map` requires the component model map feature``.
+- `WithMapTypes` lets an engine load components that use `map<K, V>`. A map value crosses the Go boundary as a `*ValList` of two-field records, the key in field `"0"` and the value in field `"1"`, in the order the component wrote them, duplicate keys included. `TypeMap` describes the type. Without the option, loading fails with `` `map` requires the component model map feature ``.
 - `wasmparser` decodes `map` types (opcode `0x63`) behind `FeatureMap`, rejects keys other than `bool`, the integer types, `char` and `string`, and rejects values that contain an `own`, `borrow` or `error-context`.
 
 ### Fixed
@@ -71,6 +73,7 @@
 - `blocking-write-and-flush` reports a write failure as `last-operation-failed`.
 - `syncspec` confines archive extraction to the fixture mirror and rejects duplicate `.wast` entries without overwriting the first copy.
 
-[Unreleased]: https://github.com/kjanat/wacogo/compare/v0.3.10...HEAD
+[Unreleased]: https://github.com/kjanat/wacogo/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/kjanat/wacogo/compare/v0.3.10...v0.4.0
 [0.3.10]: https://github.com/kjanat/wacogo/compare/v0.3.9...v0.3.10
 [0.3.9]: https://github.com/kjanat/wacogo/compare/v0.3.8...v0.3.9
