@@ -1,6 +1,6 @@
 # Rebuild the embedded QuickJS wrapper
 
-After editing [wrapper.js](wrapper.js) or [wrapper.wit](wrapper.wit), rebuild
+After editing [wrapper.js](wrapper.js) or [wrapper.wit](wit/wrapper.wit), rebuild
 and test `wrapper.wasm` from the repository root on Linux x86-64.
 
 ```bash

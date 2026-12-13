@@ -14,9 +14,7 @@ trap 'rm -rf "$temp"' EXIT
 wit="$here/wit"
 js="$here/wrapper.js"
 if [[ ${usage_sync:-false} == true ]]; then
-	wit="$temp/wit"
-	mkdir "$wit"
-	cp "$here/../wrapper/wrapper.wit" "$wit/"
+	wit="$here/../wrapper/wit"
 	js="$here/../wrapper/wrapper.js"
 fi
 

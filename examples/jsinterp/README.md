@@ -17,7 +17,7 @@ go run ./examples/jsinterp /tmp/answer.js
 ```
 
 The host makes the file available read-only at `/script.js` and calls
-[`eval-path`](wrapper/wrapper.wit). To try [Preview 3](p3/), set
+[`eval-path`](wrapper/wit/wrapper.wit). To try [Preview 3](p3/), set
 `JSINTERP_WRAPPER` to the path of the rebuilt component.
 
 A thrown exception fails the command. Writing to stderr does not.

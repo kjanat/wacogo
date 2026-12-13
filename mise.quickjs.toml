@@ -37,7 +37,7 @@ dir         = "{{ cwd }}"
 description = "Build the synchronous Preview 3 wrapper"
 extends     = "quickjs-build"
 vars        = { wrapper = "quickjs-sync.wasm", build_flags = "--sync" }
-sources     = ["mise.toml", "{{ vars.jsinterp }}/p3/build.sh", "{{ vars.jsinterp }}/wrapper/wrapper.{js,wit}"]
+sources     = ["mise.toml", "{{ vars.jsinterp }}/p3/build.sh", "{{ vars.jsinterp }}/wrapper/wrapper.js", "{{ vars.jsinterp }}/wrapper/wit/**/*.wit"]
 
 [tasks.build-async-wrapper]
 description = "Build the async Preview 3 wrapper"
