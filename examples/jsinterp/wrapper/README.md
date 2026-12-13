@@ -14,13 +14,13 @@ The build replaces `wrapper.wasm`. To test the same source with
 
 ```bash
 (
-	set -euo pipefail
-	export MISE_ENV=quickjs
-	mise install
-	temp=$(mktemp -d)
-	trap 'rm -rf "$temp"' EXIT
-	export JSINTERP_WRAPPER="$temp/wrapper.wasm"
-	mise exec -- bash examples/jsinterp/p3/build.sh "$JSINTERP_WRAPPER" --sync
-	mise exec -- go test -count=1 ./examples/jsinterp
+  set -euo pipefail
+  export MISE_ENV=quickjs
+  mise install
+  temp=$(mktemp -d)
+  trap 'rm -rf "$temp"' EXIT
+  export JSINTERP_WRAPPER="$temp/wrapper.wasm"
+  mise exec -- bash examples/jsinterp/p3/build.sh "$JSINTERP_WRAPPER" --sync
+  mise exec -- go test -count=1 ./examples/jsinterp
 )
 ```

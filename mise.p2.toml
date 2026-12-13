@@ -7,8 +7,8 @@ wasm-rquickjs = {
 
 [tasks.rebuild-wrapper]
 description = "Rebuild the embedded Preview 2 QuickJS component"
-dir = "examples/jsinterp"
-run = '''
+dir         = "examples/jsinterp"
+run         = '''
 set -eu
 temp=$(mktemp -d)
 trap 'rm -rf "$temp"' EXIT
