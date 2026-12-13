@@ -248,8 +248,7 @@ func httpFailure(ctx context.Context, err error) (code byte, interrupted error) 
 	if err := ctx.Err(); err != nil {
 		return 0, err
 	}
-	var coded *httptypes.CodedError
-	if errors.As(err, &coded) {
+	if coded, ok := errors.AsType[*httptypes.CodedError](err); ok {
 		if _, ok := coded.Code.(httptypes.ErrorCodeHTTPRequestDenied); ok {
 			return 15, nil
 		}
