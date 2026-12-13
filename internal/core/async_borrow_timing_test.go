@@ -84,10 +84,10 @@ const borrowTimingWAT = `(component
     (with "make" (func $d "make"))
     (with "late" (func $c "late"))
     (with "early" (func $c "early"))))
-  (export "r" (type $R))
-  (export "make" (func $d "make"))
-  (export "late" (func $c "late"))
-  (export "early" (func $c "early"))
+  (export $ExportR "r" (type $R))
+  (export "make" (func $d "make") (func (result (own $ExportR))))
+  (export "late" (func $c "late") (func async (param "r" (borrow $ExportR))))
+  (export "early" (func $c "early") (func async (param "r" (borrow $ExportR))))
   (export "run-late" (func $b "run-late"))
   (export "run-early" (func $b "run-early")))`
 
@@ -143,6 +143,9 @@ func TestAsyncGoCallTaskReturnWithLiveBorrowTraps(t *testing.T) {
 	}
 	if !strings.Contains(err.Error(), "borrow") {
 		t.Fatalf("got %v, want a borrow trap", err)
+	}
+	if err := h.Drop(ctx); err != nil {
+		t.Fatalf("drop after the borrow trapped: %v", err)
 	}
 }
 
