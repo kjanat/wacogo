@@ -40,7 +40,14 @@ func main() {
 		log.Fatalf("read %s: %v", scriptPath, err)
 	}
 
-	if err := run(context.Background(), wrapperWasm, scriptBytes, os.Stdin, os.Stdout, os.Stderr); err != nil {
+	wrapper := wrapperWasm
+	if path := os.Getenv("JSINTERP_WRAPPER"); path != "" {
+		wrapper, err = os.ReadFile(path)
+		if err != nil {
+			log.Fatalf("read wrapper %s: %v", path, err)
+		}
+	}
+	if err := run(context.Background(), wrapper, scriptBytes, os.Stdin, os.Stdout, os.Stderr); err != nil {
 		log.Fatal(err)
 	}
 }
@@ -51,10 +58,10 @@ func run(ctx context.Context, wrapper, script []byte, stdin io.Reader, stdout, s
 		"script.js": &fstest.MapFile{Data: script},
 	}
 
-	e := wacogo.NewEngine(ctx)
+	e := wacogo.NewEngine(ctx, wacogo.WithAsync())
 	defer e.Close(ctx)
 
-	w, err := wasi.NewWorld(ctx, e, &wasi.Config{
+	w, err := wasi.NewPreview3World(ctx, e, &wasi.Config{
 		Args:     []string{},
 		Stdin:    stdin,
 		Stdout:   stdout,
@@ -70,6 +77,8 @@ func run(ctx context.Context, wrapper, script []byte, stdin io.Reader, stdout, s
 	if err != nil {
 		return fmt.Errorf("load wrapper.wasm: %w", err)
 	}
+
+	defer comp.Close(ctx)
 
 	inst, err := comp.Instantiate(ctx, w.Imports()...)
 	if err != nil {

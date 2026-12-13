@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+### Added
+
+- `WithAsync()` enables async functions, callbacks, futures and streams. `WithAsyncThreads()` also enables cooperative guest threads. Both options are experimental.
+- `wasi.NewPreview3World` links mixed Preview 2 and Preview 3 guests, including wasm-rquickjs 0.5.7. See [async components](docs/async.md) for the supported interfaces and limits.
+- `wacogo-witgen` accepts async WIT functions, streams and futures.
+
 ## [0.4.0] - 2026-12-13
 
 ### Added

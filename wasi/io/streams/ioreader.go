@@ -28,14 +28,14 @@ func (o BufferSizeOption) applyToReader(c *ioReaderConfig) { c.bufferSize = o.n 
 
 // IOReaderInputStream adapts an io.Reader to the wasi:io/streams
 // input-stream resource. A background pumper goroutine reads bytes
-// from the underlying reader into a single-producer, single-consumer
-// ring buffer; reads pull from the buffer so calls return promptly per
-// the spec's non-blocking semantics. EOF closes the stream cleanly;
+// from the underlying reader into a ring buffer. Consumers share one read
+// cursor even when Preview 2 and Preview 3 read concurrently. Non-blocking
+// reads return promptly. EOF closes the stream cleanly;
 // non-EOF errors are reported once as last-operation-failed and
 // subsequent calls return closed.
 //
-// If the underlying reader implements io.Closer, Drop invokes Close
-// after stopping the pumper.
+// Drop calls Close on an io.Closer to interrupt a blocked Read. For a
+// reader with no cancellation mechanism, the pump exits when Read returns.
 //
 // Construct with NewIOReaderInputStream and wrap the result in
 // NewInputStreamHandle (or NewInputStreamHandleIn) before passing it
@@ -59,7 +59,7 @@ type IOReaderInputStream struct {
 	subscriptions   subscriptionSet
 	lastErr         atomic.Pointer[error]
 
-	pumperWG sync.WaitGroup
+	consumerMu sync.Mutex
 }
 
 // NewIOReaderInputStream returns an input stream that reads from r.
@@ -84,7 +84,6 @@ func NewIOReaderInputStream(errorInst, pollInst *host.ComponentInstance, r io.Re
 		bufCap:    uint64(cfg.bufferSize),
 		wake:      make(chan struct{}, 1),
 	}
-	s.pumperWG.Add(1)
 	go s.pump()
 	return s
 }
@@ -110,10 +109,12 @@ func (s *IOReaderInputStream) DestroyOrphan(_ context.Context) error {
 }
 
 func (s *IOReaderInputStream) destroy() error {
-	s.stopReq.Store(true)
+	if !s.stopReq.CompareAndSwap(false, true) {
+		return nil
+	}
 	s.closed.Store(true)
 	s.signal(s.wake)
-	s.pumperWG.Wait()
+	s.subscriptions.notify()
 	if c, ok := s.r.(io.Closer); ok {
 		return c.Close()
 	}
@@ -130,7 +131,6 @@ func (s *IOReaderInputStream) signal(ch chan struct{}) {
 // pump fills the ring buffer from the underlying reader until the
 // stream is dropped, EOF arrives, or a non-EOF error is observed.
 func (s *IOReaderInputStream) pump() {
-	defer s.pumperWG.Done()
 	for {
 		if s.stopReq.Load() {
 			return
@@ -150,6 +150,9 @@ func (s *IOReaderInputStream) pump() {
 		}
 		chunk := s.buf[startIdx : startIdx+n]
 		rn, err := s.r.Read(chunk)
+		if s.stopReq.Load() {
+			return
+		}
 		if rn > 0 {
 			s.tail.Store(tail + uint64(rn))
 			s.subscriptions.notify()
@@ -185,7 +188,8 @@ func (s *IOReaderInputStream) takeStreamError() StreamError {
 }
 
 func (s *IOReaderInputStream) availableNow() uint64 {
-	return s.tail.Load() - s.head.Load()
+	head := s.head.Load()
+	return s.tail.Load() - head
 }
 
 // readyForRead reports whether a non-blocking read would return data
@@ -198,11 +202,10 @@ func (s *IOReaderInputStream) readyForRead() bool {
 	return s.availableNow() > 0
 }
 
-// copyOut returns a fresh copy of n bytes from the buffer head and
-// advances head by n.
-func (s *IOReaderInputStream) copyOut(n uint64) []byte {
+// copyInto copies bytes from the buffer head and advances the read cursor.
+func (s *IOReaderInputStream) copyInto(out []byte) {
 	head := s.head.Load()
-	out := make([]byte, n)
+	n := uint64(len(out))
 	startIdx := head % s.bufCap
 	if startIdx+n <= s.bufCap {
 		copy(out, s.buf[startIdx:startIdx+n])
@@ -212,7 +215,6 @@ func (s *IOReaderInputStream) copyOut(n uint64) []byte {
 		copy(out[first:], s.buf[:n-first])
 	}
 	s.head.Store(head + n)
-	return out
 }
 
 // dropOut advances head by n without copying — used by Skip.
@@ -220,79 +222,104 @@ func (s *IOReaderInputStream) dropOut(n uint64) {
 	s.head.Store(s.head.Load() + n)
 }
 
-// waitReadable blocks the consumer until at least one byte is
-// available or the stream becomes closed and empty. Returns 0 only
-// when the stream is closed with nothing buffered.
-func (s *IOReaderInputStream) waitReadable() uint64 {
-	if s.readyForRead() {
-		return s.availableNow()
+// lockReadable serializes consumers without holding the lock while waiting
+// for input. A competing consumer may drain the buffer before a waiter runs,
+// so recheck readiness on every wakeup. A successful return holds consumerMu.
+func (s *IOReaderInputStream) lockReadable(ctx context.Context, wait bool) (n uint64, closed bool, err error) {
+	for {
+		s.consumerMu.Lock()
+		if s.stopReq.Load() {
+			return 0, true, nil
+		}
+		closed = s.closed.Load()
+		n = s.availableNow()
+		if !wait || n > 0 || closed {
+			return n, closed, nil
+		}
+		s.consumerMu.Unlock()
+		ready := s.subscriptions.subscribe(s.readyForRead)
+		select {
+		case <-ctx.Done():
+			s.subscriptions.unsubscribe(ready)
+			return 0, false, ctx.Err()
+		case <-ready:
+		}
 	}
-
-	<-s.subscriptions.subscribe(s.readyForRead)
-	return s.availableNow()
 }
 
-func (s *IOReaderInputStream) Read(_ context.Context, n uint64) (ResultListU8StreamError, error) {
-	closed := s.closed.Load()
-	avail := s.availableNow()
+// ReadContext reads bytes for a host-side consumer without allocating any
+// Preview 2 resource handles. It shares the cursor with Read and Skip.
+func (s *IOReaderInputStream) ReadContext(ctx context.Context, p []byte) (int, error) {
+	if len(p) == 0 {
+		return 0, nil
+	}
+	n, _, err := s.lockReadable(ctx, true)
+	if err != nil {
+		return 0, err
+	}
+	defer s.consumerMu.Unlock()
+	if err := ctx.Err(); err != nil {
+		return 0, err
+	}
+	if n == 0 {
+		if failure := s.lastErr.Swap(nil); failure != nil {
+			return 0, *failure
+		}
+		return 0, io.EOF
+	}
+	n = min(n, uint64(len(p)))
+	s.copyInto(p[:n])
+	s.signal(s.wake)
+	return int(n), nil
+}
+
+func (s *IOReaderInputStream) Read(ctx context.Context, n uint64) (ResultListU8StreamError, error) {
+	return s.read(ctx, n, false)
+}
+
+func (s *IOReaderInputStream) BlockingRead(ctx context.Context, n uint64) (ResultListU8StreamError, error) {
+	return s.read(ctx, n, n > 0)
+}
+
+func (s *IOReaderInputStream) read(ctx context.Context, n uint64, wait bool) (ResultListU8StreamError, error) {
+	avail, closed, err := s.lockReadable(ctx, wait)
+	if err != nil {
+		return nil, err
+	}
+	defer s.consumerMu.Unlock()
 	if avail == 0 {
 		if closed {
 			return ResultListU8StreamErrorErr{Value: s.takeStreamError()}, nil
 		}
 		return ResultListU8StreamErrorOk{Value: nil}, nil
 	}
-	if n > avail {
-		n = avail
-	}
-	out := s.copyOut(n)
+	out := make([]byte, min(n, avail))
+	s.copyInto(out)
 	s.signal(s.wake)
 	return ResultListU8StreamErrorOk{Value: out}, nil
 }
 
-func (s *IOReaderInputStream) BlockingRead(ctx context.Context, n uint64) (ResultListU8StreamError, error) {
-	if n == 0 {
-		return s.Read(ctx, 0)
-	}
-	avail := s.waitReadable()
-	if avail == 0 {
-		return ResultListU8StreamErrorErr{Value: s.takeStreamError()}, nil
-	}
-	if n > avail {
-		n = avail
-	}
-	out := s.copyOut(n)
-	s.signal(s.wake)
-	return ResultListU8StreamErrorOk{Value: out}, nil
+func (s *IOReaderInputStream) Skip(ctx context.Context, n uint64) (ResultU64StreamError, error) {
+	return s.skip(ctx, n, false)
 }
 
-func (s *IOReaderInputStream) Skip(_ context.Context, n uint64) (ResultU64StreamError, error) {
-	closed := s.closed.Load()
-	avail := s.availableNow()
+func (s *IOReaderInputStream) BlockingSkip(ctx context.Context, n uint64) (ResultU64StreamError, error) {
+	return s.skip(ctx, n, n > 0)
+}
+
+func (s *IOReaderInputStream) skip(ctx context.Context, n uint64, wait bool) (ResultU64StreamError, error) {
+	avail, closed, err := s.lockReadable(ctx, wait)
+	if err != nil {
+		return nil, err
+	}
+	defer s.consumerMu.Unlock()
 	if avail == 0 {
 		if closed {
 			return ResultU64StreamErrorErr{Value: s.takeStreamError()}, nil
 		}
 		return ResultU64StreamErrorOk{Value: 0}, nil
 	}
-	if n > avail {
-		n = avail
-	}
-	s.dropOut(n)
-	s.signal(s.wake)
-	return ResultU64StreamErrorOk{Value: n}, nil
-}
-
-func (s *IOReaderInputStream) BlockingSkip(ctx context.Context, n uint64) (ResultU64StreamError, error) {
-	if n == 0 {
-		return s.Skip(ctx, 0)
-	}
-	avail := s.waitReadable()
-	if avail == 0 {
-		return ResultU64StreamErrorErr{Value: s.takeStreamError()}, nil
-	}
-	if n > avail {
-		n = avail
-	}
+	n = min(n, avail)
 	s.dropOut(n)
 	s.signal(s.wake)
 	return ResultU64StreamErrorOk{Value: n}, nil

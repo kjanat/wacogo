@@ -13,7 +13,7 @@ import (
 // satisfies it.
 type HTTPDoer = types.HTTPDoer
 
-// Config configures NewWorld.
+// Config configures NewWorld and NewPreview3World.
 type Config struct {
 	Args       []string
 	Env        [][2]string
@@ -30,14 +30,14 @@ type Config struct {
 	Preopens func(preopens.Deps) preopens.Preopens
 
 	// HttpClient executes outgoing HTTP requests for
-	// wasi:http/outgoing-handler. When nil, http.DefaultClient is used.
+	// wasi:http/outgoing-handler and wasi:http/client. When nil,
+	// http.DefaultClient is used.
 	//
 	// Implementations may modify *http.Request before issuing it (URL,
 	// headers, body) or deny it by returning an error. To surface a
-	// specific wasi:http/types ErrorCode to the guest, return a
-	// *types.CodedError (from wasi/http/types); any other error is
-	// mapped via the existing translation, falling back to
-	// ErrorCodeInternalError.
+	// specific Preview 2 error code, return a *types.CodedError (from
+	// wasi/http/types). Preview 3 recognizes HTTP-request-denied and
+	// context deadline errors. Other transport failures map to internal-error.
 	HttpClient HTTPDoer
 
 	// CallListener, if non-nil, is attached to every host component

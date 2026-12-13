@@ -38,8 +38,14 @@ all primitives, `string`, `list`, `tuple`, `option`, `result`, `record`,
 statics, and optional `Drop`) — plus cross-component adapter linking and
 `CheckInstantiation` subtype rigor.
 
-Not yet supported: `async`, `stream<T>`, `future<T>`, `error-context`,
-`include` of worlds, and worlds with non-interface imports.
+For a component with `async func`, `stream<T>` or `future<T>`, construct the
+engine with `wacogo.WithAsync()`. Use `wacogo.WithAsyncThreads()` if the
+guest also uses cooperative thread operations. Both options are experimental.
+[Async components](docs/async.md) covers scheduling, the supported WASI
+Preview 3 imports and the [QuickJS integration test](examples/jsinterp/p3/).
+
+The runtime does not yet support `error-context`. Binding generation has
+additional [WIT restrictions](cmd/wacogo-witgen/README.md#not-yet-supported).
 
 ## Install
 

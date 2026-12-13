@@ -1,0 +1,6 @@
+package local:preview;
+
+world component {
+    export increment: async func(value: u32) -> u32;
+    export eval-path: async func(path: string) -> result;
+}
