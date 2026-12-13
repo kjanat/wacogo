@@ -350,6 +350,7 @@ func (c *reentrantCounter) Drop(ctx context.Context) error {
 	}
 	return context.Canceled
 }
+
 func TestUnboundDropIsTerminal(t *testing.T) {
 	c := &reentrantCounter{}
 	h := counters.NewCounterHandle(c)

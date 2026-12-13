@@ -1,8 +1,9 @@
 package host
 
 import (
-	"github.com/kjanat/wazero/api"
 	"testing"
+
+	"github.com/kjanat/wazero/api"
 )
 
 type tinyMemory struct{ api.Memory }

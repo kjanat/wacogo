@@ -2,6 +2,7 @@ package host
 
 import (
 	"fmt"
+
 	"github.com/kjanat/wazero/api"
 )
 
