@@ -359,6 +359,9 @@ func toGoFlatOptionErrorCode(ctx context.Context, cc *host.CallContext, h *host.
 	_ = optT_
 	disc_ := uint32(stack[0])
 	var out_ OptionErrorCode
+	if disc_ > 1 {
+		return OptionErrorCode{}, fmt.Errorf("invalid discriminant %d", disc_)
+	}
 	if disc_ != 0 {
 		out_.IsSome = true
 		out_.Value = ErrorCode(stack[1])
@@ -376,6 +379,9 @@ func toGoMemOptionErrorCode(ctx context.Context, cc *host.CallContext, h *host.C
 		disc_ = tmp_
 	}
 	var out_ OptionErrorCode
+	if disc_ > 1 {
+		return OptionErrorCode{}, fmt.Errorf("invalid discriminant %d", disc_)
+	}
 	if disc_ != 0 {
 		out_.IsSome = true
 		if tmp_, ok_ := cc.Memory().ReadByte(ptr + 1); !ok_ {
@@ -419,6 +425,9 @@ func liftFlatOptionErrorCode(ctx context.Context, caller, callee *host.CallConte
 	_ = optT_
 	disc_ := uint32(stack[0])
 	var out_ OptionErrorCode
+	if disc_ > 1 {
+		return OptionErrorCode{}, fmt.Errorf("invalid discriminant %d", disc_)
+	}
 	if disc_ != 0 {
 		out_.IsSome = true
 		out_.Value = ErrorCode(stack[1])
@@ -436,6 +445,9 @@ func liftMemOptionErrorCode(ctx context.Context, caller, callee *host.CallContex
 		disc_ = tmp_
 	}
 	var out_ OptionErrorCode
+	if disc_ > 1 {
+		return OptionErrorCode{}, fmt.Errorf("invalid discriminant %d", disc_)
+	}
 	if disc_ != 0 {
 		out_.IsSome = true
 		if tmp_, ok_ := callee.Memory().ReadByte(ptr + 1); !ok_ {
@@ -958,13 +970,13 @@ func wrapNetworkErrorCode(f *Factory) host.Func {
 			fwd_ := &wioerrorErrorResourceForwarder{caller: h, rh: rh_, fns: state_.wioerrorErrorResourceFwdFns}
 			err = wioerror.NewErrorResourceHandleFrom(rh_, fwd_)
 		}
-		result_, implErr_ := state_.impl.NetworkErrorCode(ctx, err)
-		if implErr_ != nil {
-			return fmt.Errorf("wacogo/witgen: network-error-code: impl returned error: %w", implErr_)
-		}
 		outPtr_, rerr_ := cc.Realloc(ctx, 0, 0, 1, 2)
 		if rerr_ != nil {
 			return fmt.Errorf("wacogo/witgen: network-error-code: realloc failed: %w", rerr_)
+		}
+		result_, implErr_ := state_.impl.NetworkErrorCode(ctx, err)
+		if implErr_ != nil {
+			return fmt.Errorf("wacogo/witgen: network-error-code: impl returned error: %w", implErr_)
 		}
 		if err_ := fromGoMemOptionErrorCode(ctx, cc, h, outPtr_, result_); err_ != nil {
 			return err_
@@ -994,7 +1006,11 @@ func (f *wioerrorErrorResourceForwarder) ToDebugString(ctx context.Context) (str
 	{
 		callErr_ := f.fns.fnToDebugString.CallRaw(ctx, f.caller,
 			func(caller, callee *host.CallContext, stack []uint64) error {
-				stack[0] = uint64(f.rh.HandleID())
+				self_, err_ := f.rh.LendTo(callee.TransferTarget(), callee.Task())
+				if err_ != nil {
+					return err_
+				}
+				stack[0] = uint64(self_.HandleID())
 				return nil
 			},
 			func(caller, callee *host.CallContext, stack []uint64) error {

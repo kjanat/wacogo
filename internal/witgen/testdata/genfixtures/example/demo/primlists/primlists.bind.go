@@ -125,6 +125,9 @@ func toGoFlatListBool(ctx context.Context, cc *host.CallContext, h *host.Compone
 	_ = lstT_
 	ptr_ := uint32(stack[0])
 	ln_ := uint32(stack[1])
+	if err_ := host.CheckListRange(cc.Memory(), ptr_, ln_, 1, 1); err_ != nil {
+		return nil, err_
+	}
 	out_ := make([]bool, ln_)
 	n_ := uint64(ln_) * 1
 	if n_ > math.MaxUint32 {
@@ -156,6 +159,9 @@ func toGoMemListBool(ctx context.Context, cc *host.CallContext, h *host.Componen
 	} else {
 		ln_ = tmp_
 	}
+	if err_ := host.CheckListRange(cc.Memory(), lptr_, ln_, 1, 1); err_ != nil {
+		return nil, err_
+	}
 	out_ := make([]bool, ln_)
 	n_ := uint64(ln_) * 1
 	if n_ > math.MaxUint32 {
@@ -173,6 +179,9 @@ func toGoMemListBool(ctx context.Context, cc *host.CallContext, h *host.Componen
 }
 
 func fromGoFlatListBool(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, stack []uint64, v []bool) error {
+	if err_ := host.CheckListSize(uint64(len(v)), 1); err_ != nil {
+		return err_
+	}
 	ln_ := uint32(len(v))
 	ptr_, err_ := cc.Realloc(ctx, 0, 0, 1, ln_*1)
 	if err_ != nil {
@@ -199,6 +208,9 @@ func fromGoFlatListBool(ctx context.Context, cc *host.CallContext, h *host.Compo
 }
 
 func fromGoMemListBool(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ptr uint32, v []bool) error {
+	if err_ := host.CheckListSize(uint64(len(v)), 1); err_ != nil {
+		return err_
+	}
 	ln_ := uint32(len(v))
 	lptr_, err_ := cc.Realloc(ctx, 0, 0, 1, ln_*1)
 	if err_ != nil {
@@ -233,6 +245,9 @@ func liftFlatListBool(ctx context.Context, caller, callee *host.CallContext, h *
 	_ = lstT_
 	ptr_ := uint32(stack[0])
 	ln_ := uint32(stack[1])
+	if err_ := host.CheckListRange(callee.Memory(), ptr_, ln_, 1, 1); err_ != nil {
+		return nil, err_
+	}
 	out_ := make([]bool, ln_)
 	n_ := uint64(ln_) * 1
 	if n_ > math.MaxUint32 {
@@ -264,6 +279,9 @@ func liftMemListBool(ctx context.Context, caller, callee *host.CallContext, h *h
 	} else {
 		ln_ = tmp_
 	}
+	if err_ := host.CheckListRange(callee.Memory(), lptr_, ln_, 1, 1); err_ != nil {
+		return nil, err_
+	}
 	out_ := make([]bool, ln_)
 	n_ := uint64(ln_) * 1
 	if n_ > math.MaxUint32 {
@@ -283,6 +301,9 @@ func liftMemListBool(ctx context.Context, caller, callee *host.CallContext, h *h
 func lowerFlatListBool(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, stack []uint64, v []bool) error {
 	lstT_ := ty.(wacogo.TypeList)
 	_ = lstT_
+	if err_ := host.CheckListSize(uint64(len(v)), 1); err_ != nil {
+		return err_
+	}
 	ln_ := uint32(len(v))
 	ptr_, err_ := callee.Realloc(ctx, 0, 0, 1, ln_*1)
 	if err_ != nil {
@@ -311,6 +332,9 @@ func lowerFlatListBool(ctx context.Context, caller, callee *host.CallContext, h 
 func lowerMemListBool(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, ptr uint32, v []bool) error {
 	lstT_ := ty.(wacogo.TypeList)
 	_ = lstT_
+	if err_ := host.CheckListSize(uint64(len(v)), 1); err_ != nil {
+		return err_
+	}
 	ln_ := uint32(len(v))
 	lptr_, err_ := callee.Realloc(ctx, 0, 0, 1, ln_*1)
 	if err_ != nil {
@@ -345,6 +369,9 @@ func toGoFlatListChar(ctx context.Context, cc *host.CallContext, h *host.Compone
 	_ = lstT_
 	ptr_ := uint32(stack[0])
 	ln_ := uint32(stack[1])
+	if err_ := host.CheckListRange(cc.Memory(), ptr_, ln_, 4, 4); err_ != nil {
+		return nil, err_
+	}
 	out_ := make([]rune, ln_)
 	n_ := uint64(ln_) * 4
 	if n_ > math.MaxUint32 {
@@ -376,6 +403,9 @@ func toGoMemListChar(ctx context.Context, cc *host.CallContext, h *host.Componen
 	} else {
 		ln_ = tmp_
 	}
+	if err_ := host.CheckListRange(cc.Memory(), lptr_, ln_, 4, 4); err_ != nil {
+		return nil, err_
+	}
 	out_ := make([]rune, ln_)
 	n_ := uint64(ln_) * 4
 	if n_ > math.MaxUint32 {
@@ -393,6 +423,9 @@ func toGoMemListChar(ctx context.Context, cc *host.CallContext, h *host.Componen
 }
 
 func fromGoFlatListChar(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, stack []uint64, v []rune) error {
+	if err_ := host.CheckListSize(uint64(len(v)), 4); err_ != nil {
+		return err_
+	}
 	ln_ := uint32(len(v))
 	ptr_, err_ := cc.Realloc(ctx, 0, 0, 4, ln_*4)
 	if err_ != nil {
@@ -416,6 +449,9 @@ func fromGoFlatListChar(ctx context.Context, cc *host.CallContext, h *host.Compo
 }
 
 func fromGoMemListChar(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ptr uint32, v []rune) error {
+	if err_ := host.CheckListSize(uint64(len(v)), 4); err_ != nil {
+		return err_
+	}
 	ln_ := uint32(len(v))
 	lptr_, err_ := cc.Realloc(ctx, 0, 0, 4, ln_*4)
 	if err_ != nil {
@@ -447,6 +483,9 @@ func liftFlatListChar(ctx context.Context, caller, callee *host.CallContext, h *
 	_ = lstT_
 	ptr_ := uint32(stack[0])
 	ln_ := uint32(stack[1])
+	if err_ := host.CheckListRange(callee.Memory(), ptr_, ln_, 4, 4); err_ != nil {
+		return nil, err_
+	}
 	out_ := make([]rune, ln_)
 	n_ := uint64(ln_) * 4
 	if n_ > math.MaxUint32 {
@@ -478,6 +517,9 @@ func liftMemListChar(ctx context.Context, caller, callee *host.CallContext, h *h
 	} else {
 		ln_ = tmp_
 	}
+	if err_ := host.CheckListRange(callee.Memory(), lptr_, ln_, 4, 4); err_ != nil {
+		return nil, err_
+	}
 	out_ := make([]rune, ln_)
 	n_ := uint64(ln_) * 4
 	if n_ > math.MaxUint32 {
@@ -497,6 +539,9 @@ func liftMemListChar(ctx context.Context, caller, callee *host.CallContext, h *h
 func lowerFlatListChar(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, stack []uint64, v []rune) error {
 	lstT_ := ty.(wacogo.TypeList)
 	_ = lstT_
+	if err_ := host.CheckListSize(uint64(len(v)), 4); err_ != nil {
+		return err_
+	}
 	ln_ := uint32(len(v))
 	ptr_, err_ := callee.Realloc(ctx, 0, 0, 4, ln_*4)
 	if err_ != nil {
@@ -522,6 +567,9 @@ func lowerFlatListChar(ctx context.Context, caller, callee *host.CallContext, h 
 func lowerMemListChar(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, ptr uint32, v []rune) error {
 	lstT_ := ty.(wacogo.TypeList)
 	_ = lstT_
+	if err_ := host.CheckListSize(uint64(len(v)), 4); err_ != nil {
+		return err_
+	}
 	ln_ := uint32(len(v))
 	lptr_, err_ := callee.Realloc(ctx, 0, 0, 4, ln_*4)
 	if err_ != nil {
@@ -553,6 +601,9 @@ func toGoFlatListF32(ctx context.Context, cc *host.CallContext, h *host.Componen
 	_ = lstT_
 	ptr_ := uint32(stack[0])
 	ln_ := uint32(stack[1])
+	if err_ := host.CheckListRange(cc.Memory(), ptr_, ln_, 4, 4); err_ != nil {
+		return nil, err_
+	}
 	out_ := make([]float32, ln_)
 	n_ := uint64(ln_) * 4
 	if n_ > math.MaxUint32 {
@@ -584,6 +635,9 @@ func toGoMemListF32(ctx context.Context, cc *host.CallContext, h *host.Component
 	} else {
 		ln_ = tmp_
 	}
+	if err_ := host.CheckListRange(cc.Memory(), lptr_, ln_, 4, 4); err_ != nil {
+		return nil, err_
+	}
 	out_ := make([]float32, ln_)
 	n_ := uint64(ln_) * 4
 	if n_ > math.MaxUint32 {
@@ -601,6 +655,9 @@ func toGoMemListF32(ctx context.Context, cc *host.CallContext, h *host.Component
 }
 
 func fromGoFlatListF32(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, stack []uint64, v []float32) error {
+	if err_ := host.CheckListSize(uint64(len(v)), 4); err_ != nil {
+		return err_
+	}
 	ln_ := uint32(len(v))
 	ptr_, err_ := cc.Realloc(ctx, 0, 0, 4, ln_*4)
 	if err_ != nil {
@@ -624,6 +681,9 @@ func fromGoFlatListF32(ctx context.Context, cc *host.CallContext, h *host.Compon
 }
 
 func fromGoMemListF32(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ptr uint32, v []float32) error {
+	if err_ := host.CheckListSize(uint64(len(v)), 4); err_ != nil {
+		return err_
+	}
 	ln_ := uint32(len(v))
 	lptr_, err_ := cc.Realloc(ctx, 0, 0, 4, ln_*4)
 	if err_ != nil {
@@ -655,6 +715,9 @@ func liftFlatListF32(ctx context.Context, caller, callee *host.CallContext, h *h
 	_ = lstT_
 	ptr_ := uint32(stack[0])
 	ln_ := uint32(stack[1])
+	if err_ := host.CheckListRange(callee.Memory(), ptr_, ln_, 4, 4); err_ != nil {
+		return nil, err_
+	}
 	out_ := make([]float32, ln_)
 	n_ := uint64(ln_) * 4
 	if n_ > math.MaxUint32 {
@@ -686,6 +749,9 @@ func liftMemListF32(ctx context.Context, caller, callee *host.CallContext, h *ho
 	} else {
 		ln_ = tmp_
 	}
+	if err_ := host.CheckListRange(callee.Memory(), lptr_, ln_, 4, 4); err_ != nil {
+		return nil, err_
+	}
 	out_ := make([]float32, ln_)
 	n_ := uint64(ln_) * 4
 	if n_ > math.MaxUint32 {
@@ -705,6 +771,9 @@ func liftMemListF32(ctx context.Context, caller, callee *host.CallContext, h *ho
 func lowerFlatListF32(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, stack []uint64, v []float32) error {
 	lstT_ := ty.(wacogo.TypeList)
 	_ = lstT_
+	if err_ := host.CheckListSize(uint64(len(v)), 4); err_ != nil {
+		return err_
+	}
 	ln_ := uint32(len(v))
 	ptr_, err_ := callee.Realloc(ctx, 0, 0, 4, ln_*4)
 	if err_ != nil {
@@ -730,6 +799,9 @@ func lowerFlatListF32(ctx context.Context, caller, callee *host.CallContext, h *
 func lowerMemListF32(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, ptr uint32, v []float32) error {
 	lstT_ := ty.(wacogo.TypeList)
 	_ = lstT_
+	if err_ := host.CheckListSize(uint64(len(v)), 4); err_ != nil {
+		return err_
+	}
 	ln_ := uint32(len(v))
 	lptr_, err_ := callee.Realloc(ctx, 0, 0, 4, ln_*4)
 	if err_ != nil {
@@ -761,6 +833,9 @@ func toGoFlatListF64(ctx context.Context, cc *host.CallContext, h *host.Componen
 	_ = lstT_
 	ptr_ := uint32(stack[0])
 	ln_ := uint32(stack[1])
+	if err_ := host.CheckListRange(cc.Memory(), ptr_, ln_, 8, 8); err_ != nil {
+		return nil, err_
+	}
 	out_ := make([]float64, ln_)
 	n_ := uint64(ln_) * 8
 	if n_ > math.MaxUint32 {
@@ -792,6 +867,9 @@ func toGoMemListF64(ctx context.Context, cc *host.CallContext, h *host.Component
 	} else {
 		ln_ = tmp_
 	}
+	if err_ := host.CheckListRange(cc.Memory(), lptr_, ln_, 8, 8); err_ != nil {
+		return nil, err_
+	}
 	out_ := make([]float64, ln_)
 	n_ := uint64(ln_) * 8
 	if n_ > math.MaxUint32 {
@@ -809,6 +887,9 @@ func toGoMemListF64(ctx context.Context, cc *host.CallContext, h *host.Component
 }
 
 func fromGoFlatListF64(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, stack []uint64, v []float64) error {
+	if err_ := host.CheckListSize(uint64(len(v)), 8); err_ != nil {
+		return err_
+	}
 	ln_ := uint32(len(v))
 	ptr_, err_ := cc.Realloc(ctx, 0, 0, 8, ln_*8)
 	if err_ != nil {
@@ -832,6 +913,9 @@ func fromGoFlatListF64(ctx context.Context, cc *host.CallContext, h *host.Compon
 }
 
 func fromGoMemListF64(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ptr uint32, v []float64) error {
+	if err_ := host.CheckListSize(uint64(len(v)), 8); err_ != nil {
+		return err_
+	}
 	ln_ := uint32(len(v))
 	lptr_, err_ := cc.Realloc(ctx, 0, 0, 8, ln_*8)
 	if err_ != nil {
@@ -863,6 +947,9 @@ func liftFlatListF64(ctx context.Context, caller, callee *host.CallContext, h *h
 	_ = lstT_
 	ptr_ := uint32(stack[0])
 	ln_ := uint32(stack[1])
+	if err_ := host.CheckListRange(callee.Memory(), ptr_, ln_, 8, 8); err_ != nil {
+		return nil, err_
+	}
 	out_ := make([]float64, ln_)
 	n_ := uint64(ln_) * 8
 	if n_ > math.MaxUint32 {
@@ -894,6 +981,9 @@ func liftMemListF64(ctx context.Context, caller, callee *host.CallContext, h *ho
 	} else {
 		ln_ = tmp_
 	}
+	if err_ := host.CheckListRange(callee.Memory(), lptr_, ln_, 8, 8); err_ != nil {
+		return nil, err_
+	}
 	out_ := make([]float64, ln_)
 	n_ := uint64(ln_) * 8
 	if n_ > math.MaxUint32 {
@@ -913,6 +1003,9 @@ func liftMemListF64(ctx context.Context, caller, callee *host.CallContext, h *ho
 func lowerFlatListF64(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, stack []uint64, v []float64) error {
 	lstT_ := ty.(wacogo.TypeList)
 	_ = lstT_
+	if err_ := host.CheckListSize(uint64(len(v)), 8); err_ != nil {
+		return err_
+	}
 	ln_ := uint32(len(v))
 	ptr_, err_ := callee.Realloc(ctx, 0, 0, 8, ln_*8)
 	if err_ != nil {
@@ -938,6 +1031,9 @@ func lowerFlatListF64(ctx context.Context, caller, callee *host.CallContext, h *
 func lowerMemListF64(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, ptr uint32, v []float64) error {
 	lstT_ := ty.(wacogo.TypeList)
 	_ = lstT_
+	if err_ := host.CheckListSize(uint64(len(v)), 8); err_ != nil {
+		return err_
+	}
 	ln_ := uint32(len(v))
 	lptr_, err_ := callee.Realloc(ctx, 0, 0, 8, ln_*8)
 	if err_ != nil {
@@ -969,6 +1065,9 @@ func toGoFlatListS16(ctx context.Context, cc *host.CallContext, h *host.Componen
 	_ = lstT_
 	ptr_ := uint32(stack[0])
 	ln_ := uint32(stack[1])
+	if err_ := host.CheckListRange(cc.Memory(), ptr_, ln_, 2, 2); err_ != nil {
+		return nil, err_
+	}
 	out_ := make([]int16, ln_)
 	n_ := uint64(ln_) * 2
 	if n_ > math.MaxUint32 {
@@ -1000,6 +1099,9 @@ func toGoMemListS16(ctx context.Context, cc *host.CallContext, h *host.Component
 	} else {
 		ln_ = tmp_
 	}
+	if err_ := host.CheckListRange(cc.Memory(), lptr_, ln_, 2, 2); err_ != nil {
+		return nil, err_
+	}
 	out_ := make([]int16, ln_)
 	n_ := uint64(ln_) * 2
 	if n_ > math.MaxUint32 {
@@ -1017,6 +1119,9 @@ func toGoMemListS16(ctx context.Context, cc *host.CallContext, h *host.Component
 }
 
 func fromGoFlatListS16(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, stack []uint64, v []int16) error {
+	if err_ := host.CheckListSize(uint64(len(v)), 2); err_ != nil {
+		return err_
+	}
 	ln_ := uint32(len(v))
 	ptr_, err_ := cc.Realloc(ctx, 0, 0, 2, ln_*2)
 	if err_ != nil {
@@ -1040,6 +1145,9 @@ func fromGoFlatListS16(ctx context.Context, cc *host.CallContext, h *host.Compon
 }
 
 func fromGoMemListS16(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ptr uint32, v []int16) error {
+	if err_ := host.CheckListSize(uint64(len(v)), 2); err_ != nil {
+		return err_
+	}
 	ln_ := uint32(len(v))
 	lptr_, err_ := cc.Realloc(ctx, 0, 0, 2, ln_*2)
 	if err_ != nil {
@@ -1071,6 +1179,9 @@ func liftFlatListS16(ctx context.Context, caller, callee *host.CallContext, h *h
 	_ = lstT_
 	ptr_ := uint32(stack[0])
 	ln_ := uint32(stack[1])
+	if err_ := host.CheckListRange(callee.Memory(), ptr_, ln_, 2, 2); err_ != nil {
+		return nil, err_
+	}
 	out_ := make([]int16, ln_)
 	n_ := uint64(ln_) * 2
 	if n_ > math.MaxUint32 {
@@ -1102,6 +1213,9 @@ func liftMemListS16(ctx context.Context, caller, callee *host.CallContext, h *ho
 	} else {
 		ln_ = tmp_
 	}
+	if err_ := host.CheckListRange(callee.Memory(), lptr_, ln_, 2, 2); err_ != nil {
+		return nil, err_
+	}
 	out_ := make([]int16, ln_)
 	n_ := uint64(ln_) * 2
 	if n_ > math.MaxUint32 {
@@ -1121,6 +1235,9 @@ func liftMemListS16(ctx context.Context, caller, callee *host.CallContext, h *ho
 func lowerFlatListS16(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, stack []uint64, v []int16) error {
 	lstT_ := ty.(wacogo.TypeList)
 	_ = lstT_
+	if err_ := host.CheckListSize(uint64(len(v)), 2); err_ != nil {
+		return err_
+	}
 	ln_ := uint32(len(v))
 	ptr_, err_ := callee.Realloc(ctx, 0, 0, 2, ln_*2)
 	if err_ != nil {
@@ -1146,6 +1263,9 @@ func lowerFlatListS16(ctx context.Context, caller, callee *host.CallContext, h *
 func lowerMemListS16(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, ptr uint32, v []int16) error {
 	lstT_ := ty.(wacogo.TypeList)
 	_ = lstT_
+	if err_ := host.CheckListSize(uint64(len(v)), 2); err_ != nil {
+		return err_
+	}
 	ln_ := uint32(len(v))
 	lptr_, err_ := callee.Realloc(ctx, 0, 0, 2, ln_*2)
 	if err_ != nil {
@@ -1177,6 +1297,9 @@ func toGoFlatListS32(ctx context.Context, cc *host.CallContext, h *host.Componen
 	_ = lstT_
 	ptr_ := uint32(stack[0])
 	ln_ := uint32(stack[1])
+	if err_ := host.CheckListRange(cc.Memory(), ptr_, ln_, 4, 4); err_ != nil {
+		return nil, err_
+	}
 	out_ := make([]int32, ln_)
 	n_ := uint64(ln_) * 4
 	if n_ > math.MaxUint32 {
@@ -1208,6 +1331,9 @@ func toGoMemListS32(ctx context.Context, cc *host.CallContext, h *host.Component
 	} else {
 		ln_ = tmp_
 	}
+	if err_ := host.CheckListRange(cc.Memory(), lptr_, ln_, 4, 4); err_ != nil {
+		return nil, err_
+	}
 	out_ := make([]int32, ln_)
 	n_ := uint64(ln_) * 4
 	if n_ > math.MaxUint32 {
@@ -1225,6 +1351,9 @@ func toGoMemListS32(ctx context.Context, cc *host.CallContext, h *host.Component
 }
 
 func fromGoFlatListS32(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, stack []uint64, v []int32) error {
+	if err_ := host.CheckListSize(uint64(len(v)), 4); err_ != nil {
+		return err_
+	}
 	ln_ := uint32(len(v))
 	ptr_, err_ := cc.Realloc(ctx, 0, 0, 4, ln_*4)
 	if err_ != nil {
@@ -1248,6 +1377,9 @@ func fromGoFlatListS32(ctx context.Context, cc *host.CallContext, h *host.Compon
 }
 
 func fromGoMemListS32(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ptr uint32, v []int32) error {
+	if err_ := host.CheckListSize(uint64(len(v)), 4); err_ != nil {
+		return err_
+	}
 	ln_ := uint32(len(v))
 	lptr_, err_ := cc.Realloc(ctx, 0, 0, 4, ln_*4)
 	if err_ != nil {
@@ -1279,6 +1411,9 @@ func liftFlatListS32(ctx context.Context, caller, callee *host.CallContext, h *h
 	_ = lstT_
 	ptr_ := uint32(stack[0])
 	ln_ := uint32(stack[1])
+	if err_ := host.CheckListRange(callee.Memory(), ptr_, ln_, 4, 4); err_ != nil {
+		return nil, err_
+	}
 	out_ := make([]int32, ln_)
 	n_ := uint64(ln_) * 4
 	if n_ > math.MaxUint32 {
@@ -1310,6 +1445,9 @@ func liftMemListS32(ctx context.Context, caller, callee *host.CallContext, h *ho
 	} else {
 		ln_ = tmp_
 	}
+	if err_ := host.CheckListRange(callee.Memory(), lptr_, ln_, 4, 4); err_ != nil {
+		return nil, err_
+	}
 	out_ := make([]int32, ln_)
 	n_ := uint64(ln_) * 4
 	if n_ > math.MaxUint32 {
@@ -1329,6 +1467,9 @@ func liftMemListS32(ctx context.Context, caller, callee *host.CallContext, h *ho
 func lowerFlatListS32(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, stack []uint64, v []int32) error {
 	lstT_ := ty.(wacogo.TypeList)
 	_ = lstT_
+	if err_ := host.CheckListSize(uint64(len(v)), 4); err_ != nil {
+		return err_
+	}
 	ln_ := uint32(len(v))
 	ptr_, err_ := callee.Realloc(ctx, 0, 0, 4, ln_*4)
 	if err_ != nil {
@@ -1354,6 +1495,9 @@ func lowerFlatListS32(ctx context.Context, caller, callee *host.CallContext, h *
 func lowerMemListS32(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, ptr uint32, v []int32) error {
 	lstT_ := ty.(wacogo.TypeList)
 	_ = lstT_
+	if err_ := host.CheckListSize(uint64(len(v)), 4); err_ != nil {
+		return err_
+	}
 	ln_ := uint32(len(v))
 	lptr_, err_ := callee.Realloc(ctx, 0, 0, 4, ln_*4)
 	if err_ != nil {
@@ -1385,6 +1529,9 @@ func toGoFlatListS64(ctx context.Context, cc *host.CallContext, h *host.Componen
 	_ = lstT_
 	ptr_ := uint32(stack[0])
 	ln_ := uint32(stack[1])
+	if err_ := host.CheckListRange(cc.Memory(), ptr_, ln_, 8, 8); err_ != nil {
+		return nil, err_
+	}
 	out_ := make([]int64, ln_)
 	n_ := uint64(ln_) * 8
 	if n_ > math.MaxUint32 {
@@ -1416,6 +1563,9 @@ func toGoMemListS64(ctx context.Context, cc *host.CallContext, h *host.Component
 	} else {
 		ln_ = tmp_
 	}
+	if err_ := host.CheckListRange(cc.Memory(), lptr_, ln_, 8, 8); err_ != nil {
+		return nil, err_
+	}
 	out_ := make([]int64, ln_)
 	n_ := uint64(ln_) * 8
 	if n_ > math.MaxUint32 {
@@ -1433,6 +1583,9 @@ func toGoMemListS64(ctx context.Context, cc *host.CallContext, h *host.Component
 }
 
 func fromGoFlatListS64(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, stack []uint64, v []int64) error {
+	if err_ := host.CheckListSize(uint64(len(v)), 8); err_ != nil {
+		return err_
+	}
 	ln_ := uint32(len(v))
 	ptr_, err_ := cc.Realloc(ctx, 0, 0, 8, ln_*8)
 	if err_ != nil {
@@ -1456,6 +1609,9 @@ func fromGoFlatListS64(ctx context.Context, cc *host.CallContext, h *host.Compon
 }
 
 func fromGoMemListS64(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ptr uint32, v []int64) error {
+	if err_ := host.CheckListSize(uint64(len(v)), 8); err_ != nil {
+		return err_
+	}
 	ln_ := uint32(len(v))
 	lptr_, err_ := cc.Realloc(ctx, 0, 0, 8, ln_*8)
 	if err_ != nil {
@@ -1487,6 +1643,9 @@ func liftFlatListS64(ctx context.Context, caller, callee *host.CallContext, h *h
 	_ = lstT_
 	ptr_ := uint32(stack[0])
 	ln_ := uint32(stack[1])
+	if err_ := host.CheckListRange(callee.Memory(), ptr_, ln_, 8, 8); err_ != nil {
+		return nil, err_
+	}
 	out_ := make([]int64, ln_)
 	n_ := uint64(ln_) * 8
 	if n_ > math.MaxUint32 {
@@ -1518,6 +1677,9 @@ func liftMemListS64(ctx context.Context, caller, callee *host.CallContext, h *ho
 	} else {
 		ln_ = tmp_
 	}
+	if err_ := host.CheckListRange(callee.Memory(), lptr_, ln_, 8, 8); err_ != nil {
+		return nil, err_
+	}
 	out_ := make([]int64, ln_)
 	n_ := uint64(ln_) * 8
 	if n_ > math.MaxUint32 {
@@ -1537,6 +1699,9 @@ func liftMemListS64(ctx context.Context, caller, callee *host.CallContext, h *ho
 func lowerFlatListS64(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, stack []uint64, v []int64) error {
 	lstT_ := ty.(wacogo.TypeList)
 	_ = lstT_
+	if err_ := host.CheckListSize(uint64(len(v)), 8); err_ != nil {
+		return err_
+	}
 	ln_ := uint32(len(v))
 	ptr_, err_ := callee.Realloc(ctx, 0, 0, 8, ln_*8)
 	if err_ != nil {
@@ -1562,6 +1727,9 @@ func lowerFlatListS64(ctx context.Context, caller, callee *host.CallContext, h *
 func lowerMemListS64(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, ptr uint32, v []int64) error {
 	lstT_ := ty.(wacogo.TypeList)
 	_ = lstT_
+	if err_ := host.CheckListSize(uint64(len(v)), 8); err_ != nil {
+		return err_
+	}
 	ln_ := uint32(len(v))
 	lptr_, err_ := callee.Realloc(ctx, 0, 0, 8, ln_*8)
 	if err_ != nil {
@@ -1593,6 +1761,9 @@ func toGoFlatListS8(ctx context.Context, cc *host.CallContext, h *host.Component
 	_ = lstT_
 	ptr_ := uint32(stack[0])
 	ln_ := uint32(stack[1])
+	if err_ := host.CheckListRange(cc.Memory(), ptr_, ln_, 1, 1); err_ != nil {
+		return nil, err_
+	}
 	out_ := make([]int8, ln_)
 	n_ := uint64(ln_) * 1
 	if n_ > math.MaxUint32 {
@@ -1624,6 +1795,9 @@ func toGoMemListS8(ctx context.Context, cc *host.CallContext, h *host.ComponentI
 	} else {
 		ln_ = tmp_
 	}
+	if err_ := host.CheckListRange(cc.Memory(), lptr_, ln_, 1, 1); err_ != nil {
+		return nil, err_
+	}
 	out_ := make([]int8, ln_)
 	n_ := uint64(ln_) * 1
 	if n_ > math.MaxUint32 {
@@ -1641,6 +1815,9 @@ func toGoMemListS8(ctx context.Context, cc *host.CallContext, h *host.ComponentI
 }
 
 func fromGoFlatListS8(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, stack []uint64, v []int8) error {
+	if err_ := host.CheckListSize(uint64(len(v)), 1); err_ != nil {
+		return err_
+	}
 	ln_ := uint32(len(v))
 	ptr_, err_ := cc.Realloc(ctx, 0, 0, 1, ln_*1)
 	if err_ != nil {
@@ -1664,6 +1841,9 @@ func fromGoFlatListS8(ctx context.Context, cc *host.CallContext, h *host.Compone
 }
 
 func fromGoMemListS8(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ptr uint32, v []int8) error {
+	if err_ := host.CheckListSize(uint64(len(v)), 1); err_ != nil {
+		return err_
+	}
 	ln_ := uint32(len(v))
 	lptr_, err_ := cc.Realloc(ctx, 0, 0, 1, ln_*1)
 	if err_ != nil {
@@ -1695,6 +1875,9 @@ func liftFlatListS8(ctx context.Context, caller, callee *host.CallContext, h *ho
 	_ = lstT_
 	ptr_ := uint32(stack[0])
 	ln_ := uint32(stack[1])
+	if err_ := host.CheckListRange(callee.Memory(), ptr_, ln_, 1, 1); err_ != nil {
+		return nil, err_
+	}
 	out_ := make([]int8, ln_)
 	n_ := uint64(ln_) * 1
 	if n_ > math.MaxUint32 {
@@ -1726,6 +1909,9 @@ func liftMemListS8(ctx context.Context, caller, callee *host.CallContext, h *hos
 	} else {
 		ln_ = tmp_
 	}
+	if err_ := host.CheckListRange(callee.Memory(), lptr_, ln_, 1, 1); err_ != nil {
+		return nil, err_
+	}
 	out_ := make([]int8, ln_)
 	n_ := uint64(ln_) * 1
 	if n_ > math.MaxUint32 {
@@ -1745,6 +1931,9 @@ func liftMemListS8(ctx context.Context, caller, callee *host.CallContext, h *hos
 func lowerFlatListS8(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, stack []uint64, v []int8) error {
 	lstT_ := ty.(wacogo.TypeList)
 	_ = lstT_
+	if err_ := host.CheckListSize(uint64(len(v)), 1); err_ != nil {
+		return err_
+	}
 	ln_ := uint32(len(v))
 	ptr_, err_ := callee.Realloc(ctx, 0, 0, 1, ln_*1)
 	if err_ != nil {
@@ -1770,6 +1959,9 @@ func lowerFlatListS8(ctx context.Context, caller, callee *host.CallContext, h *h
 func lowerMemListS8(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, ptr uint32, v []int8) error {
 	lstT_ := ty.(wacogo.TypeList)
 	_ = lstT_
+	if err_ := host.CheckListSize(uint64(len(v)), 1); err_ != nil {
+		return err_
+	}
 	ln_ := uint32(len(v))
 	lptr_, err_ := callee.Realloc(ctx, 0, 0, 1, ln_*1)
 	if err_ != nil {
@@ -1801,6 +1993,9 @@ func toGoFlatListU16(ctx context.Context, cc *host.CallContext, h *host.Componen
 	_ = lstT_
 	ptr_ := uint32(stack[0])
 	ln_ := uint32(stack[1])
+	if err_ := host.CheckListRange(cc.Memory(), ptr_, ln_, 2, 2); err_ != nil {
+		return nil, err_
+	}
 	out_ := make([]uint16, ln_)
 	n_ := uint64(ln_) * 2
 	if n_ > math.MaxUint32 {
@@ -1832,6 +2027,9 @@ func toGoMemListU16(ctx context.Context, cc *host.CallContext, h *host.Component
 	} else {
 		ln_ = tmp_
 	}
+	if err_ := host.CheckListRange(cc.Memory(), lptr_, ln_, 2, 2); err_ != nil {
+		return nil, err_
+	}
 	out_ := make([]uint16, ln_)
 	n_ := uint64(ln_) * 2
 	if n_ > math.MaxUint32 {
@@ -1849,6 +2047,9 @@ func toGoMemListU16(ctx context.Context, cc *host.CallContext, h *host.Component
 }
 
 func fromGoFlatListU16(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, stack []uint64, v []uint16) error {
+	if err_ := host.CheckListSize(uint64(len(v)), 2); err_ != nil {
+		return err_
+	}
 	ln_ := uint32(len(v))
 	ptr_, err_ := cc.Realloc(ctx, 0, 0, 2, ln_*2)
 	if err_ != nil {
@@ -1872,6 +2073,9 @@ func fromGoFlatListU16(ctx context.Context, cc *host.CallContext, h *host.Compon
 }
 
 func fromGoMemListU16(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ptr uint32, v []uint16) error {
+	if err_ := host.CheckListSize(uint64(len(v)), 2); err_ != nil {
+		return err_
+	}
 	ln_ := uint32(len(v))
 	lptr_, err_ := cc.Realloc(ctx, 0, 0, 2, ln_*2)
 	if err_ != nil {
@@ -1903,6 +2107,9 @@ func liftFlatListU16(ctx context.Context, caller, callee *host.CallContext, h *h
 	_ = lstT_
 	ptr_ := uint32(stack[0])
 	ln_ := uint32(stack[1])
+	if err_ := host.CheckListRange(callee.Memory(), ptr_, ln_, 2, 2); err_ != nil {
+		return nil, err_
+	}
 	out_ := make([]uint16, ln_)
 	n_ := uint64(ln_) * 2
 	if n_ > math.MaxUint32 {
@@ -1934,6 +2141,9 @@ func liftMemListU16(ctx context.Context, caller, callee *host.CallContext, h *ho
 	} else {
 		ln_ = tmp_
 	}
+	if err_ := host.CheckListRange(callee.Memory(), lptr_, ln_, 2, 2); err_ != nil {
+		return nil, err_
+	}
 	out_ := make([]uint16, ln_)
 	n_ := uint64(ln_) * 2
 	if n_ > math.MaxUint32 {
@@ -1953,6 +2163,9 @@ func liftMemListU16(ctx context.Context, caller, callee *host.CallContext, h *ho
 func lowerFlatListU16(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, stack []uint64, v []uint16) error {
 	lstT_ := ty.(wacogo.TypeList)
 	_ = lstT_
+	if err_ := host.CheckListSize(uint64(len(v)), 2); err_ != nil {
+		return err_
+	}
 	ln_ := uint32(len(v))
 	ptr_, err_ := callee.Realloc(ctx, 0, 0, 2, ln_*2)
 	if err_ != nil {
@@ -1978,6 +2191,9 @@ func lowerFlatListU16(ctx context.Context, caller, callee *host.CallContext, h *
 func lowerMemListU16(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, ptr uint32, v []uint16) error {
 	lstT_ := ty.(wacogo.TypeList)
 	_ = lstT_
+	if err_ := host.CheckListSize(uint64(len(v)), 2); err_ != nil {
+		return err_
+	}
 	ln_ := uint32(len(v))
 	lptr_, err_ := callee.Realloc(ctx, 0, 0, 2, ln_*2)
 	if err_ != nil {
@@ -2009,6 +2225,9 @@ func toGoFlatListU32(ctx context.Context, cc *host.CallContext, h *host.Componen
 	_ = lstT_
 	ptr_ := uint32(stack[0])
 	ln_ := uint32(stack[1])
+	if err_ := host.CheckListRange(cc.Memory(), ptr_, ln_, 4, 4); err_ != nil {
+		return nil, err_
+	}
 	out_ := make([]uint32, ln_)
 	n_ := uint64(ln_) * 4
 	if n_ > math.MaxUint32 {
@@ -2040,6 +2259,9 @@ func toGoMemListU32(ctx context.Context, cc *host.CallContext, h *host.Component
 	} else {
 		ln_ = tmp_
 	}
+	if err_ := host.CheckListRange(cc.Memory(), lptr_, ln_, 4, 4); err_ != nil {
+		return nil, err_
+	}
 	out_ := make([]uint32, ln_)
 	n_ := uint64(ln_) * 4
 	if n_ > math.MaxUint32 {
@@ -2057,6 +2279,9 @@ func toGoMemListU32(ctx context.Context, cc *host.CallContext, h *host.Component
 }
 
 func fromGoFlatListU32(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, stack []uint64, v []uint32) error {
+	if err_ := host.CheckListSize(uint64(len(v)), 4); err_ != nil {
+		return err_
+	}
 	ln_ := uint32(len(v))
 	ptr_, err_ := cc.Realloc(ctx, 0, 0, 4, ln_*4)
 	if err_ != nil {
@@ -2080,6 +2305,9 @@ func fromGoFlatListU32(ctx context.Context, cc *host.CallContext, h *host.Compon
 }
 
 func fromGoMemListU32(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ptr uint32, v []uint32) error {
+	if err_ := host.CheckListSize(uint64(len(v)), 4); err_ != nil {
+		return err_
+	}
 	ln_ := uint32(len(v))
 	lptr_, err_ := cc.Realloc(ctx, 0, 0, 4, ln_*4)
 	if err_ != nil {
@@ -2111,6 +2339,9 @@ func liftFlatListU32(ctx context.Context, caller, callee *host.CallContext, h *h
 	_ = lstT_
 	ptr_ := uint32(stack[0])
 	ln_ := uint32(stack[1])
+	if err_ := host.CheckListRange(callee.Memory(), ptr_, ln_, 4, 4); err_ != nil {
+		return nil, err_
+	}
 	out_ := make([]uint32, ln_)
 	n_ := uint64(ln_) * 4
 	if n_ > math.MaxUint32 {
@@ -2142,6 +2373,9 @@ func liftMemListU32(ctx context.Context, caller, callee *host.CallContext, h *ho
 	} else {
 		ln_ = tmp_
 	}
+	if err_ := host.CheckListRange(callee.Memory(), lptr_, ln_, 4, 4); err_ != nil {
+		return nil, err_
+	}
 	out_ := make([]uint32, ln_)
 	n_ := uint64(ln_) * 4
 	if n_ > math.MaxUint32 {
@@ -2161,6 +2395,9 @@ func liftMemListU32(ctx context.Context, caller, callee *host.CallContext, h *ho
 func lowerFlatListU32(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, stack []uint64, v []uint32) error {
 	lstT_ := ty.(wacogo.TypeList)
 	_ = lstT_
+	if err_ := host.CheckListSize(uint64(len(v)), 4); err_ != nil {
+		return err_
+	}
 	ln_ := uint32(len(v))
 	ptr_, err_ := callee.Realloc(ctx, 0, 0, 4, ln_*4)
 	if err_ != nil {
@@ -2186,6 +2423,9 @@ func lowerFlatListU32(ctx context.Context, caller, callee *host.CallContext, h *
 func lowerMemListU32(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, ptr uint32, v []uint32) error {
 	lstT_ := ty.(wacogo.TypeList)
 	_ = lstT_
+	if err_ := host.CheckListSize(uint64(len(v)), 4); err_ != nil {
+		return err_
+	}
 	ln_ := uint32(len(v))
 	lptr_, err_ := callee.Realloc(ctx, 0, 0, 4, ln_*4)
 	if err_ != nil {
@@ -2217,6 +2457,9 @@ func toGoFlatListU64(ctx context.Context, cc *host.CallContext, h *host.Componen
 	_ = lstT_
 	ptr_ := uint32(stack[0])
 	ln_ := uint32(stack[1])
+	if err_ := host.CheckListRange(cc.Memory(), ptr_, ln_, 8, 8); err_ != nil {
+		return nil, err_
+	}
 	out_ := make([]uint64, ln_)
 	n_ := uint64(ln_) * 8
 	if n_ > math.MaxUint32 {
@@ -2248,6 +2491,9 @@ func toGoMemListU64(ctx context.Context, cc *host.CallContext, h *host.Component
 	} else {
 		ln_ = tmp_
 	}
+	if err_ := host.CheckListRange(cc.Memory(), lptr_, ln_, 8, 8); err_ != nil {
+		return nil, err_
+	}
 	out_ := make([]uint64, ln_)
 	n_ := uint64(ln_) * 8
 	if n_ > math.MaxUint32 {
@@ -2265,6 +2511,9 @@ func toGoMemListU64(ctx context.Context, cc *host.CallContext, h *host.Component
 }
 
 func fromGoFlatListU64(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, stack, v []uint64) error {
+	if err_ := host.CheckListSize(uint64(len(v)), 8); err_ != nil {
+		return err_
+	}
 	ln_ := uint32(len(v))
 	ptr_, err_ := cc.Realloc(ctx, 0, 0, 8, ln_*8)
 	if err_ != nil {
@@ -2288,6 +2537,9 @@ func fromGoFlatListU64(ctx context.Context, cc *host.CallContext, h *host.Compon
 }
 
 func fromGoMemListU64(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ptr uint32, v []uint64) error {
+	if err_ := host.CheckListSize(uint64(len(v)), 8); err_ != nil {
+		return err_
+	}
 	ln_ := uint32(len(v))
 	lptr_, err_ := cc.Realloc(ctx, 0, 0, 8, ln_*8)
 	if err_ != nil {
@@ -2319,6 +2571,9 @@ func liftFlatListU64(ctx context.Context, caller, callee *host.CallContext, h *h
 	_ = lstT_
 	ptr_ := uint32(stack[0])
 	ln_ := uint32(stack[1])
+	if err_ := host.CheckListRange(callee.Memory(), ptr_, ln_, 8, 8); err_ != nil {
+		return nil, err_
+	}
 	out_ := make([]uint64, ln_)
 	n_ := uint64(ln_) * 8
 	if n_ > math.MaxUint32 {
@@ -2350,6 +2605,9 @@ func liftMemListU64(ctx context.Context, caller, callee *host.CallContext, h *ho
 	} else {
 		ln_ = tmp_
 	}
+	if err_ := host.CheckListRange(callee.Memory(), lptr_, ln_, 8, 8); err_ != nil {
+		return nil, err_
+	}
 	out_ := make([]uint64, ln_)
 	n_ := uint64(ln_) * 8
 	if n_ > math.MaxUint32 {
@@ -2369,6 +2627,9 @@ func liftMemListU64(ctx context.Context, caller, callee *host.CallContext, h *ho
 func lowerFlatListU64(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, stack, v []uint64) error {
 	lstT_ := ty.(wacogo.TypeList)
 	_ = lstT_
+	if err_ := host.CheckListSize(uint64(len(v)), 8); err_ != nil {
+		return err_
+	}
 	ln_ := uint32(len(v))
 	ptr_, err_ := callee.Realloc(ctx, 0, 0, 8, ln_*8)
 	if err_ != nil {
@@ -2394,6 +2655,9 @@ func lowerFlatListU64(ctx context.Context, caller, callee *host.CallContext, h *
 func lowerMemListU64(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, ptr uint32, v []uint64) error {
 	lstT_ := ty.(wacogo.TypeList)
 	_ = lstT_
+	if err_ := host.CheckListSize(uint64(len(v)), 8); err_ != nil {
+		return err_
+	}
 	ln_ := uint32(len(v))
 	lptr_, err_ := callee.Realloc(ctx, 0, 0, 8, ln_*8)
 	if err_ != nil {
@@ -2425,6 +2689,9 @@ func toGoFlatListU8(ctx context.Context, cc *host.CallContext, h *host.Component
 	_ = lstT_
 	ptr_ := uint32(stack[0])
 	ln_ := uint32(stack[1])
+	if err_ := host.CheckListRange(cc.Memory(), ptr_, ln_, 1, 1); err_ != nil {
+		return nil, err_
+	}
 	out_ := make([]uint8, ln_)
 	n_ := uint64(ln_) * 1
 	if n_ > math.MaxUint32 {
@@ -2453,6 +2720,9 @@ func toGoMemListU8(ctx context.Context, cc *host.CallContext, h *host.ComponentI
 	} else {
 		ln_ = tmp_
 	}
+	if err_ := host.CheckListRange(cc.Memory(), lptr_, ln_, 1, 1); err_ != nil {
+		return nil, err_
+	}
 	out_ := make([]uint8, ln_)
 	n_ := uint64(ln_) * 1
 	if n_ > math.MaxUint32 {
@@ -2467,6 +2737,9 @@ func toGoMemListU8(ctx context.Context, cc *host.CallContext, h *host.ComponentI
 }
 
 func fromGoFlatListU8(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, stack []uint64, v []uint8) error {
+	if err_ := host.CheckListSize(uint64(len(v)), 1); err_ != nil {
+		return err_
+	}
 	ln_ := uint32(len(v))
 	ptr_, err_ := cc.Realloc(ctx, 0, 0, 1, ln_*1)
 	if err_ != nil {
@@ -2487,6 +2760,9 @@ func fromGoFlatListU8(ctx context.Context, cc *host.CallContext, h *host.Compone
 }
 
 func fromGoMemListU8(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ptr uint32, v []uint8) error {
+	if err_ := host.CheckListSize(uint64(len(v)), 1); err_ != nil {
+		return err_
+	}
 	ln_ := uint32(len(v))
 	lptr_, err_ := cc.Realloc(ctx, 0, 0, 1, ln_*1)
 	if err_ != nil {
@@ -2515,6 +2791,9 @@ func liftFlatListU8(ctx context.Context, caller, callee *host.CallContext, h *ho
 	_ = lstT_
 	ptr_ := uint32(stack[0])
 	ln_ := uint32(stack[1])
+	if err_ := host.CheckListRange(callee.Memory(), ptr_, ln_, 1, 1); err_ != nil {
+		return nil, err_
+	}
 	out_ := make([]uint8, ln_)
 	n_ := uint64(ln_) * 1
 	if n_ > math.MaxUint32 {
@@ -2543,6 +2822,9 @@ func liftMemListU8(ctx context.Context, caller, callee *host.CallContext, h *hos
 	} else {
 		ln_ = tmp_
 	}
+	if err_ := host.CheckListRange(callee.Memory(), lptr_, ln_, 1, 1); err_ != nil {
+		return nil, err_
+	}
 	out_ := make([]uint8, ln_)
 	n_ := uint64(ln_) * 1
 	if n_ > math.MaxUint32 {
@@ -2559,6 +2841,9 @@ func liftMemListU8(ctx context.Context, caller, callee *host.CallContext, h *hos
 func lowerFlatListU8(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, stack []uint64, v []uint8) error {
 	lstT_ := ty.(wacogo.TypeList)
 	_ = lstT_
+	if err_ := host.CheckListSize(uint64(len(v)), 1); err_ != nil {
+		return err_
+	}
 	ln_ := uint32(len(v))
 	ptr_, err_ := callee.Realloc(ctx, 0, 0, 1, ln_*1)
 	if err_ != nil {
@@ -2581,6 +2866,9 @@ func lowerFlatListU8(ctx context.Context, caller, callee *host.CallContext, h *h
 func lowerMemListU8(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, ptr uint32, v []uint8) error {
 	lstT_ := ty.(wacogo.TypeList)
 	_ = lstT_
+	if err_ := host.CheckListSize(uint64(len(v)), 1); err_ != nil {
+		return err_
+	}
 	ln_ := uint32(len(v))
 	lptr_, err_ := callee.Realloc(ctx, 0, 0, 1, ln_*1)
 	if err_ != nil {
@@ -2617,13 +2905,13 @@ func wrapRevBool(f *Factory) host.Func {
 			}
 			xs = v_
 		}
-		result_, implErr_ := state_.impl.RevBool(ctx, xs)
-		if implErr_ != nil {
-			return fmt.Errorf("wacogo/witgen: rev-bool: impl returned error: %w", implErr_)
-		}
 		outPtr_, rerr_ := cc.Realloc(ctx, 0, 0, 4, 8)
 		if rerr_ != nil {
 			return fmt.Errorf("wacogo/witgen: rev-bool: realloc failed: %w", rerr_)
+		}
+		result_, implErr_ := state_.impl.RevBool(ctx, xs)
+		if implErr_ != nil {
+			return fmt.Errorf("wacogo/witgen: rev-bool: impl returned error: %w", implErr_)
 		}
 		if err_ := fromGoMemListBool(ctx, cc, h, outPtr_, result_); err_ != nil {
 			return err_
@@ -2646,13 +2934,13 @@ func wrapRevChar(f *Factory) host.Func {
 			}
 			xs = v_
 		}
-		result_, implErr_ := state_.impl.RevChar(ctx, xs)
-		if implErr_ != nil {
-			return fmt.Errorf("wacogo/witgen: rev-char: impl returned error: %w", implErr_)
-		}
 		outPtr_, rerr_ := cc.Realloc(ctx, 0, 0, 4, 8)
 		if rerr_ != nil {
 			return fmt.Errorf("wacogo/witgen: rev-char: realloc failed: %w", rerr_)
+		}
+		result_, implErr_ := state_.impl.RevChar(ctx, xs)
+		if implErr_ != nil {
+			return fmt.Errorf("wacogo/witgen: rev-char: impl returned error: %w", implErr_)
 		}
 		if err_ := fromGoMemListChar(ctx, cc, h, outPtr_, result_); err_ != nil {
 			return err_
@@ -2675,13 +2963,13 @@ func wrapRevF32(f *Factory) host.Func {
 			}
 			xs = v_
 		}
-		result_, implErr_ := state_.impl.RevF32(ctx, xs)
-		if implErr_ != nil {
-			return fmt.Errorf("wacogo/witgen: rev-f32: impl returned error: %w", implErr_)
-		}
 		outPtr_, rerr_ := cc.Realloc(ctx, 0, 0, 4, 8)
 		if rerr_ != nil {
 			return fmt.Errorf("wacogo/witgen: rev-f32: realloc failed: %w", rerr_)
+		}
+		result_, implErr_ := state_.impl.RevF32(ctx, xs)
+		if implErr_ != nil {
+			return fmt.Errorf("wacogo/witgen: rev-f32: impl returned error: %w", implErr_)
 		}
 		if err_ := fromGoMemListF32(ctx, cc, h, outPtr_, result_); err_ != nil {
 			return err_
@@ -2704,13 +2992,13 @@ func wrapRevF64(f *Factory) host.Func {
 			}
 			xs = v_
 		}
-		result_, implErr_ := state_.impl.RevF64(ctx, xs)
-		if implErr_ != nil {
-			return fmt.Errorf("wacogo/witgen: rev-f64: impl returned error: %w", implErr_)
-		}
 		outPtr_, rerr_ := cc.Realloc(ctx, 0, 0, 4, 8)
 		if rerr_ != nil {
 			return fmt.Errorf("wacogo/witgen: rev-f64: realloc failed: %w", rerr_)
+		}
+		result_, implErr_ := state_.impl.RevF64(ctx, xs)
+		if implErr_ != nil {
+			return fmt.Errorf("wacogo/witgen: rev-f64: impl returned error: %w", implErr_)
 		}
 		if err_ := fromGoMemListF64(ctx, cc, h, outPtr_, result_); err_ != nil {
 			return err_
@@ -2733,13 +3021,13 @@ func wrapRevS16(f *Factory) host.Func {
 			}
 			xs = v_
 		}
-		result_, implErr_ := state_.impl.RevS16(ctx, xs)
-		if implErr_ != nil {
-			return fmt.Errorf("wacogo/witgen: rev-s16: impl returned error: %w", implErr_)
-		}
 		outPtr_, rerr_ := cc.Realloc(ctx, 0, 0, 4, 8)
 		if rerr_ != nil {
 			return fmt.Errorf("wacogo/witgen: rev-s16: realloc failed: %w", rerr_)
+		}
+		result_, implErr_ := state_.impl.RevS16(ctx, xs)
+		if implErr_ != nil {
+			return fmt.Errorf("wacogo/witgen: rev-s16: impl returned error: %w", implErr_)
 		}
 		if err_ := fromGoMemListS16(ctx, cc, h, outPtr_, result_); err_ != nil {
 			return err_
@@ -2762,13 +3050,13 @@ func wrapRevS32(f *Factory) host.Func {
 			}
 			xs = v_
 		}
-		result_, implErr_ := state_.impl.RevS32(ctx, xs)
-		if implErr_ != nil {
-			return fmt.Errorf("wacogo/witgen: rev-s32: impl returned error: %w", implErr_)
-		}
 		outPtr_, rerr_ := cc.Realloc(ctx, 0, 0, 4, 8)
 		if rerr_ != nil {
 			return fmt.Errorf("wacogo/witgen: rev-s32: realloc failed: %w", rerr_)
+		}
+		result_, implErr_ := state_.impl.RevS32(ctx, xs)
+		if implErr_ != nil {
+			return fmt.Errorf("wacogo/witgen: rev-s32: impl returned error: %w", implErr_)
 		}
 		if err_ := fromGoMemListS32(ctx, cc, h, outPtr_, result_); err_ != nil {
 			return err_
@@ -2791,13 +3079,13 @@ func wrapRevS64(f *Factory) host.Func {
 			}
 			xs = v_
 		}
-		result_, implErr_ := state_.impl.RevS64(ctx, xs)
-		if implErr_ != nil {
-			return fmt.Errorf("wacogo/witgen: rev-s64: impl returned error: %w", implErr_)
-		}
 		outPtr_, rerr_ := cc.Realloc(ctx, 0, 0, 4, 8)
 		if rerr_ != nil {
 			return fmt.Errorf("wacogo/witgen: rev-s64: realloc failed: %w", rerr_)
+		}
+		result_, implErr_ := state_.impl.RevS64(ctx, xs)
+		if implErr_ != nil {
+			return fmt.Errorf("wacogo/witgen: rev-s64: impl returned error: %w", implErr_)
 		}
 		if err_ := fromGoMemListS64(ctx, cc, h, outPtr_, result_); err_ != nil {
 			return err_
@@ -2820,13 +3108,13 @@ func wrapRevS8(f *Factory) host.Func {
 			}
 			xs = v_
 		}
-		result_, implErr_ := state_.impl.RevS8(ctx, xs)
-		if implErr_ != nil {
-			return fmt.Errorf("wacogo/witgen: rev-s8: impl returned error: %w", implErr_)
-		}
 		outPtr_, rerr_ := cc.Realloc(ctx, 0, 0, 4, 8)
 		if rerr_ != nil {
 			return fmt.Errorf("wacogo/witgen: rev-s8: realloc failed: %w", rerr_)
+		}
+		result_, implErr_ := state_.impl.RevS8(ctx, xs)
+		if implErr_ != nil {
+			return fmt.Errorf("wacogo/witgen: rev-s8: impl returned error: %w", implErr_)
 		}
 		if err_ := fromGoMemListS8(ctx, cc, h, outPtr_, result_); err_ != nil {
 			return err_
@@ -2849,13 +3137,13 @@ func wrapRevU16(f *Factory) host.Func {
 			}
 			xs = v_
 		}
-		result_, implErr_ := state_.impl.RevU16(ctx, xs)
-		if implErr_ != nil {
-			return fmt.Errorf("wacogo/witgen: rev-u16: impl returned error: %w", implErr_)
-		}
 		outPtr_, rerr_ := cc.Realloc(ctx, 0, 0, 4, 8)
 		if rerr_ != nil {
 			return fmt.Errorf("wacogo/witgen: rev-u16: realloc failed: %w", rerr_)
+		}
+		result_, implErr_ := state_.impl.RevU16(ctx, xs)
+		if implErr_ != nil {
+			return fmt.Errorf("wacogo/witgen: rev-u16: impl returned error: %w", implErr_)
 		}
 		if err_ := fromGoMemListU16(ctx, cc, h, outPtr_, result_); err_ != nil {
 			return err_
@@ -2878,13 +3166,13 @@ func wrapRevU32(f *Factory) host.Func {
 			}
 			xs = v_
 		}
-		result_, implErr_ := state_.impl.RevU32(ctx, xs)
-		if implErr_ != nil {
-			return fmt.Errorf("wacogo/witgen: rev-u32: impl returned error: %w", implErr_)
-		}
 		outPtr_, rerr_ := cc.Realloc(ctx, 0, 0, 4, 8)
 		if rerr_ != nil {
 			return fmt.Errorf("wacogo/witgen: rev-u32: realloc failed: %w", rerr_)
+		}
+		result_, implErr_ := state_.impl.RevU32(ctx, xs)
+		if implErr_ != nil {
+			return fmt.Errorf("wacogo/witgen: rev-u32: impl returned error: %w", implErr_)
 		}
 		if err_ := fromGoMemListU32(ctx, cc, h, outPtr_, result_); err_ != nil {
 			return err_
@@ -2907,13 +3195,13 @@ func wrapRevU64(f *Factory) host.Func {
 			}
 			xs = v_
 		}
-		result_, implErr_ := state_.impl.RevU64(ctx, xs)
-		if implErr_ != nil {
-			return fmt.Errorf("wacogo/witgen: rev-u64: impl returned error: %w", implErr_)
-		}
 		outPtr_, rerr_ := cc.Realloc(ctx, 0, 0, 4, 8)
 		if rerr_ != nil {
 			return fmt.Errorf("wacogo/witgen: rev-u64: realloc failed: %w", rerr_)
+		}
+		result_, implErr_ := state_.impl.RevU64(ctx, xs)
+		if implErr_ != nil {
+			return fmt.Errorf("wacogo/witgen: rev-u64: impl returned error: %w", implErr_)
 		}
 		if err_ := fromGoMemListU64(ctx, cc, h, outPtr_, result_); err_ != nil {
 			return err_
@@ -2936,13 +3224,13 @@ func wrapRevU8(f *Factory) host.Func {
 			}
 			xs = v_
 		}
-		result_, implErr_ := state_.impl.RevU8(ctx, xs)
-		if implErr_ != nil {
-			return fmt.Errorf("wacogo/witgen: rev-u8: impl returned error: %w", implErr_)
-		}
 		outPtr_, rerr_ := cc.Realloc(ctx, 0, 0, 4, 8)
 		if rerr_ != nil {
 			return fmt.Errorf("wacogo/witgen: rev-u8: realloc failed: %w", rerr_)
+		}
+		result_, implErr_ := state_.impl.RevU8(ctx, xs)
+		if implErr_ != nil {
+			return fmt.Errorf("wacogo/witgen: rev-u8: impl returned error: %w", implErr_)
 		}
 		if err_ := fromGoMemListU8(ctx, cc, h, outPtr_, result_); err_ != nil {
 			return err_

@@ -27,11 +27,11 @@ type docsWrapper struct {
 // handles minted by callee during those calls.
 func WrapInstance(caller *host.ComponentInstance, callee *wacogo.ComponentInstance) Docs {
 	w_ := &docsWrapper{callerInst: caller}
-	w_.fnGreet = host.WrapExportedFunc(callee.ExportedFunc("greet"))
-	w_.fnNewCounter = host.WrapExportedFunc(callee.ExportedFunc("[constructor]counter"))
-	w_.fnCounterCurrent = host.WrapExportedFunc(callee.ExportedFunc("[method]counter.current"))
-	w_.fnCounterIncrement = host.WrapExportedFunc(callee.ExportedFunc("[method]counter.increment"))
-	w_.fnCounterFromOne = host.WrapExportedFunc(callee.ExportedFunc("[static]counter.from-one"))
+	w_.fnGreet = host.LookupExport(callee, "greet")
+	w_.fnNewCounter = host.LookupExport(callee, "[constructor]counter")
+	w_.fnCounterCurrent = host.LookupExport(callee, "[method]counter.current")
+	w_.fnCounterIncrement = host.LookupExport(callee, "[method]counter.increment")
+	w_.fnCounterFromOne = host.LookupExport(callee, "[static]counter.from-one")
 	return w_
 }
 

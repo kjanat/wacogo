@@ -24,7 +24,7 @@ type filesystemWrapper struct {
 // handles minted by callee during those calls.
 func WrapInstance(caller *host.ComponentInstance, callee *wacogo.ComponentInstance) Filesystem {
 	w_ := &filesystemWrapper{callerInst: caller}
-	w_.fnOpen = host.WrapExportedFunc(callee.ExportedFunc("open"))
+	w_.fnOpen = host.LookupExport(callee, "open")
 	return w_
 }
 

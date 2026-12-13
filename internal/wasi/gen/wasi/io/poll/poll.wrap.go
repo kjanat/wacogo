@@ -25,9 +25,9 @@ type pollWrapper struct {
 // handles minted by callee during those calls.
 func WrapInstance(caller *host.ComponentInstance, callee *wacogo.ComponentInstance) Poll {
 	w_ := &pollWrapper{callerInst: caller}
-	w_.fnPoll = host.WrapExportedFunc(callee.ExportedFunc("poll"))
-	w_.fnPollableBlock = host.WrapExportedFunc(callee.ExportedFunc("[method]pollable.block"))
-	w_.fnPollableReady = host.WrapExportedFunc(callee.ExportedFunc("[method]pollable.ready"))
+	w_.fnPoll = host.LookupExport(callee, "poll")
+	w_.fnPollableBlock = host.LookupExport(callee, "[method]pollable.block")
+	w_.fnPollableReady = host.LookupExport(callee, "[method]pollable.ready")
 	return w_
 }
 

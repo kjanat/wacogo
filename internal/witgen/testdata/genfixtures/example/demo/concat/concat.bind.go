@@ -68,6 +68,9 @@ func toGoFlatListString(ctx context.Context, cc *host.CallContext, h *host.Compo
 	_ = lstT_
 	ptr_ := uint32(stack[0])
 	ln_ := uint32(stack[1])
+	if err_ := host.CheckListRange(cc.Memory(), ptr_, ln_, 8, 4); err_ != nil {
+		return nil, err_
+	}
 	out_ := make([]string, ln_)
 	for i_ := uint32(0); i_ < ln_; i_++ {
 		if tmp_, err_ := toGoMemString(ctx, cc, h, lstT_.Elem, ptr_+i_*8); err_ != nil {
@@ -94,6 +97,9 @@ func toGoMemListString(ctx context.Context, cc *host.CallContext, h *host.Compon
 	} else {
 		ln_ = tmp_
 	}
+	if err_ := host.CheckListRange(cc.Memory(), lptr_, ln_, 8, 4); err_ != nil {
+		return nil, err_
+	}
 	out_ := make([]string, ln_)
 	for i_ := uint32(0); i_ < ln_; i_++ {
 		if tmp_, err_ := toGoMemString(ctx, cc, h, lstT_.Elem, lptr_+i_*8); err_ != nil {
@@ -106,6 +112,9 @@ func toGoMemListString(ctx context.Context, cc *host.CallContext, h *host.Compon
 }
 
 func fromGoFlatListString(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, stack []uint64, v []string) error {
+	if err_ := host.CheckListSize(uint64(len(v)), 8); err_ != nil {
+		return err_
+	}
 	ln_ := uint32(len(v))
 	ptr_, err_ := cc.Realloc(ctx, 0, 0, 4, ln_*8)
 	if err_ != nil {
@@ -122,6 +131,9 @@ func fromGoFlatListString(ctx context.Context, cc *host.CallContext, h *host.Com
 }
 
 func fromGoMemListString(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ptr uint32, v []string) error {
+	if err_ := host.CheckListSize(uint64(len(v)), 8); err_ != nil {
+		return err_
+	}
 	ln_ := uint32(len(v))
 	lptr_, err_ := cc.Realloc(ctx, 0, 0, 4, ln_*8)
 	if err_ != nil {
@@ -146,6 +158,9 @@ func liftFlatListString(ctx context.Context, caller, callee *host.CallContext, h
 	_ = lstT_
 	ptr_ := uint32(stack[0])
 	ln_ := uint32(stack[1])
+	if err_ := host.CheckListRange(callee.Memory(), ptr_, ln_, 8, 4); err_ != nil {
+		return nil, err_
+	}
 	out_ := make([]string, ln_)
 	for i_ := uint32(0); i_ < ln_; i_++ {
 		if tmp_, err_ := liftMemString(ctx, caller, callee, h, w_, lstT_.Elem, ptr_+i_*8); err_ != nil {
@@ -172,6 +187,9 @@ func liftMemListString(ctx context.Context, caller, callee *host.CallContext, h 
 	} else {
 		ln_ = tmp_
 	}
+	if err_ := host.CheckListRange(callee.Memory(), lptr_, ln_, 8, 4); err_ != nil {
+		return nil, err_
+	}
 	out_ := make([]string, ln_)
 	for i_ := uint32(0); i_ < ln_; i_++ {
 		if tmp_, err_ := liftMemString(ctx, caller, callee, h, w_, lstT_.Elem, lptr_+i_*8); err_ != nil {
@@ -186,6 +204,9 @@ func liftMemListString(ctx context.Context, caller, callee *host.CallContext, h 
 func lowerFlatListString(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, stack []uint64, v []string) error {
 	lstT_ := ty.(wacogo.TypeList)
 	_ = lstT_
+	if err_ := host.CheckListSize(uint64(len(v)), 8); err_ != nil {
+		return err_
+	}
 	ln_ := uint32(len(v))
 	ptr_, err_ := callee.Realloc(ctx, 0, 0, 4, ln_*8)
 	if err_ != nil {
@@ -204,6 +225,9 @@ func lowerFlatListString(ctx context.Context, caller, callee *host.CallContext, 
 func lowerMemListString(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, ptr uint32, v []string) error {
 	lstT_ := ty.(wacogo.TypeList)
 	_ = lstT_
+	if err_ := host.CheckListSize(uint64(len(v)), 8); err_ != nil {
+		return err_
+	}
 	ln_ := uint32(len(v))
 	lptr_, err_ := callee.Realloc(ctx, 0, 0, 4, ln_*8)
 	if err_ != nil {
@@ -370,13 +394,13 @@ func wrapJoin(f *Factory) host.Func {
 			}
 			sep = v_
 		}
-		result_, implErr_ := state_.impl.Join(ctx, parts, sep)
-		if implErr_ != nil {
-			return fmt.Errorf("wacogo/witgen: join: impl returned error: %w", implErr_)
-		}
 		outPtr_, rerr_ := cc.Realloc(ctx, 0, 0, 4, 8)
 		if rerr_ != nil {
 			return fmt.Errorf("wacogo/witgen: join: realloc failed: %w", rerr_)
+		}
+		result_, implErr_ := state_.impl.Join(ctx, parts, sep)
+		if implErr_ != nil {
+			return fmt.Errorf("wacogo/witgen: join: impl returned error: %w", implErr_)
 		}
 		if err_ := fromGoMemString(ctx, cc, h, outPtr_, result_); err_ != nil {
 			return err_

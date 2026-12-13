@@ -454,13 +454,13 @@ func wrapDisplay(f *Factory) host.Func {
 			}
 			when = v_
 		}
-		result_, implErr_ := state_.impl.Display(ctx, when)
-		if implErr_ != nil {
-			return fmt.Errorf("wacogo/witgen: display: impl returned error: %w", implErr_)
-		}
 		outPtr_, rerr_ := cc.Realloc(ctx, 0, 0, 4, 16)
 		if rerr_ != nil {
 			return fmt.Errorf("wacogo/witgen: display: realloc failed: %w", rerr_)
+		}
+		result_, implErr_ := state_.impl.Display(ctx, when)
+		if implErr_ != nil {
+			return fmt.Errorf("wacogo/witgen: display: impl returned error: %w", implErr_)
 		}
 		if err_ := fromGoMemTimezoneDisplay(ctx, cc, h, outPtr_, result_); err_ != nil {
 			return err_

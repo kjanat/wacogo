@@ -23,7 +23,7 @@ type preopensWrapper struct {
 // handles minted by callee during those calls.
 func WrapInstance(caller *host.ComponentInstance, callee *wacogo.ComponentInstance) Preopens {
 	w_ := &preopensWrapper{callerInst: caller}
-	w_.fnGetDirectories = host.WrapExportedFunc(callee.ExportedFunc("get-directories"))
+	w_.fnGetDirectories = host.LookupExport(callee, "get-directories")
 	return w_
 }
 

@@ -135,7 +135,11 @@ func (f *countersGaugeForwarder) Level(ctx context.Context) (int32, error) {
 	{
 		callErr_ := f.fns.fnLevel.CallRaw(ctx, f.caller,
 			func(caller, callee *host.CallContext, stack []uint64) error {
-				stack[0] = uint64(f.rh.HandleID())
+				self_, err_ := f.rh.LendTo(callee.TransferTarget(), callee.Task())
+				if err_ != nil {
+					return err_
+				}
+				stack[0] = uint64(self_.HandleID())
 				return nil
 			},
 			func(caller, callee *host.CallContext, stack []uint64) error {

@@ -24,7 +24,7 @@ type stderrWrapper struct {
 // handles minted by callee during those calls.
 func WrapInstance(caller *host.ComponentInstance, callee *wacogo.ComponentInstance) Stderr {
 	w_ := &stderrWrapper{callerInst: caller}
-	w_.fnGetStderr = host.WrapExportedFunc(callee.ExportedFunc("get-stderr"))
+	w_.fnGetStderr = host.LookupExport(callee, "get-stderr")
 	return w_
 }
 

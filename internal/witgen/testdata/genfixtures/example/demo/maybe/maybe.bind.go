@@ -68,6 +68,9 @@ func toGoFlatOptionString(ctx context.Context, cc *host.CallContext, h *host.Com
 	_ = optT_
 	disc_ := uint32(stack[0])
 	var out_ OptionString
+	if disc_ > 1 {
+		return OptionString{}, fmt.Errorf("invalid discriminant %d", disc_)
+	}
 	if disc_ != 0 {
 		out_.IsSome = true
 		if tmp_, err_ := toGoFlatString(ctx, cc, h, optT_.Inner, stack[1:3]); err_ != nil {
@@ -89,6 +92,9 @@ func toGoMemOptionString(ctx context.Context, cc *host.CallContext, h *host.Comp
 		disc_ = tmp_
 	}
 	var out_ OptionString
+	if disc_ > 1 {
+		return OptionString{}, fmt.Errorf("invalid discriminant %d", disc_)
+	}
 	if disc_ != 0 {
 		out_.IsSome = true
 		if tmp_, err_ := toGoMemString(ctx, cc, h, optT_.Inner, ptr+4); err_ != nil {
@@ -135,6 +141,9 @@ func liftFlatOptionString(ctx context.Context, caller, callee *host.CallContext,
 	_ = optT_
 	disc_ := uint32(stack[0])
 	var out_ OptionString
+	if disc_ > 1 {
+		return OptionString{}, fmt.Errorf("invalid discriminant %d", disc_)
+	}
 	if disc_ != 0 {
 		out_.IsSome = true
 		if tmp_, err_ := liftFlatString(ctx, caller, callee, h, w_, optT_.Inner, stack[1:3]); err_ != nil {
@@ -156,6 +165,9 @@ func liftMemOptionString(ctx context.Context, caller, callee *host.CallContext, 
 		disc_ = tmp_
 	}
 	var out_ OptionString
+	if disc_ > 1 {
+		return OptionString{}, fmt.Errorf("invalid discriminant %d", disc_)
+	}
 	if disc_ != 0 {
 		out_.IsSome = true
 		if tmp_, err_ := liftMemString(ctx, caller, callee, h, w_, optT_.Inner, ptr+4); err_ != nil {
@@ -335,13 +347,13 @@ func wrapFind(f *Factory) host.Func {
 		fnType_ := cc.Instance().ExportedFunc("find").Type()
 		_ = fnType_
 		key := uint32(stack[0])
-		result_, implErr_ := state_.impl.Find(ctx, key)
-		if implErr_ != nil {
-			return fmt.Errorf("wacogo/witgen: find: impl returned error: %w", implErr_)
-		}
 		outPtr_, rerr_ := cc.Realloc(ctx, 0, 0, 4, 12)
 		if rerr_ != nil {
 			return fmt.Errorf("wacogo/witgen: find: realloc failed: %w", rerr_)
+		}
+		result_, implErr_ := state_.impl.Find(ctx, key)
+		if implErr_ != nil {
+			return fmt.Errorf("wacogo/witgen: find: impl returned error: %w", implErr_)
 		}
 		if err_ := fromGoMemOptionString(ctx, cc, h, outPtr_, result_); err_ != nil {
 			return err_

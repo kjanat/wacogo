@@ -88,6 +88,9 @@ func toGoFlatOptionTerminalOutputResource(ctx context.Context, cc *host.CallCont
 	_ = optT_
 	disc_ := uint32(stack[0])
 	var out_ OptionTerminalOutputResource
+	if disc_ > 1 {
+		return OptionTerminalOutputResource{}, fmt.Errorf("invalid discriminant %d", disc_)
+	}
 	if disc_ != 0 {
 		out_.IsSome = true
 		{
@@ -115,6 +118,9 @@ func toGoMemOptionTerminalOutputResource(ctx context.Context, cc *host.CallConte
 		disc_ = tmp_
 	}
 	var out_ OptionTerminalOutputResource
+	if disc_ > 1 {
+		return OptionTerminalOutputResource{}, fmt.Errorf("invalid discriminant %d", disc_)
+	}
 	if disc_ != 0 {
 		out_.IsSome = true
 		{
@@ -183,6 +189,9 @@ func liftFlatOptionTerminalOutputResource(ctx context.Context, caller, callee *h
 	_ = optT_
 	disc_ := uint32(stack[0])
 	var out_ OptionTerminalOutputResource
+	if disc_ > 1 {
+		return OptionTerminalOutputResource{}, fmt.Errorf("invalid discriminant %d", disc_)
+	}
 	if disc_ != 0 {
 		out_.IsSome = true
 		{
@@ -214,6 +223,9 @@ func liftMemOptionTerminalOutputResource(ctx context.Context, caller, callee *ho
 		disc_ = tmp_
 	}
 	var out_ OptionTerminalOutputResource
+	if disc_ > 1 {
+		return OptionTerminalOutputResource{}, fmt.Errorf("invalid discriminant %d", disc_)
+	}
 	if disc_ != 0 {
 		out_.IsSome = true
 		{
@@ -310,13 +322,13 @@ func wrapGetTerminalStderr(f *Factory) host.Func {
 		state_ := h.UserState().(*instanceState)
 		fnType_ := cc.Instance().ExportedFunc("get-terminal-stderr").Type()
 		_ = fnType_
-		result_, implErr_ := state_.impl.GetTerminalStderr(ctx)
-		if implErr_ != nil {
-			return fmt.Errorf("wacogo/witgen: get-terminal-stderr: impl returned error: %w", implErr_)
-		}
 		outPtr_, rerr_ := cc.Realloc(ctx, 0, 0, 4, 8)
 		if rerr_ != nil {
 			return fmt.Errorf("wacogo/witgen: get-terminal-stderr: realloc failed: %w", rerr_)
+		}
+		result_, implErr_ := state_.impl.GetTerminalStderr(ctx)
+		if implErr_ != nil {
+			return fmt.Errorf("wacogo/witgen: get-terminal-stderr: impl returned error: %w", implErr_)
 		}
 		if err_ := fromGoMemOptionTerminalOutputResource(ctx, cc, h, outPtr_, result_); err_ != nil {
 			return err_

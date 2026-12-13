@@ -164,13 +164,13 @@ func wrapSwap(f *Factory) host.Func {
 			}
 			p = v_
 		}
-		result_, implErr_ := state_.impl.Swap(ctx, p)
-		if implErr_ != nil {
-			return fmt.Errorf("wacogo/witgen: swap: impl returned error: %w", implErr_)
-		}
 		outPtr_, rerr_ := cc.Realloc(ctx, 0, 0, 4, 8)
 		if rerr_ != nil {
 			return fmt.Errorf("wacogo/witgen: swap: realloc failed: %w", rerr_)
+		}
+		result_, implErr_ := state_.impl.Swap(ctx, p)
+		if implErr_ != nil {
+			return fmt.Errorf("wacogo/witgen: swap: impl returned error: %w", implErr_)
 		}
 		if err_ := fromGoMemTupleU32U32(ctx, cc, h, outPtr_, result_); err_ != nil {
 			return err_

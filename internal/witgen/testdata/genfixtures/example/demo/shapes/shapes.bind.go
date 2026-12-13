@@ -201,6 +201,18 @@ func toGoMemLayer(ctx context.Context, cc *host.CallContext, h *host.ComponentIn
 }
 
 func fromGoFlatLayer(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, stack []uint64, v Layer) error {
+	switch p_ := v.(type) {
+	case *LayerDrawn:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *LayerEmpty:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	}
 	switch x := v.(type) {
 	case LayerDrawn:
 		stack[0] = 0
@@ -219,6 +231,18 @@ func fromGoFlatLayer(ctx context.Context, cc *host.CallContext, h *host.Componen
 }
 
 func fromGoMemLayer(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ptr uint32, v Layer) error {
+	switch p_ := v.(type) {
+	case *LayerDrawn:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *LayerEmpty:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	}
 	switch x := v.(type) {
 	case LayerDrawn:
 		if ok_ := cc.Memory().WriteByte(ptr, uint8(0)); !ok_ {
@@ -284,6 +308,18 @@ func liftMemLayer(ctx context.Context, caller, callee *host.CallContext, h *host
 func lowerFlatLayer(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, stack []uint64, v Layer) error {
 	varT_ := ty.(wacogo.TypeVariant)
 	_ = varT_
+	switch p_ := v.(type) {
+	case *LayerDrawn:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *LayerEmpty:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	}
 	switch x := v.(type) {
 	case LayerDrawn:
 		stack[0] = 0
@@ -304,6 +340,18 @@ func lowerFlatLayer(ctx context.Context, caller, callee *host.CallContext, h *ho
 func lowerMemLayer(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, ptr uint32, v Layer) error {
 	varT_ := ty.(wacogo.TypeVariant)
 	_ = varT_
+	switch p_ := v.(type) {
+	case *LayerDrawn:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *LayerEmpty:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	}
 	switch x := v.(type) {
 	case LayerDrawn:
 		if ok_ := callee.Memory().WriteByte(ptr, uint8(0)); !ok_ {
@@ -328,6 +376,9 @@ func toGoFlatListLayer(ctx context.Context, cc *host.CallContext, h *host.Compon
 	_ = lstT_
 	ptr_ := uint32(stack[0])
 	ln_ := uint32(stack[1])
+	if err_ := host.CheckListRange(cc.Memory(), ptr_, ln_, 12, 4); err_ != nil {
+		return nil, err_
+	}
 	out_ := make([]Layer, ln_)
 	for i_ := uint32(0); i_ < ln_; i_++ {
 		if tmp_, err_ := toGoMemLayer(ctx, cc, h, lstT_.Elem, ptr_+i_*12); err_ != nil {
@@ -354,6 +405,9 @@ func toGoMemListLayer(ctx context.Context, cc *host.CallContext, h *host.Compone
 	} else {
 		ln_ = tmp_
 	}
+	if err_ := host.CheckListRange(cc.Memory(), lptr_, ln_, 12, 4); err_ != nil {
+		return nil, err_
+	}
 	out_ := make([]Layer, ln_)
 	for i_ := uint32(0); i_ < ln_; i_++ {
 		if tmp_, err_ := toGoMemLayer(ctx, cc, h, lstT_.Elem, lptr_+i_*12); err_ != nil {
@@ -366,6 +420,9 @@ func toGoMemListLayer(ctx context.Context, cc *host.CallContext, h *host.Compone
 }
 
 func fromGoFlatListLayer(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, stack []uint64, v []Layer) error {
+	if err_ := host.CheckListSize(uint64(len(v)), 12); err_ != nil {
+		return err_
+	}
 	ln_ := uint32(len(v))
 	ptr_, err_ := cc.Realloc(ctx, 0, 0, 4, ln_*12)
 	if err_ != nil {
@@ -382,6 +439,9 @@ func fromGoFlatListLayer(ctx context.Context, cc *host.CallContext, h *host.Comp
 }
 
 func fromGoMemListLayer(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ptr uint32, v []Layer) error {
+	if err_ := host.CheckListSize(uint64(len(v)), 12); err_ != nil {
+		return err_
+	}
 	ln_ := uint32(len(v))
 	lptr_, err_ := cc.Realloc(ctx, 0, 0, 4, ln_*12)
 	if err_ != nil {
@@ -406,6 +466,9 @@ func liftFlatListLayer(ctx context.Context, caller, callee *host.CallContext, h 
 	_ = lstT_
 	ptr_ := uint32(stack[0])
 	ln_ := uint32(stack[1])
+	if err_ := host.CheckListRange(callee.Memory(), ptr_, ln_, 12, 4); err_ != nil {
+		return nil, err_
+	}
 	out_ := make([]Layer, ln_)
 	for i_ := uint32(0); i_ < ln_; i_++ {
 		if tmp_, err_ := liftMemLayer(ctx, caller, callee, h, w_, lstT_.Elem, ptr_+i_*12); err_ != nil {
@@ -432,6 +495,9 @@ func liftMemListLayer(ctx context.Context, caller, callee *host.CallContext, h *
 	} else {
 		ln_ = tmp_
 	}
+	if err_ := host.CheckListRange(callee.Memory(), lptr_, ln_, 12, 4); err_ != nil {
+		return nil, err_
+	}
 	out_ := make([]Layer, ln_)
 	for i_ := uint32(0); i_ < ln_; i_++ {
 		if tmp_, err_ := liftMemLayer(ctx, caller, callee, h, w_, lstT_.Elem, lptr_+i_*12); err_ != nil {
@@ -446,6 +512,9 @@ func liftMemListLayer(ctx context.Context, caller, callee *host.CallContext, h *
 func lowerFlatListLayer(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, stack []uint64, v []Layer) error {
 	lstT_ := ty.(wacogo.TypeList)
 	_ = lstT_
+	if err_ := host.CheckListSize(uint64(len(v)), 12); err_ != nil {
+		return err_
+	}
 	ln_ := uint32(len(v))
 	ptr_, err_ := callee.Realloc(ctx, 0, 0, 4, ln_*12)
 	if err_ != nil {
@@ -464,6 +533,9 @@ func lowerFlatListLayer(ctx context.Context, caller, callee *host.CallContext, h
 func lowerMemListLayer(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, ptr uint32, v []Layer) error {
 	lstT_ := ty.(wacogo.TypeList)
 	_ = lstT_
+	if err_ := host.CheckListSize(uint64(len(v)), 12); err_ != nil {
+		return err_
+	}
 	ln_ := uint32(len(v))
 	lptr_, err_ := callee.Realloc(ctx, 0, 0, 4, ln_*12)
 	if err_ != nil {
@@ -488,6 +560,9 @@ func toGoFlatListShape(ctx context.Context, cc *host.CallContext, h *host.Compon
 	_ = lstT_
 	ptr_ := uint32(stack[0])
 	ln_ := uint32(stack[1])
+	if err_ := host.CheckListRange(cc.Memory(), ptr_, ln_, 8, 4); err_ != nil {
+		return nil, err_
+	}
 	out_ := make([]Shape, ln_)
 	for i_ := uint32(0); i_ < ln_; i_++ {
 		if tmp_, err_ := toGoMemShape(ctx, cc, h, lstT_.Elem, ptr_+i_*8); err_ != nil {
@@ -514,6 +589,9 @@ func toGoMemListShape(ctx context.Context, cc *host.CallContext, h *host.Compone
 	} else {
 		ln_ = tmp_
 	}
+	if err_ := host.CheckListRange(cc.Memory(), lptr_, ln_, 8, 4); err_ != nil {
+		return nil, err_
+	}
 	out_ := make([]Shape, ln_)
 	for i_ := uint32(0); i_ < ln_; i_++ {
 		if tmp_, err_ := toGoMemShape(ctx, cc, h, lstT_.Elem, lptr_+i_*8); err_ != nil {
@@ -526,6 +604,9 @@ func toGoMemListShape(ctx context.Context, cc *host.CallContext, h *host.Compone
 }
 
 func fromGoFlatListShape(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, stack []uint64, v []Shape) error {
+	if err_ := host.CheckListSize(uint64(len(v)), 8); err_ != nil {
+		return err_
+	}
 	ln_ := uint32(len(v))
 	ptr_, err_ := cc.Realloc(ctx, 0, 0, 4, ln_*8)
 	if err_ != nil {
@@ -542,6 +623,9 @@ func fromGoFlatListShape(ctx context.Context, cc *host.CallContext, h *host.Comp
 }
 
 func fromGoMemListShape(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ptr uint32, v []Shape) error {
+	if err_ := host.CheckListSize(uint64(len(v)), 8); err_ != nil {
+		return err_
+	}
 	ln_ := uint32(len(v))
 	lptr_, err_ := cc.Realloc(ctx, 0, 0, 4, ln_*8)
 	if err_ != nil {
@@ -566,6 +650,9 @@ func liftFlatListShape(ctx context.Context, caller, callee *host.CallContext, h 
 	_ = lstT_
 	ptr_ := uint32(stack[0])
 	ln_ := uint32(stack[1])
+	if err_ := host.CheckListRange(callee.Memory(), ptr_, ln_, 8, 4); err_ != nil {
+		return nil, err_
+	}
 	out_ := make([]Shape, ln_)
 	for i_ := uint32(0); i_ < ln_; i_++ {
 		if tmp_, err_ := liftMemShape(ctx, caller, callee, h, w_, lstT_.Elem, ptr_+i_*8); err_ != nil {
@@ -592,6 +679,9 @@ func liftMemListShape(ctx context.Context, caller, callee *host.CallContext, h *
 	} else {
 		ln_ = tmp_
 	}
+	if err_ := host.CheckListRange(callee.Memory(), lptr_, ln_, 8, 4); err_ != nil {
+		return nil, err_
+	}
 	out_ := make([]Shape, ln_)
 	for i_ := uint32(0); i_ < ln_; i_++ {
 		if tmp_, err_ := liftMemShape(ctx, caller, callee, h, w_, lstT_.Elem, lptr_+i_*8); err_ != nil {
@@ -606,6 +696,9 @@ func liftMemListShape(ctx context.Context, caller, callee *host.CallContext, h *
 func lowerFlatListShape(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, stack []uint64, v []Shape) error {
 	lstT_ := ty.(wacogo.TypeList)
 	_ = lstT_
+	if err_ := host.CheckListSize(uint64(len(v)), 8); err_ != nil {
+		return err_
+	}
 	ln_ := uint32(len(v))
 	ptr_, err_ := callee.Realloc(ctx, 0, 0, 4, ln_*8)
 	if err_ != nil {
@@ -624,6 +717,9 @@ func lowerFlatListShape(ctx context.Context, caller, callee *host.CallContext, h
 func lowerMemListShape(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, ptr uint32, v []Shape) error {
 	lstT_ := ty.(wacogo.TypeList)
 	_ = lstT_
+	if err_ := host.CheckListSize(uint64(len(v)), 8); err_ != nil {
+		return err_
+	}
 	ln_ := uint32(len(v))
 	lptr_, err_ := callee.Realloc(ctx, 0, 0, 4, ln_*8)
 	if err_ != nil {
@@ -648,6 +744,9 @@ func toGoFlatOptionShape(ctx context.Context, cc *host.CallContext, h *host.Comp
 	_ = optT_
 	disc_ := uint32(stack[0])
 	var out_ OptionShape
+	if disc_ > 1 {
+		return OptionShape{}, fmt.Errorf("invalid discriminant %d", disc_)
+	}
 	if disc_ != 0 {
 		out_.IsSome = true
 		if tmp_, err_ := toGoFlatShape(ctx, cc, h, optT_.Inner, stack[1:3]); err_ != nil {
@@ -669,6 +768,9 @@ func toGoMemOptionShape(ctx context.Context, cc *host.CallContext, h *host.Compo
 		disc_ = tmp_
 	}
 	var out_ OptionShape
+	if disc_ > 1 {
+		return OptionShape{}, fmt.Errorf("invalid discriminant %d", disc_)
+	}
 	if disc_ != 0 {
 		out_.IsSome = true
 		if tmp_, err_ := toGoMemShape(ctx, cc, h, optT_.Inner, ptr+4); err_ != nil {
@@ -715,6 +817,9 @@ func liftFlatOptionShape(ctx context.Context, caller, callee *host.CallContext, 
 	_ = optT_
 	disc_ := uint32(stack[0])
 	var out_ OptionShape
+	if disc_ > 1 {
+		return OptionShape{}, fmt.Errorf("invalid discriminant %d", disc_)
+	}
 	if disc_ != 0 {
 		out_.IsSome = true
 		if tmp_, err_ := liftFlatShape(ctx, caller, callee, h, w_, optT_.Inner, stack[1:3]); err_ != nil {
@@ -736,6 +841,9 @@ func liftMemOptionShape(ctx context.Context, caller, callee *host.CallContext, h
 		disc_ = tmp_
 	}
 	var out_ OptionShape
+	if disc_ > 1 {
+		return OptionShape{}, fmt.Errorf("invalid discriminant %d", disc_)
+	}
 	if disc_ != 0 {
 		out_.IsSome = true
 		if tmp_, err_ := liftMemShape(ctx, caller, callee, h, w_, optT_.Inner, ptr+4); err_ != nil {
@@ -787,6 +895,9 @@ func toGoFlatResultDrawingShape(ctx context.Context, cc *host.CallContext, h *ho
 	resT_ := ty.(wacogo.TypeResult)
 	_ = resT_
 	disc_ := uint32(stack[0])
+	if disc_ > 1 {
+		return nil, fmt.Errorf("invalid discriminant %d", disc_)
+	}
 	if disc_ == 0 {
 		var okVal_ Drawing
 		if tmp_, err_ := toGoFlatDrawing(ctx, cc, h, resT_.Ok, stack[1:3]); err_ != nil {
@@ -814,6 +925,9 @@ func toGoMemResultDrawingShape(ctx context.Context, cc *host.CallContext, h *hos
 	} else {
 		disc_ = tmp_
 	}
+	if disc_ > 1 {
+		return nil, fmt.Errorf("invalid discriminant %d", disc_)
+	}
 	if disc_ == 0 {
 		var okVal_ Drawing
 		if tmp_, err_ := toGoMemDrawing(ctx, cc, h, resT_.Ok, ptr+4); err_ != nil {
@@ -833,6 +947,18 @@ func toGoMemResultDrawingShape(ctx context.Context, cc *host.CallContext, h *hos
 }
 
 func fromGoFlatResultDrawingShape(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, stack []uint64, v ResultDrawingShape) error {
+	switch p_ := v.(type) {
+	case *ResultDrawingShapeOk:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *ResultDrawingShapeErr:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	}
 	switch x := v.(type) {
 	case ResultDrawingShapeOk:
 		stack[0] = 0
@@ -851,6 +977,18 @@ func fromGoFlatResultDrawingShape(ctx context.Context, cc *host.CallContext, h *
 }
 
 func fromGoMemResultDrawingShape(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ptr uint32, v ResultDrawingShape) error {
+	switch p_ := v.(type) {
+	case *ResultDrawingShapeOk:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *ResultDrawingShapeErr:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	}
 	switch x := v.(type) {
 	case ResultDrawingShapeOk:
 		if ok_ := cc.Memory().WriteByte(ptr, 0); !ok_ {
@@ -876,6 +1014,9 @@ func liftFlatResultDrawingShape(ctx context.Context, caller, callee *host.CallCo
 	resT_ := ty.(wacogo.TypeResult)
 	_ = resT_
 	disc_ := uint32(stack[0])
+	if disc_ > 1 {
+		return nil, fmt.Errorf("invalid discriminant %d", disc_)
+	}
 	if disc_ == 0 {
 		var okVal_ Drawing
 		if tmp_, err_ := liftFlatDrawing(ctx, caller, callee, h, w_, resT_.Ok, stack[1:3]); err_ != nil {
@@ -903,6 +1044,9 @@ func liftMemResultDrawingShape(ctx context.Context, caller, callee *host.CallCon
 	} else {
 		disc_ = tmp_
 	}
+	if disc_ > 1 {
+		return nil, fmt.Errorf("invalid discriminant %d", disc_)
+	}
 	if disc_ == 0 {
 		var okVal_ Drawing
 		if tmp_, err_ := liftMemDrawing(ctx, caller, callee, h, w_, resT_.Ok, ptr+4); err_ != nil {
@@ -924,6 +1068,18 @@ func liftMemResultDrawingShape(ctx context.Context, caller, callee *host.CallCon
 func lowerFlatResultDrawingShape(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, stack []uint64, v ResultDrawingShape) error {
 	resT_ := ty.(wacogo.TypeResult)
 	_ = resT_
+	switch p_ := v.(type) {
+	case *ResultDrawingShapeOk:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *ResultDrawingShapeErr:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	}
 	switch x := v.(type) {
 	case ResultDrawingShapeOk:
 		stack[0] = 0
@@ -944,6 +1100,18 @@ func lowerFlatResultDrawingShape(ctx context.Context, caller, callee *host.CallC
 func lowerMemResultDrawingShape(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, ptr uint32, v ResultDrawingShape) error {
 	resT_ := ty.(wacogo.TypeResult)
 	_ = resT_
+	switch p_ := v.(type) {
+	case *ResultDrawingShapeOk:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *ResultDrawingShapeErr:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	}
 	switch x := v.(type) {
 	case ResultDrawingShapeOk:
 		if ok_ := callee.Memory().WriteByte(ptr, 0); !ok_ {
@@ -1189,6 +1357,18 @@ func toGoMemShape(ctx context.Context, cc *host.CallContext, h *host.ComponentIn
 }
 
 func fromGoFlatShape(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, stack []uint64, v Shape) error {
+	switch p_ := v.(type) {
+	case *ShapeCircle:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *ShapeSquare:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	}
 	switch x := v.(type) {
 	case ShapeCircle:
 		stack[0] = 0
@@ -1203,6 +1383,18 @@ func fromGoFlatShape(ctx context.Context, cc *host.CallContext, h *host.Componen
 }
 
 func fromGoMemShape(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ptr uint32, v Shape) error {
+	switch p_ := v.(type) {
+	case *ShapeCircle:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *ShapeSquare:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	}
 	switch x := v.(type) {
 	case ShapeCircle:
 		if ok_ := cc.Memory().WriteByte(ptr, uint8(0)); !ok_ {
@@ -1274,6 +1466,18 @@ func liftMemShape(ctx context.Context, caller, callee *host.CallContext, h *host
 func lowerFlatShape(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, stack []uint64, v Shape) error {
 	varT_ := ty.(wacogo.TypeVariant)
 	_ = varT_
+	switch p_ := v.(type) {
+	case *ShapeCircle:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *ShapeSquare:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	}
 	switch x := v.(type) {
 	case ShapeCircle:
 		stack[0] = 0
@@ -1290,6 +1494,18 @@ func lowerFlatShape(ctx context.Context, caller, callee *host.CallContext, h *ho
 func lowerMemShape(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, ptr uint32, v Shape) error {
 	varT_ := ty.(wacogo.TypeVariant)
 	_ = varT_
+	switch p_ := v.(type) {
+	case *ShapeCircle:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *ShapeSquare:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	}
 	switch x := v.(type) {
 	case ShapeCircle:
 		if ok_ := callee.Memory().WriteByte(ptr, uint8(0)); !ok_ {

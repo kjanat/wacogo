@@ -27,9 +27,9 @@ type ipNameLookupWrapper struct {
 // handles minted by callee during those calls.
 func WrapInstance(caller *host.ComponentInstance, callee *wacogo.ComponentInstance) IpNameLookup {
 	w_ := &ipNameLookupWrapper{callerInst: caller}
-	w_.fnResolveAddresses = host.WrapExportedFunc(callee.ExportedFunc("resolve-addresses"))
-	w_.fnResolveAddressStreamResolveNextAddress = host.WrapExportedFunc(callee.ExportedFunc("[method]resolve-address-stream.resolve-next-address"))
-	w_.fnResolveAddressStreamSubscribe = host.WrapExportedFunc(callee.ExportedFunc("[method]resolve-address-stream.subscribe"))
+	w_.fnResolveAddresses = host.LookupExport(callee, "resolve-addresses")
+	w_.fnResolveAddressStreamResolveNextAddress = host.LookupExport(callee, "[method]resolve-address-stream.resolve-next-address")
+	w_.fnResolveAddressStreamSubscribe = host.LookupExport(callee, "[method]resolve-address-stream.subscribe")
 	return w_
 }
 

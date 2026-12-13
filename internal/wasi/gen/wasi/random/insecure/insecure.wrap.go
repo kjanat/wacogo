@@ -24,8 +24,8 @@ type insecureWrapper struct {
 // handles minted by callee during those calls.
 func WrapInstance(caller *host.ComponentInstance, callee *wacogo.ComponentInstance) Insecure {
 	w_ := &insecureWrapper{callerInst: caller}
-	w_.fnGetInsecureRandomBytes = host.WrapExportedFunc(callee.ExportedFunc("get-insecure-random-bytes"))
-	w_.fnGetInsecureRandomU64 = host.WrapExportedFunc(callee.ExportedFunc("get-insecure-random-u64"))
+	w_.fnGetInsecureRandomBytes = host.LookupExport(callee, "get-insecure-random-bytes")
+	w_.fnGetInsecureRandomU64 = host.LookupExport(callee, "get-insecure-random-u64")
 	return w_
 }
 

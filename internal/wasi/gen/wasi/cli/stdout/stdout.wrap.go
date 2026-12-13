@@ -24,7 +24,7 @@ type stdoutWrapper struct {
 // handles minted by callee during those calls.
 func WrapInstance(caller *host.ComponentInstance, callee *wacogo.ComponentInstance) Stdout {
 	w_ := &stdoutWrapper{callerInst: caller}
-	w_.fnGetStdout = host.WrapExportedFunc(callee.ExportedFunc("get-stdout"))
+	w_.fnGetStdout = host.LookupExport(callee, "get-stdout")
 	return w_
 }
 

@@ -25,9 +25,9 @@ type counterhostWrapper struct {
 // handles minted by callee during those calls.
 func WrapInstance(caller *host.ComponentInstance, callee *wacogo.ComponentInstance) Counterhost {
 	w_ := &counterhostWrapper{callerInst: caller}
-	w_.fnNewCounter = host.WrapExportedFunc(callee.ExportedFunc("[constructor]counter"))
-	w_.fnCounterCurrent = host.WrapExportedFunc(callee.ExportedFunc("[method]counter.current"))
-	w_.fnCounterIncrement = host.WrapExportedFunc(callee.ExportedFunc("[method]counter.increment"))
+	w_.fnNewCounter = host.LookupExport(callee, "[constructor]counter")
+	w_.fnCounterCurrent = host.LookupExport(callee, "[method]counter.current")
+	w_.fnCounterIncrement = host.LookupExport(callee, "[method]counter.increment")
 	return w_
 }
 

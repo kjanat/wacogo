@@ -67,6 +67,9 @@ func toGoFlatResultU32String(ctx context.Context, cc *host.CallContext, h *host.
 	resT_ := ty.(wacogo.TypeResult)
 	_ = resT_
 	disc_ := uint32(stack[0])
+	if disc_ > 1 {
+		return nil, fmt.Errorf("invalid discriminant %d", disc_)
+	}
 	if disc_ == 0 {
 		var okVal_ uint32
 		okVal_ = uint32(stack[1])
@@ -90,6 +93,9 @@ func toGoMemResultU32String(ctx context.Context, cc *host.CallContext, h *host.C
 	} else {
 		disc_ = tmp_
 	}
+	if disc_ > 1 {
+		return nil, fmt.Errorf("invalid discriminant %d", disc_)
+	}
 	if disc_ == 0 {
 		var okVal_ uint32
 		if tmp_, ok_ := cc.Memory().ReadUint32Le(ptr + 4); !ok_ {
@@ -109,6 +115,18 @@ func toGoMemResultU32String(ctx context.Context, cc *host.CallContext, h *host.C
 }
 
 func fromGoFlatResultU32String(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, stack []uint64, v ResultU32String) error {
+	switch p_ := v.(type) {
+	case *ResultU32StringOk:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *ResultU32StringErr:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	}
 	switch x := v.(type) {
 	case ResultU32StringOk:
 		stack[0] = 0
@@ -126,6 +144,18 @@ func fromGoFlatResultU32String(ctx context.Context, cc *host.CallContext, h *hos
 }
 
 func fromGoMemResultU32String(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ptr uint32, v ResultU32String) error {
+	switch p_ := v.(type) {
+	case *ResultU32StringOk:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *ResultU32StringErr:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	}
 	switch x := v.(type) {
 	case ResultU32StringOk:
 		if ok_ := cc.Memory().WriteByte(ptr, 0); !ok_ {
@@ -151,6 +181,9 @@ func liftFlatResultU32String(ctx context.Context, caller, callee *host.CallConte
 	resT_ := ty.(wacogo.TypeResult)
 	_ = resT_
 	disc_ := uint32(stack[0])
+	if disc_ > 1 {
+		return nil, fmt.Errorf("invalid discriminant %d", disc_)
+	}
 	if disc_ == 0 {
 		var okVal_ uint32
 		okVal_ = uint32(stack[1])
@@ -174,6 +207,9 @@ func liftMemResultU32String(ctx context.Context, caller, callee *host.CallContex
 	} else {
 		disc_ = tmp_
 	}
+	if disc_ > 1 {
+		return nil, fmt.Errorf("invalid discriminant %d", disc_)
+	}
 	if disc_ == 0 {
 		var okVal_ uint32
 		if tmp_, ok_ := callee.Memory().ReadUint32Le(ptr + 4); !ok_ {
@@ -195,6 +231,18 @@ func liftMemResultU32String(ctx context.Context, caller, callee *host.CallContex
 func lowerFlatResultU32String(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, stack []uint64, v ResultU32String) error {
 	resT_ := ty.(wacogo.TypeResult)
 	_ = resT_
+	switch p_ := v.(type) {
+	case *ResultU32StringOk:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *ResultU32StringErr:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	}
 	switch x := v.(type) {
 	case ResultU32StringOk:
 		stack[0] = 0
@@ -214,6 +262,18 @@ func lowerFlatResultU32String(ctx context.Context, caller, callee *host.CallCont
 func lowerMemResultU32String(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, ptr uint32, v ResultU32String) error {
 	resT_ := ty.(wacogo.TypeResult)
 	_ = resT_
+	switch p_ := v.(type) {
+	case *ResultU32StringOk:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *ResultU32StringErr:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	}
 	switch x := v.(type) {
 	case ResultU32StringOk:
 		if ok_ := callee.Memory().WriteByte(ptr, 0); !ok_ {
@@ -368,13 +428,13 @@ func wrapDivide(f *Factory) host.Func {
 		_ = fnType_
 		a := uint32(stack[0])
 		b := uint32(stack[1])
-		result_, implErr_ := state_.impl.Divide(ctx, a, b)
-		if implErr_ != nil {
-			return fmt.Errorf("wacogo/witgen: divide: impl returned error: %w", implErr_)
-		}
 		outPtr_, rerr_ := cc.Realloc(ctx, 0, 0, 4, 12)
 		if rerr_ != nil {
 			return fmt.Errorf("wacogo/witgen: divide: realloc failed: %w", rerr_)
+		}
+		result_, implErr_ := state_.impl.Divide(ctx, a, b)
+		if implErr_ != nil {
+			return fmt.Errorf("wacogo/witgen: divide: impl returned error: %w", implErr_)
 		}
 		if err_ := fromGoMemResultU32String(ctx, cc, h, outPtr_, result_); err_ != nil {
 			return err_

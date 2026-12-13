@@ -26,10 +26,10 @@ type compoundsWrapper struct {
 // handles minted by callee during those calls.
 func WrapInstance(caller *host.ComponentInstance, callee *wacogo.ComponentInstance) Compounds {
 	w_ := &compoundsWrapper{callerInst: caller}
-	w_.fnBoxCounter = host.WrapExportedFunc(callee.ExportedFunc("box-counter"))
-	w_.fnNewCounters = host.WrapExportedFunc(callee.ExportedFunc("new-counters"))
-	w_.fnNewCounter = host.WrapExportedFunc(callee.ExportedFunc("[constructor]counter"))
-	w_.fnCounterGet = host.WrapExportedFunc(callee.ExportedFunc("[method]counter.get"))
+	w_.fnBoxCounter = host.LookupExport(callee, "box-counter")
+	w_.fnNewCounters = host.LookupExport(callee, "new-counters")
+	w_.fnNewCounter = host.LookupExport(callee, "[constructor]counter")
+	w_.fnCounterGet = host.LookupExport(callee, "[method]counter.get")
 	return w_
 }
 

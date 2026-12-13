@@ -353,6 +353,7 @@ return string(bs_), nil
 		fmt.Fprintf(w, "_ = lstT_\n")
 		fmt.Fprintf(w, "ptr_ := uint32(stack[0])\n")
 		fmt.Fprintf(w, "ln_ := uint32(stack[1])\n")
+		fmt.Fprintf(w, "if err_ := host.CheckListRange(callee.Memory(), ptr_, ln_, %d, %d); err_ != nil { %s }\n", elemSize, Align(v.Elem), sink.Emit("err_"))
 		fmt.Fprintf(w, "out_ := make([]%s, ln_)\n", elemTy)
 		if p, ok := v.Elem.(Prim); ok {
 			emitBulkPrimListRead(w, p, "out_", "ptr_", "callee.Memory()", helperName, "elem", sink)
@@ -427,6 +428,7 @@ return string(bs_), nil
 		fmt.Fprintf(w, "%s\n", primMemReadStmt(PrimU32, "lptr_", "ptr", "callee.Memory()", helperName, "list ptr", sink))
 		fmt.Fprintf(w, "var ln_ uint32\n")
 		fmt.Fprintf(w, "%s\n", primMemReadStmt(PrimU32, "ln_", "ptr + 4", "callee.Memory()", helperName, "list len", sink))
+		fmt.Fprintf(w, "if err_ := host.CheckListRange(callee.Memory(), lptr_, ln_, %d, %d); err_ != nil { %s }\n", elemSize, Align(v.Elem), sink.Emit("err_"))
 		fmt.Fprintf(w, "out_ := make([]%s, ln_)\n", elemTy)
 		if p, ok := v.Elem.(Prim); ok {
 			emitBulkPrimListRead(w, p, "out_", "lptr_", "callee.Memory()", helperName, "list elem", sink)
@@ -504,6 +506,7 @@ stack[1] = uint64(len(bs_))
 		elemAlign := Align(v.Elem)
 		fmt.Fprintf(w, "lstT_ := ty.(wacogo.TypeList)\n")
 		fmt.Fprintf(w, "_ = lstT_\n")
+		fmt.Fprintf(w, "if err_ := host.CheckListSize(uint64(len(v)), %d); err_ != nil { %s }\n", elemSize, sink.Emit("err_"))
 		fmt.Fprintf(w, "ln_ := uint32(len(v))\n")
 		fmt.Fprintf(w, "ptr_, err_ := callee.Realloc(ctx, 0, 0, %d, ln_*%d)\n", elemAlign, elemSize)
 		fmt.Fprintf(w, "if err_ != nil {\n%s\n}\n",
@@ -576,6 +579,7 @@ if ok_ := callee.Memory().Write(sptr_, bs_); !ok_ {
 		elemAlign := Align(v.Elem)
 		fmt.Fprintf(w, "lstT_ := ty.(wacogo.TypeList)\n")
 		fmt.Fprintf(w, "_ = lstT_\n")
+		fmt.Fprintf(w, "if err_ := host.CheckListSize(uint64(len(v)), %d); err_ != nil { %s }\n", elemSize, sink.Emit("err_"))
 		fmt.Fprintf(w, "ln_ := uint32(len(v))\n")
 		fmt.Fprintf(w, "lptr_, err_ := callee.Realloc(ctx, 0, 0, %d, ln_*%d)\n", elemAlign, elemSize)
 		fmt.Fprintf(w, "if err_ != nil {\n%s\n}\n",
@@ -730,9 +734,13 @@ func emitTrampolineUserCall(w *strings.Builder, witName string, result Type, cal
 		fmt.Fprintf(w, "\t\tif err_ := %s; err_ != nil { return fmt.Errorf(\"wacogo/witgen: %s: impl returned error: %%w\", err_) }\n", callExpr, witName)
 		return
 	}
+	if FlatSlots(result) > 1 {
+		fmt.Fprintf(w, "outPtr_, rerr_ := cc.Realloc(ctx,0,0,%d,%d)\n", Align(result), Size(result))
+		fmt.Fprintf(w, "if rerr_ != nil { return fmt.Errorf(\"wacogo/witgen: %s: realloc failed: %%w\",rerr_) }\n", witName)
+	}
 	fmt.Fprintf(w, "\t\tresult_, implErr_ := %s\n", callExpr)
 	fmt.Fprintf(w, "\t\tif implErr_ != nil { return fmt.Errorf(\"wacogo/witgen: %s: impl returned error: %%w\", implErr_) }\n", witName)
-	emitWrapLowerResultGeneric(w, witName, result, "result_", "rerr_")
+	emitWrapLowerResultGeneric(w, witName, result, "result_")
 }
 
 // emitTrampolineParamLift emits the lift code for a single trampoline
@@ -866,12 +874,8 @@ func emitResourceParamLift(w *strings.Builder, goName string, rt *TypeResource, 
 // realloc+lowerMem with the pointer placed in stack[0]. errVar is the
 // local name for the realloc error variable — pass a fresh name when
 // an outer `err` is already in scope.
-func emitWrapLowerResultGeneric(w *strings.Builder, witName string, t Type, valExpr, errVar string) {
+func emitWrapLowerResultGeneric(w *strings.Builder, witName string, t Type, valExpr string) {
 	if FlatSlots(t) > 1 {
-		sz := Size(t)
-		al := Align(t)
-		fmt.Fprintf(w, "\t\toutPtr_, %s := cc.Realloc(ctx, 0, 0, %d, %d)\n", errVar, al, sz)
-		fmt.Fprintf(w, "\t\tif %s != nil { return fmt.Errorf(\"wacogo/witgen: %s: realloc failed: %%w\", %s) }\n", errVar, witName, errVar)
 		fmt.Fprintf(w, "\t\tif err_ := fromGoMem%s(ctx, cc, h, outPtr_, %s); err_ != nil { return err_ }\n", TypeName(t), valExpr)
 		fmt.Fprint(w, "\t\tstack[0] = uint64(outPtr_)\n")
 		return
@@ -1192,7 +1196,7 @@ func emitImportedResourceForwarder(w *strings.Builder, imp ImportRef, ir Importe
 // the same lift/lower closure shape as wrap.go method bodies, but
 // dispatches via the precomputed f.fns.fn<M> against the lender
 // instance using f.caller as the host wrapper. The hidden self
-// borrow<R> argument is encoded as f.rh.HandleID() in stack[0].
+// borrow<R> argument is lent to the defining instance and encoded in stack[0].
 func emitForwarderMethod(w *strings.Builder, ir ImportedResource, m ResourceMethod, reserved map[string]bool) {
 	sig := buildMethodSignature(m.GoName, m.Params, m.Result, reserved)
 	fmt.Fprintf(w, "func (f *%s) %s {\n", ir.ForwarderType, sig)
@@ -1218,7 +1222,7 @@ func emitForwarderBody(w *strings.Builder, ir ImportedResource, m ResourceMethod
 	fmt.Fprintf(w, "\t\tcallErr_ := f.fns.fn%s.CallRaw(ctx, f.caller,\n", m.GoName)
 	// write closure: self + params
 	fmt.Fprint(w, "\t\t\tfunc(caller, callee *host.CallContext, stack []uint64) error {\n")
-	fmt.Fprint(w, "\t\t\t\tstack[0] = uint64(f.rh.HandleID())\n")
+	fmt.Fprint(w, "self_, err_ := f.rh.LendTo(callee.TransferTarget(),callee.Task())\nif err_ != nil { return err_ }\nstack[0] = uint64(self_.HandleID())\n")
 	off := 1
 	fnExpr := "f.fns.fn" + m.GoName
 	for i, p := range m.Params {
@@ -1270,6 +1274,7 @@ return string(bs_), nil
 		fmt.Fprintf(w, "_ = lstT_\n")
 		fmt.Fprintf(w, "ptr_ := uint32(stack[0])\n")
 		fmt.Fprintf(w, "ln_ := uint32(stack[1])\n")
+		fmt.Fprintf(w, "if err_ := host.CheckListRange(cc.Memory(), ptr_, ln_, %d, %d); err_ != nil { %s }\n", elemSize, Align(v.Elem), sink.Emit("err_"))
 		fmt.Fprintf(w, "out_ := make([]%s, ln_)\n", elemTy)
 		if p, ok := v.Elem.(Prim); ok {
 			emitBulkPrimListRead(w, p, "out_", "ptr_", "cc.Memory()", helperName, "elem", sink)
@@ -1346,6 +1351,7 @@ return string(bs_), nil
 		fmt.Fprintf(w, "%s\n", primMemReadStmt(PrimU32, "lptr_", "ptr", "cc.Memory()", helperName, "list ptr", sink))
 		fmt.Fprintf(w, "var ln_ uint32\n")
 		fmt.Fprintf(w, "%s\n", primMemReadStmt(PrimU32, "ln_", "ptr + 4", "cc.Memory()", helperName, "list len", sink))
+		fmt.Fprintf(w, "if err_ := host.CheckListRange(cc.Memory(), lptr_, ln_, %d, %d); err_ != nil { %s }\n", elemSize, Align(v.Elem), sink.Emit("err_"))
 		fmt.Fprintf(w, "out_ := make([]%s, ln_)\n", elemTy)
 		if p, ok := v.Elem.(Prim); ok {
 			emitBulkPrimListRead(w, p, "out_", "lptr_", "cc.Memory()", helperName, "list elem", sink)
@@ -1420,6 +1426,7 @@ stack[1] = uint64(len(bs_))
 	case *TypeList:
 		elemSize := Size(v.Elem)
 		elemAlign := Align(v.Elem)
+		fmt.Fprintf(w, "if err_ := host.CheckListSize(uint64(len(v)), %d); err_ != nil { %s }\n", elemSize, sink.Emit("err_"))
 		fmt.Fprintf(w, "ln_ := uint32(len(v))\n")
 		fmt.Fprintf(w, "ptr_, err_ := cc.Realloc(ctx, 0, 0, %d, ln_*%d)\n", elemAlign, elemSize)
 		fmt.Fprintf(w, "if err_ != nil {\n%s\n}\n",
@@ -1486,6 +1493,7 @@ if ok_ := cc.Memory().Write(sptr_, bs_); !ok_ {
 	case *TypeList:
 		elemSize := Size(v.Elem)
 		elemAlign := Align(v.Elem)
+		fmt.Fprintf(w, "if err_ := host.CheckListSize(uint64(len(v)), %d); err_ != nil { %s }\n", elemSize, sink.Emit("err_"))
 		fmt.Fprintf(w, "ln_ := uint32(len(v))\n")
 		fmt.Fprintf(w, "lptr_, err_ := cc.Realloc(ctx, 0, 0, %d, ln_*%d)\n", elemAlign, elemSize)
 		fmt.Fprintf(w, "if err_ != nil {\n%s\n}\n",
@@ -1844,6 +1852,7 @@ func emitToGoFlatOption(w *strings.Builder, v *TypeOption, helperName string, si
 	fmt.Fprintf(w, "_ = optT_\n")
 	fmt.Fprintf(w, "disc_ := uint32(stack[0])\n")
 	fmt.Fprintf(w, "var out_ %s\n", GoTypeOf(v))
+	fmt.Fprintf(w, "if disc_ > 1 { %s }\n", sink.Emit(`fmt.Errorf("invalid discriminant %d",disc_)`))
 	fmt.Fprintf(w, "if disc_ != 0 {\n")
 	fmt.Fprintf(w, "\tout_.IsSome = true\n")
 	emitFlatSlotReadIntoToGo(w, v.Elem, "out_.Value", 1, elemSlots, helperName, "Some payload", sink, "\t", "optT_.Inner")
@@ -1859,6 +1868,7 @@ func emitToGoFlatResult(w *strings.Builder, v *TypeResult, helperName string, si
 	fmt.Fprintf(w, "resT_ := ty.(wacogo.TypeResult)\n")
 	fmt.Fprintf(w, "_ = resT_\n")
 	fmt.Fprintf(w, "disc_ := uint32(stack[0])\n")
+	fmt.Fprintf(w, "if disc_ > 1 { %s }\n", sink.Emit(`fmt.Errorf("invalid discriminant %d",disc_)`))
 	fmt.Fprintf(w, "if disc_ == 0 {\n")
 	if v.OK != nil {
 		okSlots := FlatSlots(v.OK)
@@ -1912,6 +1922,7 @@ func emitToGoMemOption(w *strings.Builder, v *TypeOption, helperName string, sin
 	fmt.Fprintf(w, "var disc_ uint8\n")
 	fmt.Fprintf(w, "%s\n", primMemReadStmt(PrimU8, "disc_", "ptr", "cc.Memory()", helperName, "discriminant", sink))
 	fmt.Fprintf(w, "var out_ %s\n", GoTypeOf(v))
+	fmt.Fprintf(w, "if disc_ > 1 { %s }\n", sink.Emit(`fmt.Errorf("invalid discriminant %d",disc_)`))
 	fmt.Fprintf(w, "if disc_ != 0 {\n")
 	fmt.Fprintf(w, "\tout_.IsSome = true\n")
 	emitElemReadIntoToGo(w, v.Elem, "out_.Value", payloadPtr, helperName, "Some payload", sink, "\t", "optT_.Inner")
@@ -1932,6 +1943,7 @@ func emitToGoMemResult(w *strings.Builder, v *TypeResult, helperName string, sin
 	fmt.Fprintf(w, "_ = resT_\n")
 	fmt.Fprintf(w, "var disc_ uint8\n")
 	fmt.Fprintf(w, "%s\n", primMemReadStmt(PrimU8, "disc_", "ptr", "cc.Memory()", helperName, "discriminant", sink))
+	fmt.Fprintf(w, "if disc_ > 1 { %s }\n", sink.Emit(`fmt.Errorf("invalid discriminant %d",disc_)`))
 	fmt.Fprintf(w, "if disc_ == 0 {\n")
 	if v.OK != nil {
 		fmt.Fprintf(w, "\tvar okVal_ %s\n", GoTypeOf(v.OK))
@@ -2004,6 +2016,7 @@ func emitFromGoFlatResult(w *strings.Builder, v *TypeResult, helperName string, 
 		errSlots = FlatSlots(v.Err)
 	}
 	joinedSlots := max(errSlots, okSlots)
+	emitPointerCases(w, v, sink)
 	fmt.Fprintf(w, "switch x := v.(type) {\n")
 	fmt.Fprintf(w, "case %s:\n", okName)
 	fmt.Fprintf(w, "\tstack[0] = 0\n")
@@ -2039,6 +2052,7 @@ func emitFromGoFlatResult(w *strings.Builder, v *TypeResult, helperName string, 
 // emitFromGoFlatVariant emits the body for a *TypeVariant in flat encode mode.
 func emitFromGoFlatVariant(w *strings.Builder, v *TypeVariant, helperName string, sink errSinkLower) {
 	totalSlots := FlatSlots(v) - 1
+	emitPointerCases(w, v, sink)
 	fmt.Fprint(w, "switch x := v.(type) {\n")
 	for i, c := range v.Cases {
 		fmt.Fprintf(w, "case %s:\n", variantCaseName(v, c))
@@ -2083,6 +2097,7 @@ func emitFromGoMemResult(w *strings.Builder, v *TypeResult, helperName string, s
 	if payloadOffset > 0 {
 		payloadPtr = fmt.Sprintf("ptr + %d", payloadOffset)
 	}
+	emitPointerCases(w, v, sink)
 	fmt.Fprintf(w, "switch x := v.(type) {\n")
 	fmt.Fprintf(w, "case %s:\n", okName)
 	fmt.Fprintf(w, "\t%s\n", primMemWriteStmtErr(PrimU8, "ptr", "0", "cc.Memory()", helperName, "discriminant", sink))
@@ -2110,6 +2125,7 @@ func emitFromGoMemVariant(w *strings.Builder, v *TypeVariant, helperName string,
 	if payloadOffset > 0 {
 		payloadPtr = fmt.Sprintf("ptr + %d", payloadOffset)
 	}
+	emitPointerCases(w, v, sink)
 	fmt.Fprint(w, "switch x := v.(type) {\n")
 	for i, c := range v.Cases {
 		fmt.Fprintf(w, "case %s:\n", variantCaseName(v, c))
@@ -2427,6 +2443,7 @@ func emitLiftFlatOption(w *strings.Builder, v *TypeOption, helperName string, si
 	fmt.Fprintf(w, "_ = optT_\n")
 	fmt.Fprintf(w, "disc_ := uint32(stack[0])\n")
 	fmt.Fprintf(w, "var out_ %s\n", GoTypeOf(v))
+	fmt.Fprintf(w, "if disc_ > 1 { %s }\n", sink.Emit(`fmt.Errorf("invalid discriminant %d",disc_)`))
 	fmt.Fprintf(w, "if disc_ != 0 {\n")
 	fmt.Fprintf(w, "\tout_.IsSome = true\n")
 	emitFlatSlotReadIntoLift(w, v.Elem, "out_.Value", 1, elemSlots, helperName, "Some payload", sink, "\t", "optT_.Inner")
@@ -2442,6 +2459,7 @@ func emitLiftFlatResult(w *strings.Builder, v *TypeResult, helperName string, si
 	fmt.Fprintf(w, "resT_ := ty.(wacogo.TypeResult)\n")
 	fmt.Fprintf(w, "_ = resT_\n")
 	fmt.Fprintf(w, "disc_ := uint32(stack[0])\n")
+	fmt.Fprintf(w, "if disc_ > 1 { %s }\n", sink.Emit(`fmt.Errorf("invalid discriminant %d",disc_)`))
 	fmt.Fprintf(w, "if disc_ == 0 {\n")
 	if v.OK != nil {
 		okSlots := FlatSlots(v.OK)
@@ -2495,6 +2513,7 @@ func emitLiftMemOption(w *strings.Builder, v *TypeOption, helperName string, sin
 	fmt.Fprintf(w, "var disc_ uint8\n")
 	fmt.Fprintf(w, "%s\n", primMemReadStmt(PrimU8, "disc_", "ptr", "callee.Memory()", helperName, "discriminant", sink))
 	fmt.Fprintf(w, "var out_ %s\n", GoTypeOf(v))
+	fmt.Fprintf(w, "if disc_ > 1 { %s }\n", sink.Emit(`fmt.Errorf("invalid discriminant %d",disc_)`))
 	fmt.Fprintf(w, "if disc_ != 0 {\n")
 	fmt.Fprintf(w, "\tout_.IsSome = true\n")
 	emitElemReadIntoLift(w, v.Elem, "out_.Value", payloadPtr, helperName, "Some payload", sink, "\t", "optT_.Inner")
@@ -2515,6 +2534,7 @@ func emitLiftMemResult(w *strings.Builder, v *TypeResult, helperName string, sin
 	fmt.Fprintf(w, "_ = resT_\n")
 	fmt.Fprintf(w, "var disc_ uint8\n")
 	fmt.Fprintf(w, "%s\n", primMemReadStmt(PrimU8, "disc_", "ptr", "callee.Memory()", helperName, "discriminant", sink))
+	fmt.Fprintf(w, "if disc_ > 1 { %s }\n", sink.Emit(`fmt.Errorf("invalid discriminant %d",disc_)`))
 	fmt.Fprintf(w, "if disc_ == 0 {\n")
 	if v.OK != nil {
 		fmt.Fprintf(w, "\tvar okVal_ %s\n", GoTypeOf(v.OK))
@@ -2592,6 +2612,7 @@ func emitLowerFlatResult(w *strings.Builder, v *TypeResult, helperName string, s
 	joinedSlots := max(errSlots, okSlots)
 	fmt.Fprintf(w, "resT_ := ty.(wacogo.TypeResult)\n")
 	fmt.Fprintf(w, "_ = resT_\n")
+	emitPointerCases(w, v, sink)
 	fmt.Fprintf(w, "switch x := v.(type) {\n")
 	fmt.Fprintf(w, "case %s:\n", okName)
 	fmt.Fprintf(w, "\tstack[0] = 0\n")
@@ -2629,6 +2650,7 @@ func emitLowerFlatVariant(w *strings.Builder, v *TypeVariant, helperName string,
 	totalSlots := FlatSlots(v) - 1
 	fmt.Fprintf(w, "varT_ := ty.(wacogo.TypeVariant)\n")
 	fmt.Fprintf(w, "_ = varT_\n")
+	emitPointerCases(w, v, sink)
 	fmt.Fprint(w, "switch x := v.(type) {\n")
 	for i, c := range v.Cases {
 		fmt.Fprintf(w, "case %s:\n", variantCaseName(v, c))
@@ -2678,6 +2700,7 @@ func emitLowerMemResult(w *strings.Builder, v *TypeResult, helperName string, si
 	}
 	fmt.Fprintf(w, "resT_ := ty.(wacogo.TypeResult)\n")
 	fmt.Fprintf(w, "_ = resT_\n")
+	emitPointerCases(w, v, sink)
 	fmt.Fprintf(w, "switch x := v.(type) {\n")
 	fmt.Fprintf(w, "case %s:\n", okName)
 	fmt.Fprintf(w, "\t%s\n", primMemWriteStmtErr(PrimU8, "ptr", "0", "callee.Memory()", helperName, "discriminant", sink))
@@ -2843,6 +2866,7 @@ func emitLowerMemVariant(w *strings.Builder, v *TypeVariant, helperName string, 
 	}
 	fmt.Fprintf(w, "varT_ := ty.(wacogo.TypeVariant)\n")
 	fmt.Fprintf(w, "_ = varT_\n")
+	emitPointerCases(w, v, sink)
 	fmt.Fprint(w, "switch x := v.(type) {\n")
 	for i, c := range v.Cases {
 		fmt.Fprintf(w, "case %s:\n", variantCaseName(v, c))
@@ -2938,4 +2962,22 @@ func emitBulkPrimListWrite(w *strings.Builder, p Prim, srcVar, baseVar, memExpr,
 		return
 	}
 	fmt.Fprintf(w, "for i_, e_ := range %s {\n\to_ := i_ * %d\n\t%s\n}\n", srcVar, size, write)
+}
+
+// Both a value and its pointer satisfy a value-receiver marker interface.
+func emitPointerCases(w *strings.Builder, t Type, sink errSinkLower) {
+	fmt.Fprint(w, "switch p_ := v.(type) {\n")
+	emit := func(name string) {
+		fmt.Fprintf(w, "case *%s: if p_ == nil { %s }; v = *p_\n", name, sink.Emit(`fmt.Errorf("nil variant case")`))
+	}
+	switch v := t.(type) {
+	case *TypeResult:
+		emit(ResultCaseGoName(v, "Ok"))
+		emit(ResultCaseGoName(v, "Err"))
+	case *TypeVariant:
+		for _, c := range v.Cases {
+			emit(variantCaseName(v, c))
+		}
+	}
+	fmt.Fprint(w, "}\n")
 }

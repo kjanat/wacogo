@@ -23,7 +23,7 @@ type maybeWrapper struct {
 // handles minted by callee during those calls.
 func WrapInstance(caller *host.ComponentInstance, callee *wacogo.ComponentInstance) Maybe {
 	w_ := &maybeWrapper{callerInst: caller}
-	w_.fnFind = host.WrapExportedFunc(callee.ExportedFunc("find"))
+	w_.fnFind = host.LookupExport(callee, "find")
 	return w_
 }
 

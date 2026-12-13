@@ -27,10 +27,10 @@ type monotonicClockWrapper struct {
 // handles minted by callee during those calls.
 func WrapInstance(caller *host.ComponentInstance, callee *wacogo.ComponentInstance) MonotonicClock {
 	w_ := &monotonicClockWrapper{callerInst: caller}
-	w_.fnNow = host.WrapExportedFunc(callee.ExportedFunc("now"))
-	w_.fnResolution = host.WrapExportedFunc(callee.ExportedFunc("resolution"))
-	w_.fnSubscribeDuration = host.WrapExportedFunc(callee.ExportedFunc("subscribe-duration"))
-	w_.fnSubscribeInstant = host.WrapExportedFunc(callee.ExportedFunc("subscribe-instant"))
+	w_.fnNow = host.LookupExport(callee, "now")
+	w_.fnResolution = host.LookupExport(callee, "resolution")
+	w_.fnSubscribeDuration = host.LookupExport(callee, "subscribe-duration")
+	w_.fnSubscribeInstant = host.LookupExport(callee, "subscribe-instant")
 	return w_
 }
 

@@ -24,7 +24,7 @@ type instanceNetworkWrapper struct {
 // handles minted by callee during those calls.
 func WrapInstance(caller *host.ComponentInstance, callee *wacogo.ComponentInstance) InstanceNetwork {
 	w_ := &instanceNetworkWrapper{callerInst: caller}
-	w_.fnInstanceNetwork = host.WrapExportedFunc(callee.ExportedFunc("instance-network"))
+	w_.fnInstanceNetwork = host.LookupExport(callee, "instance-network")
 	return w_
 }
 

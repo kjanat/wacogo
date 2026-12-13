@@ -311,7 +311,13 @@ type DescriptorHandle struct {
 
 // Drop releases the resource. Idempotent — safe to call on a never-used
 // or already-dropped handle.
-func (h *DescriptorHandle) Drop(ctx context.Context) error { return h.state.drop(ctx) }
+func (h *DescriptorHandle) Drop(ctx context.Context) error {
+	state := h.state
+	if _, ok := state.(*unregisteredHandleState); ok {
+		h.Invalidate()
+	}
+	return state.drop(ctx)
+}
 
 // Invalidate marks the handle as transferred so it cannot be reused.
 // Generated bind/wrap code calls this after passing the handle into a
@@ -434,7 +440,13 @@ type DirectoryEntryStreamHandle struct {
 
 // Drop releases the resource. Idempotent — safe to call on a never-used
 // or already-dropped handle.
-func (h *DirectoryEntryStreamHandle) Drop(ctx context.Context) error { return h.state.drop(ctx) }
+func (h *DirectoryEntryStreamHandle) Drop(ctx context.Context) error {
+	state := h.state
+	if _, ok := state.(*unregisteredHandleState); ok {
+		h.Invalidate()
+	}
+	return state.drop(ctx)
+}
 
 // Invalidate marks the handle as transferred so it cannot be reused.
 // Generated bind/wrap code calls this after passing the handle into a

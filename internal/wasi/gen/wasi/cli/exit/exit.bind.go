@@ -72,6 +72,9 @@ func toGoFlatResult__(ctx context.Context, cc *host.CallContext, h *host.Compone
 	resT_ := ty.(wacogo.TypeResult)
 	_ = resT_
 	disc_ := uint32(stack[0])
+	if disc_ > 1 {
+		return nil, fmt.Errorf("invalid discriminant %d", disc_)
+	}
 	if disc_ == 0 {
 		return Result__Ok{}, nil
 	}
@@ -87,6 +90,9 @@ func toGoMemResult__(ctx context.Context, cc *host.CallContext, h *host.Componen
 	} else {
 		disc_ = tmp_
 	}
+	if disc_ > 1 {
+		return nil, fmt.Errorf("invalid discriminant %d", disc_)
+	}
 	if disc_ == 0 {
 		return Result__Ok{}, nil
 	}
@@ -94,6 +100,18 @@ func toGoMemResult__(ctx context.Context, cc *host.CallContext, h *host.Componen
 }
 
 func fromGoFlatResult__(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, stack []uint64, v Result__) error {
+	switch p_ := v.(type) {
+	case *Result__Ok:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *Result__Err:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	}
 	switch x := v.(type) {
 	case Result__Ok:
 		stack[0] = 0
@@ -108,6 +126,18 @@ func fromGoFlatResult__(ctx context.Context, cc *host.CallContext, h *host.Compo
 }
 
 func fromGoMemResult__(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ptr uint32, v Result__) error {
+	switch p_ := v.(type) {
+	case *Result__Ok:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *Result__Err:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	}
 	switch x := v.(type) {
 	case Result__Ok:
 		if ok_ := cc.Memory().WriteByte(ptr, 0); !ok_ {
@@ -129,6 +159,9 @@ func liftFlatResult__(ctx context.Context, caller, callee *host.CallContext, h *
 	resT_ := ty.(wacogo.TypeResult)
 	_ = resT_
 	disc_ := uint32(stack[0])
+	if disc_ > 1 {
+		return nil, fmt.Errorf("invalid discriminant %d", disc_)
+	}
 	if disc_ == 0 {
 		return Result__Ok{}, nil
 	}
@@ -144,6 +177,9 @@ func liftMemResult__(ctx context.Context, caller, callee *host.CallContext, h *h
 	} else {
 		disc_ = tmp_
 	}
+	if disc_ > 1 {
+		return nil, fmt.Errorf("invalid discriminant %d", disc_)
+	}
 	if disc_ == 0 {
 		return Result__Ok{}, nil
 	}
@@ -153,6 +189,18 @@ func liftMemResult__(ctx context.Context, caller, callee *host.CallContext, h *h
 func lowerFlatResult__(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, stack []uint64, v Result__) error {
 	resT_ := ty.(wacogo.TypeResult)
 	_ = resT_
+	switch p_ := v.(type) {
+	case *Result__Ok:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *Result__Err:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	}
 	switch x := v.(type) {
 	case Result__Ok:
 		stack[0] = 0
@@ -169,6 +217,18 @@ func lowerFlatResult__(ctx context.Context, caller, callee *host.CallContext, h 
 func lowerMemResult__(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, ptr uint32, v Result__) error {
 	resT_ := ty.(wacogo.TypeResult)
 	_ = resT_
+	switch p_ := v.(type) {
+	case *Result__Ok:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *Result__Err:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	}
 	switch x := v.(type) {
 	case Result__Ok:
 		if ok_ := callee.Memory().WriteByte(ptr, 0); !ok_ {

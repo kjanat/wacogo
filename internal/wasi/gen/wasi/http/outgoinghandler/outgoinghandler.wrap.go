@@ -24,7 +24,7 @@ type outgoingHandlerWrapper struct {
 // handles minted by callee during those calls.
 func WrapInstance(caller *host.ComponentInstance, callee *wacogo.ComponentInstance) OutgoingHandler {
 	w_ := &outgoingHandlerWrapper{callerInst: caller}
-	w_.fnHandle = host.WrapExportedFunc(callee.ExportedFunc("handle"))
+	w_.fnHandle = host.LookupExport(callee, "handle")
 	return w_
 }
 

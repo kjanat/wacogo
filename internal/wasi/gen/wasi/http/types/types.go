@@ -170,7 +170,13 @@ type FieldsHandle struct {
 
 // Drop releases the resource. Idempotent — safe to call on a never-used
 // or already-dropped handle.
-func (h *FieldsHandle) Drop(ctx context.Context) error { return h.state.drop(ctx) }
+func (h *FieldsHandle) Drop(ctx context.Context) error {
+	state := h.state
+	if _, ok := state.(*unregisteredHandleState); ok {
+		h.Invalidate()
+	}
+	return state.drop(ctx)
+}
 
 // Invalidate marks the handle as transferred so it cannot be reused.
 // Generated bind/wrap code calls this after passing the handle into a
@@ -311,7 +317,13 @@ type IncomingRequestHandle struct {
 
 // Drop releases the resource. Idempotent — safe to call on a never-used
 // or already-dropped handle.
-func (h *IncomingRequestHandle) Drop(ctx context.Context) error { return h.state.drop(ctx) }
+func (h *IncomingRequestHandle) Drop(ctx context.Context) error {
+	state := h.state
+	if _, ok := state.(*unregisteredHandleState); ok {
+		h.Invalidate()
+	}
+	return state.drop(ctx)
+}
 
 // Invalidate marks the handle as transferred so it cannot be reused.
 // Generated bind/wrap code calls this after passing the handle into a
@@ -476,7 +488,13 @@ type OutgoingRequestHandle struct {
 
 // Drop releases the resource. Idempotent — safe to call on a never-used
 // or already-dropped handle.
-func (h *OutgoingRequestHandle) Drop(ctx context.Context) error { return h.state.drop(ctx) }
+func (h *OutgoingRequestHandle) Drop(ctx context.Context) error {
+	state := h.state
+	if _, ok := state.(*unregisteredHandleState); ok {
+		h.Invalidate()
+	}
+	return state.drop(ctx)
+}
 
 // Invalidate marks the handle as transferred so it cannot be reused.
 // Generated bind/wrap code calls this after passing the handle into a
@@ -619,7 +637,13 @@ type RequestOptionsHandle struct {
 
 // Drop releases the resource. Idempotent — safe to call on a never-used
 // or already-dropped handle.
-func (h *RequestOptionsHandle) Drop(ctx context.Context) error { return h.state.drop(ctx) }
+func (h *RequestOptionsHandle) Drop(ctx context.Context) error {
+	state := h.state
+	if _, ok := state.(*unregisteredHandleState); ok {
+		h.Invalidate()
+	}
+	return state.drop(ctx)
+}
 
 // Invalidate marks the handle as transferred so it cannot be reused.
 // Generated bind/wrap code calls this after passing the handle into a
@@ -755,7 +779,13 @@ type ResponseOutparamHandle struct {
 
 // Drop releases the resource. Idempotent — safe to call on a never-used
 // or already-dropped handle.
-func (h *ResponseOutparamHandle) Drop(ctx context.Context) error { return h.state.drop(ctx) }
+func (h *ResponseOutparamHandle) Drop(ctx context.Context) error {
+	state := h.state
+	if _, ok := state.(*unregisteredHandleState); ok {
+		h.Invalidate()
+	}
+	return state.drop(ctx)
+}
 
 // Invalidate marks the handle as transferred so it cannot be reused.
 // Generated bind/wrap code calls this after passing the handle into a
@@ -889,7 +919,13 @@ type IncomingResponseHandle struct {
 
 // Drop releases the resource. Idempotent — safe to call on a never-used
 // or already-dropped handle.
-func (h *IncomingResponseHandle) Drop(ctx context.Context) error { return h.state.drop(ctx) }
+func (h *IncomingResponseHandle) Drop(ctx context.Context) error {
+	state := h.state
+	if _, ok := state.(*unregisteredHandleState); ok {
+		h.Invalidate()
+	}
+	return state.drop(ctx)
+}
 
 // Invalidate marks the handle as transferred so it cannot be reused.
 // Generated bind/wrap code calls this after passing the handle into a
@@ -1033,7 +1069,13 @@ type IncomingBodyHandle struct {
 
 // Drop releases the resource. Idempotent — safe to call on a never-used
 // or already-dropped handle.
-func (h *IncomingBodyHandle) Drop(ctx context.Context) error { return h.state.drop(ctx) }
+func (h *IncomingBodyHandle) Drop(ctx context.Context) error {
+	state := h.state
+	if _, ok := state.(*unregisteredHandleState); ok {
+		h.Invalidate()
+	}
+	return state.drop(ctx)
+}
 
 // Invalidate marks the handle as transferred so it cannot be reused.
 // Generated bind/wrap code calls this after passing the handle into a
@@ -1182,7 +1224,13 @@ type FutureTrailersHandle struct {
 
 // Drop releases the resource. Idempotent — safe to call on a never-used
 // or already-dropped handle.
-func (h *FutureTrailersHandle) Drop(ctx context.Context) error { return h.state.drop(ctx) }
+func (h *FutureTrailersHandle) Drop(ctx context.Context) error {
+	state := h.state
+	if _, ok := state.(*unregisteredHandleState); ok {
+		h.Invalidate()
+	}
+	return state.drop(ctx)
+}
 
 // Invalidate marks the handle as transferred so it cannot be reused.
 // Generated bind/wrap code calls this after passing the handle into a
@@ -1323,7 +1371,13 @@ type OutgoingResponseHandle struct {
 
 // Drop releases the resource. Idempotent — safe to call on a never-used
 // or already-dropped handle.
-func (h *OutgoingResponseHandle) Drop(ctx context.Context) error { return h.state.drop(ctx) }
+func (h *OutgoingResponseHandle) Drop(ctx context.Context) error {
+	state := h.state
+	if _, ok := state.(*unregisteredHandleState); ok {
+		h.Invalidate()
+	}
+	return state.drop(ctx)
+}
 
 // Invalidate marks the handle as transferred so it cannot be reused.
 // Generated bind/wrap code calls this after passing the handle into a
@@ -1469,7 +1523,13 @@ type OutgoingBodyHandle struct {
 
 // Drop releases the resource. Idempotent — safe to call on a never-used
 // or already-dropped handle.
-func (h *OutgoingBodyHandle) Drop(ctx context.Context) error { return h.state.drop(ctx) }
+func (h *OutgoingBodyHandle) Drop(ctx context.Context) error {
+	state := h.state
+	if _, ok := state.(*unregisteredHandleState); ok {
+		h.Invalidate()
+	}
+	return state.drop(ctx)
+}
 
 // Invalidate marks the handle as transferred so it cannot be reused.
 // Generated bind/wrap code calls this after passing the handle into a
@@ -1613,7 +1673,13 @@ type FutureIncomingResponseHandle struct {
 
 // Drop releases the resource. Idempotent — safe to call on a never-used
 // or already-dropped handle.
-func (h *FutureIncomingResponseHandle) Drop(ctx context.Context) error { return h.state.drop(ctx) }
+func (h *FutureIncomingResponseHandle) Drop(ctx context.Context) error {
+	state := h.state
+	if _, ok := state.(*unregisteredHandleState); ok {
+		h.Invalidate()
+	}
+	return state.drop(ctx)
+}
 
 // Invalidate marks the handle as transferred so it cannot be reused.
 // Generated bind/wrap code calls this after passing the handle into a

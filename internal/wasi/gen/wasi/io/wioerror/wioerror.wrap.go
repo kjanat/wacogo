@@ -23,7 +23,7 @@ type errorWrapper struct {
 // handles minted by callee during those calls.
 func WrapInstance(caller *host.ComponentInstance, callee *wacogo.ComponentInstance) Error {
 	w_ := &errorWrapper{callerInst: caller}
-	w_.fnErrorResourceToDebugString = host.WrapExportedFunc(callee.ExportedFunc("[method]error.to-debug-string"))
+	w_.fnErrorResourceToDebugString = host.LookupExport(callee, "[method]error.to-debug-string")
 	return w_
 }
 

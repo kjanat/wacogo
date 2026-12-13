@@ -247,13 +247,13 @@ func wrapGreet(f *Factory) host.Func {
 			}
 			name = v_
 		}
-		result_, implErr_ := state_.impl.Greet(ctx, name)
-		if implErr_ != nil {
-			return fmt.Errorf("wacogo/witgen: greet: impl returned error: %w", implErr_)
-		}
 		outPtr_, rerr_ := cc.Realloc(ctx, 0, 0, 4, 8)
 		if rerr_ != nil {
 			return fmt.Errorf("wacogo/witgen: greet: realloc failed: %w", rerr_)
+		}
+		result_, implErr_ := state_.impl.Greet(ctx, name)
+		if implErr_ != nil {
+			return fmt.Errorf("wacogo/witgen: greet: impl returned error: %w", implErr_)
 		}
 		if err_ := fromGoMemString(ctx, cc, h, outPtr_, result_); err_ != nil {
 			return err_

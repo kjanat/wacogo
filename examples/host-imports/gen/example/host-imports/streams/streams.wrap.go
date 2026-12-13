@@ -25,9 +25,9 @@ type streamsWrapper struct {
 // handles minted by callee during those calls.
 func WrapInstance(caller *host.ComponentInstance, callee *wacogo.ComponentInstance) Streams {
 	w_ := &streamsWrapper{callerInst: caller}
-	w_.fnNewDataStream = host.WrapExportedFunc(callee.ExportedFunc("[constructor]data-stream"))
-	w_.fnDataStreamRead = host.WrapExportedFunc(callee.ExportedFunc("[method]data-stream.read"))
-	w_.fnDataStreamWrite = host.WrapExportedFunc(callee.ExportedFunc("[method]data-stream.write"))
+	w_.fnNewDataStream = host.LookupExport(callee, "[constructor]data-stream")
+	w_.fnDataStreamRead = host.LookupExport(callee, "[method]data-stream.read")
+	w_.fnDataStreamWrite = host.LookupExport(callee, "[method]data-stream.write")
 	return w_
 }
 

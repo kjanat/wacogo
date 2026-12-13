@@ -24,7 +24,7 @@ type stdinWrapper struct {
 // handles minted by callee during those calls.
 func WrapInstance(caller *host.ComponentInstance, callee *wacogo.ComponentInstance) Stdin {
 	w_ := &stdinWrapper{callerInst: caller}
-	w_.fnGetStdin = host.WrapExportedFunc(callee.ExportedFunc("get-stdin"))
+	w_.fnGetStdin = host.LookupExport(callee, "get-stdin")
 	return w_
 }
 

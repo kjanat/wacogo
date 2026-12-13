@@ -34,18 +34,18 @@ type primlistsWrapper struct {
 // handles minted by callee during those calls.
 func WrapInstance(caller *host.ComponentInstance, callee *wacogo.ComponentInstance) Primlists {
 	w_ := &primlistsWrapper{callerInst: caller}
-	w_.fnRevBool = host.WrapExportedFunc(callee.ExportedFunc("rev-bool"))
-	w_.fnRevChar = host.WrapExportedFunc(callee.ExportedFunc("rev-char"))
-	w_.fnRevF32 = host.WrapExportedFunc(callee.ExportedFunc("rev-f32"))
-	w_.fnRevF64 = host.WrapExportedFunc(callee.ExportedFunc("rev-f64"))
-	w_.fnRevS16 = host.WrapExportedFunc(callee.ExportedFunc("rev-s16"))
-	w_.fnRevS32 = host.WrapExportedFunc(callee.ExportedFunc("rev-s32"))
-	w_.fnRevS64 = host.WrapExportedFunc(callee.ExportedFunc("rev-s64"))
-	w_.fnRevS8 = host.WrapExportedFunc(callee.ExportedFunc("rev-s8"))
-	w_.fnRevU16 = host.WrapExportedFunc(callee.ExportedFunc("rev-u16"))
-	w_.fnRevU32 = host.WrapExportedFunc(callee.ExportedFunc("rev-u32"))
-	w_.fnRevU64 = host.WrapExportedFunc(callee.ExportedFunc("rev-u64"))
-	w_.fnRevU8 = host.WrapExportedFunc(callee.ExportedFunc("rev-u8"))
+	w_.fnRevBool = host.LookupExport(callee, "rev-bool")
+	w_.fnRevChar = host.LookupExport(callee, "rev-char")
+	w_.fnRevF32 = host.LookupExport(callee, "rev-f32")
+	w_.fnRevF64 = host.LookupExport(callee, "rev-f64")
+	w_.fnRevS16 = host.LookupExport(callee, "rev-s16")
+	w_.fnRevS32 = host.LookupExport(callee, "rev-s32")
+	w_.fnRevS64 = host.LookupExport(callee, "rev-s64")
+	w_.fnRevS8 = host.LookupExport(callee, "rev-s8")
+	w_.fnRevU16 = host.LookupExport(callee, "rev-u16")
+	w_.fnRevU32 = host.LookupExport(callee, "rev-u32")
+	w_.fnRevU64 = host.LookupExport(callee, "rev-u64")
+	w_.fnRevU8 = host.LookupExport(callee, "rev-u8")
 	return w_
 }
 

@@ -23,7 +23,7 @@ type insecureSeedWrapper struct {
 // handles minted by callee during those calls.
 func WrapInstance(caller *host.ComponentInstance, callee *wacogo.ComponentInstance) InsecureSeed {
 	w_ := &insecureSeedWrapper{callerInst: caller}
-	w_.fnInsecureSeed = host.WrapExportedFunc(callee.ExportedFunc("insecure-seed"))
+	w_.fnInsecureSeed = host.LookupExport(callee, "insecure-seed")
 	return w_
 }
 

@@ -208,6 +208,9 @@ func toGoFlatListListU8(ctx context.Context, cc *host.CallContext, h *host.Compo
 	_ = lstT_
 	ptr_ := uint32(stack[0])
 	ln_ := uint32(stack[1])
+	if err_ := host.CheckListRange(cc.Memory(), ptr_, ln_, 8, 4); err_ != nil {
+		return nil, err_
+	}
 	out_ := make([][]uint8, ln_)
 	for i_ := uint32(0); i_ < ln_; i_++ {
 		if tmp_, err_ := toGoMemListU8(ctx, cc, h, lstT_.Elem, ptr_+i_*8); err_ != nil {
@@ -234,6 +237,9 @@ func toGoMemListListU8(ctx context.Context, cc *host.CallContext, h *host.Compon
 	} else {
 		ln_ = tmp_
 	}
+	if err_ := host.CheckListRange(cc.Memory(), lptr_, ln_, 8, 4); err_ != nil {
+		return nil, err_
+	}
 	out_ := make([][]uint8, ln_)
 	for i_ := uint32(0); i_ < ln_; i_++ {
 		if tmp_, err_ := toGoMemListU8(ctx, cc, h, lstT_.Elem, lptr_+i_*8); err_ != nil {
@@ -246,6 +252,9 @@ func toGoMemListListU8(ctx context.Context, cc *host.CallContext, h *host.Compon
 }
 
 func fromGoFlatListListU8(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, stack []uint64, v [][]uint8) error {
+	if err_ := host.CheckListSize(uint64(len(v)), 8); err_ != nil {
+		return err_
+	}
 	ln_ := uint32(len(v))
 	ptr_, err_ := cc.Realloc(ctx, 0, 0, 4, ln_*8)
 	if err_ != nil {
@@ -262,6 +271,9 @@ func fromGoFlatListListU8(ctx context.Context, cc *host.CallContext, h *host.Com
 }
 
 func fromGoMemListListU8(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ptr uint32, v [][]uint8) error {
+	if err_ := host.CheckListSize(uint64(len(v)), 8); err_ != nil {
+		return err_
+	}
 	ln_ := uint32(len(v))
 	lptr_, err_ := cc.Realloc(ctx, 0, 0, 4, ln_*8)
 	if err_ != nil {
@@ -286,6 +298,9 @@ func liftFlatListListU8(ctx context.Context, caller, callee *host.CallContext, h
 	_ = lstT_
 	ptr_ := uint32(stack[0])
 	ln_ := uint32(stack[1])
+	if err_ := host.CheckListRange(callee.Memory(), ptr_, ln_, 8, 4); err_ != nil {
+		return nil, err_
+	}
 	out_ := make([][]uint8, ln_)
 	for i_ := uint32(0); i_ < ln_; i_++ {
 		if tmp_, err_ := liftMemListU8(ctx, caller, callee, h, w_, lstT_.Elem, ptr_+i_*8); err_ != nil {
@@ -312,6 +327,9 @@ func liftMemListListU8(ctx context.Context, caller, callee *host.CallContext, h 
 	} else {
 		ln_ = tmp_
 	}
+	if err_ := host.CheckListRange(callee.Memory(), lptr_, ln_, 8, 4); err_ != nil {
+		return nil, err_
+	}
 	out_ := make([][]uint8, ln_)
 	for i_ := uint32(0); i_ < ln_; i_++ {
 		if tmp_, err_ := liftMemListU8(ctx, caller, callee, h, w_, lstT_.Elem, lptr_+i_*8); err_ != nil {
@@ -326,6 +344,9 @@ func liftMemListListU8(ctx context.Context, caller, callee *host.CallContext, h 
 func lowerFlatListListU8(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, stack []uint64, v [][]uint8) error {
 	lstT_ := ty.(wacogo.TypeList)
 	_ = lstT_
+	if err_ := host.CheckListSize(uint64(len(v)), 8); err_ != nil {
+		return err_
+	}
 	ln_ := uint32(len(v))
 	ptr_, err_ := callee.Realloc(ctx, 0, 0, 4, ln_*8)
 	if err_ != nil {
@@ -344,6 +365,9 @@ func lowerFlatListListU8(ctx context.Context, caller, callee *host.CallContext, 
 func lowerMemListListU8(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, ptr uint32, v [][]uint8) error {
 	lstT_ := ty.(wacogo.TypeList)
 	_ = lstT_
+	if err_ := host.CheckListSize(uint64(len(v)), 8); err_ != nil {
+		return err_
+	}
 	ln_ := uint32(len(v))
 	lptr_, err_ := callee.Realloc(ctx, 0, 0, 4, ln_*8)
 	if err_ != nil {
@@ -368,6 +392,9 @@ func toGoFlatListTypesTupleStringListU8(ctx context.Context, cc *host.CallContex
 	_ = lstT_
 	ptr_ := uint32(stack[0])
 	ln_ := uint32(stack[1])
+	if err_ := host.CheckListRange(cc.Memory(), ptr_, ln_, 16, 4); err_ != nil {
+		return nil, err_
+	}
 	out_ := make([]types.TupleStringListU8, ln_)
 	for i_ := uint32(0); i_ < ln_; i_++ {
 		if tmp_, err_ := toGoMemTypesTupleStringListU8(ctx, cc, h, lstT_.Elem, ptr_+i_*16); err_ != nil {
@@ -394,6 +421,9 @@ func toGoMemListTypesTupleStringListU8(ctx context.Context, cc *host.CallContext
 	} else {
 		ln_ = tmp_
 	}
+	if err_ := host.CheckListRange(cc.Memory(), lptr_, ln_, 16, 4); err_ != nil {
+		return nil, err_
+	}
 	out_ := make([]types.TupleStringListU8, ln_)
 	for i_ := uint32(0); i_ < ln_; i_++ {
 		if tmp_, err_ := toGoMemTypesTupleStringListU8(ctx, cc, h, lstT_.Elem, lptr_+i_*16); err_ != nil {
@@ -406,6 +436,9 @@ func toGoMemListTypesTupleStringListU8(ctx context.Context, cc *host.CallContext
 }
 
 func fromGoFlatListTypesTupleStringListU8(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, stack []uint64, v []types.TupleStringListU8) error {
+	if err_ := host.CheckListSize(uint64(len(v)), 16); err_ != nil {
+		return err_
+	}
 	ln_ := uint32(len(v))
 	ptr_, err_ := cc.Realloc(ctx, 0, 0, 4, ln_*16)
 	if err_ != nil {
@@ -422,6 +455,9 @@ func fromGoFlatListTypesTupleStringListU8(ctx context.Context, cc *host.CallCont
 }
 
 func fromGoMemListTypesTupleStringListU8(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ptr uint32, v []types.TupleStringListU8) error {
+	if err_ := host.CheckListSize(uint64(len(v)), 16); err_ != nil {
+		return err_
+	}
 	ln_ := uint32(len(v))
 	lptr_, err_ := cc.Realloc(ctx, 0, 0, 4, ln_*16)
 	if err_ != nil {
@@ -446,6 +482,9 @@ func liftFlatListTypesTupleStringListU8(ctx context.Context, caller, callee *hos
 	_ = lstT_
 	ptr_ := uint32(stack[0])
 	ln_ := uint32(stack[1])
+	if err_ := host.CheckListRange(callee.Memory(), ptr_, ln_, 16, 4); err_ != nil {
+		return nil, err_
+	}
 	out_ := make([]types.TupleStringListU8, ln_)
 	for i_ := uint32(0); i_ < ln_; i_++ {
 		if tmp_, err_ := liftMemTypesTupleStringListU8(ctx, caller, callee, h, w_, lstT_.Elem, ptr_+i_*16); err_ != nil {
@@ -472,6 +511,9 @@ func liftMemListTypesTupleStringListU8(ctx context.Context, caller, callee *host
 	} else {
 		ln_ = tmp_
 	}
+	if err_ := host.CheckListRange(callee.Memory(), lptr_, ln_, 16, 4); err_ != nil {
+		return nil, err_
+	}
 	out_ := make([]types.TupleStringListU8, ln_)
 	for i_ := uint32(0); i_ < ln_; i_++ {
 		if tmp_, err_ := liftMemTypesTupleStringListU8(ctx, caller, callee, h, w_, lstT_.Elem, lptr_+i_*16); err_ != nil {
@@ -486,6 +528,9 @@ func liftMemListTypesTupleStringListU8(ctx context.Context, caller, callee *host
 func lowerFlatListTypesTupleStringListU8(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, stack []uint64, v []types.TupleStringListU8) error {
 	lstT_ := ty.(wacogo.TypeList)
 	_ = lstT_
+	if err_ := host.CheckListSize(uint64(len(v)), 16); err_ != nil {
+		return err_
+	}
 	ln_ := uint32(len(v))
 	ptr_, err_ := callee.Realloc(ctx, 0, 0, 4, ln_*16)
 	if err_ != nil {
@@ -504,6 +549,9 @@ func lowerFlatListTypesTupleStringListU8(ctx context.Context, caller, callee *ho
 func lowerMemListTypesTupleStringListU8(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, ptr uint32, v []types.TupleStringListU8) error {
 	lstT_ := ty.(wacogo.TypeList)
 	_ = lstT_
+	if err_ := host.CheckListSize(uint64(len(v)), 16); err_ != nil {
+		return err_
+	}
 	ln_ := uint32(len(v))
 	lptr_, err_ := callee.Realloc(ctx, 0, 0, 4, ln_*16)
 	if err_ != nil {
@@ -528,6 +576,9 @@ func toGoFlatListU8(ctx context.Context, cc *host.CallContext, h *host.Component
 	_ = lstT_
 	ptr_ := uint32(stack[0])
 	ln_ := uint32(stack[1])
+	if err_ := host.CheckListRange(cc.Memory(), ptr_, ln_, 1, 1); err_ != nil {
+		return nil, err_
+	}
 	out_ := make([]uint8, ln_)
 	n_ := uint64(ln_) * 1
 	if n_ > math.MaxUint32 {
@@ -556,6 +607,9 @@ func toGoMemListU8(ctx context.Context, cc *host.CallContext, h *host.ComponentI
 	} else {
 		ln_ = tmp_
 	}
+	if err_ := host.CheckListRange(cc.Memory(), lptr_, ln_, 1, 1); err_ != nil {
+		return nil, err_
+	}
 	out_ := make([]uint8, ln_)
 	n_ := uint64(ln_) * 1
 	if n_ > math.MaxUint32 {
@@ -570,6 +624,9 @@ func toGoMemListU8(ctx context.Context, cc *host.CallContext, h *host.ComponentI
 }
 
 func fromGoFlatListU8(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, stack []uint64, v []uint8) error {
+	if err_ := host.CheckListSize(uint64(len(v)), 1); err_ != nil {
+		return err_
+	}
 	ln_ := uint32(len(v))
 	ptr_, err_ := cc.Realloc(ctx, 0, 0, 1, ln_*1)
 	if err_ != nil {
@@ -590,6 +647,9 @@ func fromGoFlatListU8(ctx context.Context, cc *host.CallContext, h *host.Compone
 }
 
 func fromGoMemListU8(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ptr uint32, v []uint8) error {
+	if err_ := host.CheckListSize(uint64(len(v)), 1); err_ != nil {
+		return err_
+	}
 	ln_ := uint32(len(v))
 	lptr_, err_ := cc.Realloc(ctx, 0, 0, 1, ln_*1)
 	if err_ != nil {
@@ -618,6 +678,9 @@ func liftFlatListU8(ctx context.Context, caller, callee *host.CallContext, h *ho
 	_ = lstT_
 	ptr_ := uint32(stack[0])
 	ln_ := uint32(stack[1])
+	if err_ := host.CheckListRange(callee.Memory(), ptr_, ln_, 1, 1); err_ != nil {
+		return nil, err_
+	}
 	out_ := make([]uint8, ln_)
 	n_ := uint64(ln_) * 1
 	if n_ > math.MaxUint32 {
@@ -646,6 +709,9 @@ func liftMemListU8(ctx context.Context, caller, callee *host.CallContext, h *hos
 	} else {
 		ln_ = tmp_
 	}
+	if err_ := host.CheckListRange(callee.Memory(), lptr_, ln_, 1, 1); err_ != nil {
+		return nil, err_
+	}
 	out_ := make([]uint8, ln_)
 	n_ := uint64(ln_) * 1
 	if n_ > math.MaxUint32 {
@@ -662,6 +728,9 @@ func liftMemListU8(ctx context.Context, caller, callee *host.CallContext, h *hos
 func lowerFlatListU8(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, stack []uint64, v []uint8) error {
 	lstT_ := ty.(wacogo.TypeList)
 	_ = lstT_
+	if err_ := host.CheckListSize(uint64(len(v)), 1); err_ != nil {
+		return err_
+	}
 	ln_ := uint32(len(v))
 	ptr_, err_ := callee.Realloc(ctx, 0, 0, 1, ln_*1)
 	if err_ != nil {
@@ -684,6 +753,9 @@ func lowerFlatListU8(ctx context.Context, caller, callee *host.CallContext, h *h
 func lowerMemListU8(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, ptr uint32, v []uint8) error {
 	lstT_ := ty.(wacogo.TypeList)
 	_ = lstT_
+	if err_ := host.CheckListSize(uint64(len(v)), 1); err_ != nil {
+		return err_
+	}
 	ln_ := uint32(len(v))
 	lptr_, err_ := callee.Realloc(ctx, 0, 0, 1, ln_*1)
 	if err_ != nil {
@@ -711,6 +783,9 @@ func toGoFlatStreamsResultListU8StreamsStreamError(ctx context.Context, cc *host
 	resT_ := ty.(wacogo.TypeResult)
 	_ = resT_
 	disc_ := uint32(stack[0])
+	if disc_ > 1 {
+		return nil, fmt.Errorf("invalid discriminant %d", disc_)
+	}
 	if disc_ == 0 {
 		var okVal_ []uint8
 		if tmp_, err_ := toGoFlatListU8(ctx, cc, h, resT_.Ok, stack[1:3]); err_ != nil {
@@ -738,6 +813,9 @@ func toGoMemStreamsResultListU8StreamsStreamError(ctx context.Context, cc *host.
 	} else {
 		disc_ = tmp_
 	}
+	if disc_ > 1 {
+		return nil, fmt.Errorf("invalid discriminant %d", disc_)
+	}
 	if disc_ == 0 {
 		var okVal_ []uint8
 		if tmp_, err_ := toGoMemListU8(ctx, cc, h, resT_.Ok, ptr+4); err_ != nil {
@@ -757,6 +835,18 @@ func toGoMemStreamsResultListU8StreamsStreamError(ctx context.Context, cc *host.
 }
 
 func fromGoFlatStreamsResultListU8StreamsStreamError(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, stack []uint64, v streams.ResultListU8StreamError) error {
+	switch p_ := v.(type) {
+	case *streams.ResultListU8StreamErrorOk:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *streams.ResultListU8StreamErrorErr:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	}
 	switch x := v.(type) {
 	case streams.ResultListU8StreamErrorOk:
 		stack[0] = 0
@@ -775,6 +865,18 @@ func fromGoFlatStreamsResultListU8StreamsStreamError(ctx context.Context, cc *ho
 }
 
 func fromGoMemStreamsResultListU8StreamsStreamError(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ptr uint32, v streams.ResultListU8StreamError) error {
+	switch p_ := v.(type) {
+	case *streams.ResultListU8StreamErrorOk:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *streams.ResultListU8StreamErrorErr:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	}
 	switch x := v.(type) {
 	case streams.ResultListU8StreamErrorOk:
 		if ok_ := cc.Memory().WriteByte(ptr, 0); !ok_ {
@@ -800,6 +902,9 @@ func liftFlatStreamsResultListU8StreamsStreamError(ctx context.Context, caller, 
 	resT_ := ty.(wacogo.TypeResult)
 	_ = resT_
 	disc_ := uint32(stack[0])
+	if disc_ > 1 {
+		return nil, fmt.Errorf("invalid discriminant %d", disc_)
+	}
 	if disc_ == 0 {
 		var okVal_ []uint8
 		if tmp_, err_ := liftFlatListU8(ctx, caller, callee, h, w_, resT_.Ok, stack[1:3]); err_ != nil {
@@ -827,6 +932,9 @@ func liftMemStreamsResultListU8StreamsStreamError(ctx context.Context, caller, c
 	} else {
 		disc_ = tmp_
 	}
+	if disc_ > 1 {
+		return nil, fmt.Errorf("invalid discriminant %d", disc_)
+	}
 	if disc_ == 0 {
 		var okVal_ []uint8
 		if tmp_, err_ := liftMemListU8(ctx, caller, callee, h, w_, resT_.Ok, ptr+4); err_ != nil {
@@ -848,6 +956,18 @@ func liftMemStreamsResultListU8StreamsStreamError(ctx context.Context, caller, c
 func lowerFlatStreamsResultListU8StreamsStreamError(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, stack []uint64, v streams.ResultListU8StreamError) error {
 	resT_ := ty.(wacogo.TypeResult)
 	_ = resT_
+	switch p_ := v.(type) {
+	case *streams.ResultListU8StreamErrorOk:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *streams.ResultListU8StreamErrorErr:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	}
 	switch x := v.(type) {
 	case streams.ResultListU8StreamErrorOk:
 		stack[0] = 0
@@ -868,6 +988,18 @@ func lowerFlatStreamsResultListU8StreamsStreamError(ctx context.Context, caller,
 func lowerMemStreamsResultListU8StreamsStreamError(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, ptr uint32, v streams.ResultListU8StreamError) error {
 	resT_ := ty.(wacogo.TypeResult)
 	_ = resT_
+	switch p_ := v.(type) {
+	case *streams.ResultListU8StreamErrorOk:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *streams.ResultListU8StreamErrorErr:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	}
 	switch x := v.(type) {
 	case streams.ResultListU8StreamErrorOk:
 		if ok_ := callee.Memory().WriteByte(ptr, 0); !ok_ {
@@ -893,6 +1025,9 @@ func toGoFlatStreamsResultU64StreamsStreamError(ctx context.Context, cc *host.Ca
 	resT_ := ty.(wacogo.TypeResult)
 	_ = resT_
 	disc_ := uint32(stack[0])
+	if disc_ > 1 {
+		return nil, fmt.Errorf("invalid discriminant %d", disc_)
+	}
 	if disc_ == 0 {
 		var okVal_ uint64
 		okVal_ = stack[1]
@@ -916,6 +1051,9 @@ func toGoMemStreamsResultU64StreamsStreamError(ctx context.Context, cc *host.Cal
 	} else {
 		disc_ = tmp_
 	}
+	if disc_ > 1 {
+		return nil, fmt.Errorf("invalid discriminant %d", disc_)
+	}
 	if disc_ == 0 {
 		var okVal_ uint64
 		if tmp_, ok_ := cc.Memory().ReadUint64Le(ptr + 8); !ok_ {
@@ -935,6 +1073,18 @@ func toGoMemStreamsResultU64StreamsStreamError(ctx context.Context, cc *host.Cal
 }
 
 func fromGoFlatStreamsResultU64StreamsStreamError(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, stack []uint64, v streams.ResultU64StreamError) error {
+	switch p_ := v.(type) {
+	case *streams.ResultU64StreamErrorOk:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *streams.ResultU64StreamErrorErr:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	}
 	switch x := v.(type) {
 	case streams.ResultU64StreamErrorOk:
 		stack[0] = 0
@@ -952,6 +1102,18 @@ func fromGoFlatStreamsResultU64StreamsStreamError(ctx context.Context, cc *host.
 }
 
 func fromGoMemStreamsResultU64StreamsStreamError(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ptr uint32, v streams.ResultU64StreamError) error {
+	switch p_ := v.(type) {
+	case *streams.ResultU64StreamErrorOk:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *streams.ResultU64StreamErrorErr:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	}
 	switch x := v.(type) {
 	case streams.ResultU64StreamErrorOk:
 		if ok_ := cc.Memory().WriteByte(ptr, 0); !ok_ {
@@ -977,6 +1139,9 @@ func liftFlatStreamsResultU64StreamsStreamError(ctx context.Context, caller, cal
 	resT_ := ty.(wacogo.TypeResult)
 	_ = resT_
 	disc_ := uint32(stack[0])
+	if disc_ > 1 {
+		return nil, fmt.Errorf("invalid discriminant %d", disc_)
+	}
 	if disc_ == 0 {
 		var okVal_ uint64
 		okVal_ = stack[1]
@@ -1000,6 +1165,9 @@ func liftMemStreamsResultU64StreamsStreamError(ctx context.Context, caller, call
 	} else {
 		disc_ = tmp_
 	}
+	if disc_ > 1 {
+		return nil, fmt.Errorf("invalid discriminant %d", disc_)
+	}
 	if disc_ == 0 {
 		var okVal_ uint64
 		if tmp_, ok_ := callee.Memory().ReadUint64Le(ptr + 8); !ok_ {
@@ -1021,6 +1189,18 @@ func liftMemStreamsResultU64StreamsStreamError(ctx context.Context, caller, call
 func lowerFlatStreamsResultU64StreamsStreamError(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, stack []uint64, v streams.ResultU64StreamError) error {
 	resT_ := ty.(wacogo.TypeResult)
 	_ = resT_
+	switch p_ := v.(type) {
+	case *streams.ResultU64StreamErrorOk:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *streams.ResultU64StreamErrorErr:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	}
 	switch x := v.(type) {
 	case streams.ResultU64StreamErrorOk:
 		stack[0] = 0
@@ -1040,6 +1220,18 @@ func lowerFlatStreamsResultU64StreamsStreamError(ctx context.Context, caller, ca
 func lowerMemStreamsResultU64StreamsStreamError(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, ptr uint32, v streams.ResultU64StreamError) error {
 	resT_ := ty.(wacogo.TypeResult)
 	_ = resT_
+	switch p_ := v.(type) {
+	case *streams.ResultU64StreamErrorOk:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *streams.ResultU64StreamErrorErr:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	}
 	switch x := v.(type) {
 	case streams.ResultU64StreamErrorOk:
 		if ok_ := callee.Memory().WriteByte(ptr, 0); !ok_ {
@@ -1065,6 +1257,9 @@ func toGoFlatStreamsResult_StreamsStreamError(ctx context.Context, cc *host.Call
 	resT_ := ty.(wacogo.TypeResult)
 	_ = resT_
 	disc_ := uint32(stack[0])
+	if disc_ > 1 {
+		return nil, fmt.Errorf("invalid discriminant %d", disc_)
+	}
 	if disc_ == 0 {
 		return streams.Result_StreamErrorOk{}, nil
 	}
@@ -1086,6 +1281,9 @@ func toGoMemStreamsResult_StreamsStreamError(ctx context.Context, cc *host.CallC
 	} else {
 		disc_ = tmp_
 	}
+	if disc_ > 1 {
+		return nil, fmt.Errorf("invalid discriminant %d", disc_)
+	}
 	if disc_ == 0 {
 		return streams.Result_StreamErrorOk{}, nil
 	}
@@ -1099,6 +1297,18 @@ func toGoMemStreamsResult_StreamsStreamError(ctx context.Context, cc *host.CallC
 }
 
 func fromGoFlatStreamsResult_StreamsStreamError(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, stack []uint64, v streams.Result_StreamError) error {
+	switch p_ := v.(type) {
+	case *streams.Result_StreamErrorOk:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *streams.Result_StreamErrorErr:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	}
 	switch x := v.(type) {
 	case streams.Result_StreamErrorOk:
 		stack[0] = 0
@@ -1117,6 +1327,18 @@ func fromGoFlatStreamsResult_StreamsStreamError(ctx context.Context, cc *host.Ca
 }
 
 func fromGoMemStreamsResult_StreamsStreamError(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ptr uint32, v streams.Result_StreamError) error {
+	switch p_ := v.(type) {
+	case *streams.Result_StreamErrorOk:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *streams.Result_StreamErrorErr:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	}
 	switch x := v.(type) {
 	case streams.Result_StreamErrorOk:
 		if ok_ := cc.Memory().WriteByte(ptr, 0); !ok_ {
@@ -1140,6 +1362,9 @@ func liftFlatStreamsResult_StreamsStreamError(ctx context.Context, caller, calle
 	resT_ := ty.(wacogo.TypeResult)
 	_ = resT_
 	disc_ := uint32(stack[0])
+	if disc_ > 1 {
+		return nil, fmt.Errorf("invalid discriminant %d", disc_)
+	}
 	if disc_ == 0 {
 		return streams.Result_StreamErrorOk{}, nil
 	}
@@ -1161,6 +1386,9 @@ func liftMemStreamsResult_StreamsStreamError(ctx context.Context, caller, callee
 	} else {
 		disc_ = tmp_
 	}
+	if disc_ > 1 {
+		return nil, fmt.Errorf("invalid discriminant %d", disc_)
+	}
 	if disc_ == 0 {
 		return streams.Result_StreamErrorOk{}, nil
 	}
@@ -1176,6 +1404,18 @@ func liftMemStreamsResult_StreamsStreamError(ctx context.Context, caller, callee
 func lowerFlatStreamsResult_StreamsStreamError(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, stack []uint64, v streams.Result_StreamError) error {
 	resT_ := ty.(wacogo.TypeResult)
 	_ = resT_
+	switch p_ := v.(type) {
+	case *streams.Result_StreamErrorOk:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *streams.Result_StreamErrorErr:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	}
 	switch x := v.(type) {
 	case streams.Result_StreamErrorOk:
 		stack[0] = 0
@@ -1196,6 +1436,18 @@ func lowerFlatStreamsResult_StreamsStreamError(ctx context.Context, caller, call
 func lowerMemStreamsResult_StreamsStreamError(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, ptr uint32, v streams.Result_StreamError) error {
 	resT_ := ty.(wacogo.TypeResult)
 	_ = resT_
+	switch p_ := v.(type) {
+	case *streams.Result_StreamErrorOk:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *streams.Result_StreamErrorErr:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	}
 	switch x := v.(type) {
 	case streams.Result_StreamErrorOk:
 		if ok_ := callee.Memory().WriteByte(ptr, 0); !ok_ {
@@ -1276,6 +1528,18 @@ func toGoMemStreamsStreamError(ctx context.Context, cc *host.CallContext, h *hos
 }
 
 func fromGoFlatStreamsStreamError(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, stack []uint64, v streams.StreamError) error {
+	switch p_ := v.(type) {
+	case *streams.StreamErrorLastOperationFailed:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *streams.StreamErrorClosed:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	}
 	switch x := v.(type) {
 	case streams.StreamErrorLastOperationFailed:
 		stack[0] = 0
@@ -1298,6 +1562,18 @@ func fromGoFlatStreamsStreamError(ctx context.Context, cc *host.CallContext, h *
 }
 
 func fromGoMemStreamsStreamError(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ptr uint32, v streams.StreamError) error {
+	switch p_ := v.(type) {
+	case *streams.StreamErrorLastOperationFailed:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *streams.StreamErrorClosed:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	}
 	switch x := v.(type) {
 	case streams.StreamErrorLastOperationFailed:
 		if ok_ := cc.Memory().WriteByte(ptr, uint8(0)); !ok_ {
@@ -1395,6 +1671,18 @@ func liftMemStreamsStreamError(ctx context.Context, caller, callee *host.CallCon
 func lowerFlatStreamsStreamError(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, stack []uint64, v streams.StreamError) error {
 	varT_ := ty.(wacogo.TypeVariant)
 	_ = varT_
+	switch p_ := v.(type) {
+	case *streams.StreamErrorLastOperationFailed:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *streams.StreamErrorClosed:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	}
 	switch x := v.(type) {
 	case streams.StreamErrorLastOperationFailed:
 		stack[0] = 0
@@ -1428,6 +1716,18 @@ func lowerFlatStreamsStreamError(ctx context.Context, caller, callee *host.CallC
 func lowerMemStreamsStreamError(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, ptr uint32, v streams.StreamError) error {
 	varT_ := ty.(wacogo.TypeVariant)
 	_ = varT_
+	switch p_ := v.(type) {
+	case *streams.StreamErrorLastOperationFailed:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *streams.StreamErrorClosed:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	}
 	switch x := v.(type) {
 	case streams.StreamErrorLastOperationFailed:
 		if ok_ := callee.Memory().WriteByte(ptr, uint8(0)); !ok_ {
@@ -2061,6 +2361,203 @@ func toGoMemTypesErrorCode(ctx context.Context, cc *host.CallContext, h *host.Co
 }
 
 func fromGoFlatTypesErrorCode(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, stack []uint64, v types.ErrorCode) error {
+	switch p_ := v.(type) {
+	case *types.ErrorCodeDNSTimeout:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.ErrorCodeDNSError:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.ErrorCodeDestinationNotFound:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.ErrorCodeDestinationUnavailable:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.ErrorCodeDestinationIPProhibited:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.ErrorCodeDestinationIPUnroutable:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.ErrorCodeConnectionRefused:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.ErrorCodeConnectionTerminated:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.ErrorCodeConnectionTimeout:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.ErrorCodeConnectionReadTimeout:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.ErrorCodeConnectionWriteTimeout:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.ErrorCodeConnectionLimitReached:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.ErrorCodeTLSProtocolError:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.ErrorCodeTLSCertificateError:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.ErrorCodeTLSAlertReceived:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.ErrorCodeHTTPRequestDenied:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.ErrorCodeHTTPRequestLengthRequired:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.ErrorCodeHTTPRequestBodySize:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.ErrorCodeHTTPRequestMethodInvalid:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.ErrorCodeHTTPRequestURIInvalid:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.ErrorCodeHTTPRequestURITooLong:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.ErrorCodeHTTPRequestHeaderSectionSize:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.ErrorCodeHTTPRequestHeaderSize:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.ErrorCodeHTTPRequestTrailerSectionSize:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.ErrorCodeHTTPRequestTrailerSize:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.ErrorCodeHTTPResponseIncomplete:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.ErrorCodeHTTPResponseHeaderSectionSize:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.ErrorCodeHTTPResponseHeaderSize:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.ErrorCodeHTTPResponseBodySize:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.ErrorCodeHTTPResponseTrailerSectionSize:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.ErrorCodeHTTPResponseTrailerSize:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.ErrorCodeHTTPResponseTransferCoding:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.ErrorCodeHTTPResponseContentCoding:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.ErrorCodeHTTPResponseTimeout:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.ErrorCodeHTTPUpgradeFailed:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.ErrorCodeHTTPProtocolError:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.ErrorCodeLoopDetected:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.ErrorCodeConfigurationError:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.ErrorCodeInternalError:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	}
 	switch x := v.(type) {
 	case types.ErrorCodeDNSTimeout:
 		stack[0] = 0
@@ -2398,6 +2895,203 @@ func fromGoFlatTypesErrorCode(ctx context.Context, cc *host.CallContext, h *host
 }
 
 func fromGoMemTypesErrorCode(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ptr uint32, v types.ErrorCode) error {
+	switch p_ := v.(type) {
+	case *types.ErrorCodeDNSTimeout:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.ErrorCodeDNSError:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.ErrorCodeDestinationNotFound:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.ErrorCodeDestinationUnavailable:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.ErrorCodeDestinationIPProhibited:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.ErrorCodeDestinationIPUnroutable:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.ErrorCodeConnectionRefused:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.ErrorCodeConnectionTerminated:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.ErrorCodeConnectionTimeout:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.ErrorCodeConnectionReadTimeout:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.ErrorCodeConnectionWriteTimeout:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.ErrorCodeConnectionLimitReached:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.ErrorCodeTLSProtocolError:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.ErrorCodeTLSCertificateError:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.ErrorCodeTLSAlertReceived:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.ErrorCodeHTTPRequestDenied:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.ErrorCodeHTTPRequestLengthRequired:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.ErrorCodeHTTPRequestBodySize:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.ErrorCodeHTTPRequestMethodInvalid:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.ErrorCodeHTTPRequestURIInvalid:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.ErrorCodeHTTPRequestURITooLong:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.ErrorCodeHTTPRequestHeaderSectionSize:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.ErrorCodeHTTPRequestHeaderSize:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.ErrorCodeHTTPRequestTrailerSectionSize:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.ErrorCodeHTTPRequestTrailerSize:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.ErrorCodeHTTPResponseIncomplete:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.ErrorCodeHTTPResponseHeaderSectionSize:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.ErrorCodeHTTPResponseHeaderSize:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.ErrorCodeHTTPResponseBodySize:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.ErrorCodeHTTPResponseTrailerSectionSize:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.ErrorCodeHTTPResponseTrailerSize:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.ErrorCodeHTTPResponseTransferCoding:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.ErrorCodeHTTPResponseContentCoding:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.ErrorCodeHTTPResponseTimeout:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.ErrorCodeHTTPUpgradeFailed:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.ErrorCodeHTTPProtocolError:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.ErrorCodeLoopDetected:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.ErrorCodeConfigurationError:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.ErrorCodeInternalError:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	}
 	switch x := v.(type) {
 	case types.ErrorCodeDNSTimeout:
 		if ok_ := cc.Memory().WriteByte(ptr, uint8(0)); !ok_ {
@@ -2992,6 +3686,203 @@ func liftMemTypesErrorCode(ctx context.Context, caller, callee *host.CallContext
 func lowerFlatTypesErrorCode(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, stack []uint64, v types.ErrorCode) error {
 	varT_ := ty.(wacogo.TypeVariant)
 	_ = varT_
+	switch p_ := v.(type) {
+	case *types.ErrorCodeDNSTimeout:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.ErrorCodeDNSError:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.ErrorCodeDestinationNotFound:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.ErrorCodeDestinationUnavailable:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.ErrorCodeDestinationIPProhibited:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.ErrorCodeDestinationIPUnroutable:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.ErrorCodeConnectionRefused:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.ErrorCodeConnectionTerminated:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.ErrorCodeConnectionTimeout:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.ErrorCodeConnectionReadTimeout:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.ErrorCodeConnectionWriteTimeout:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.ErrorCodeConnectionLimitReached:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.ErrorCodeTLSProtocolError:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.ErrorCodeTLSCertificateError:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.ErrorCodeTLSAlertReceived:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.ErrorCodeHTTPRequestDenied:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.ErrorCodeHTTPRequestLengthRequired:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.ErrorCodeHTTPRequestBodySize:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.ErrorCodeHTTPRequestMethodInvalid:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.ErrorCodeHTTPRequestURIInvalid:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.ErrorCodeHTTPRequestURITooLong:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.ErrorCodeHTTPRequestHeaderSectionSize:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.ErrorCodeHTTPRequestHeaderSize:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.ErrorCodeHTTPRequestTrailerSectionSize:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.ErrorCodeHTTPRequestTrailerSize:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.ErrorCodeHTTPResponseIncomplete:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.ErrorCodeHTTPResponseHeaderSectionSize:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.ErrorCodeHTTPResponseHeaderSize:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.ErrorCodeHTTPResponseBodySize:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.ErrorCodeHTTPResponseTrailerSectionSize:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.ErrorCodeHTTPResponseTrailerSize:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.ErrorCodeHTTPResponseTransferCoding:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.ErrorCodeHTTPResponseContentCoding:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.ErrorCodeHTTPResponseTimeout:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.ErrorCodeHTTPUpgradeFailed:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.ErrorCodeHTTPProtocolError:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.ErrorCodeLoopDetected:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.ErrorCodeConfigurationError:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.ErrorCodeInternalError:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	}
 	switch x := v.(type) {
 	case types.ErrorCodeDNSTimeout:
 		stack[0] = 0
@@ -3331,6 +4222,203 @@ func lowerFlatTypesErrorCode(ctx context.Context, caller, callee *host.CallConte
 func lowerMemTypesErrorCode(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, ptr uint32, v types.ErrorCode) error {
 	varT_ := ty.(wacogo.TypeVariant)
 	_ = varT_
+	switch p_ := v.(type) {
+	case *types.ErrorCodeDNSTimeout:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.ErrorCodeDNSError:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.ErrorCodeDestinationNotFound:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.ErrorCodeDestinationUnavailable:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.ErrorCodeDestinationIPProhibited:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.ErrorCodeDestinationIPUnroutable:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.ErrorCodeConnectionRefused:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.ErrorCodeConnectionTerminated:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.ErrorCodeConnectionTimeout:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.ErrorCodeConnectionReadTimeout:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.ErrorCodeConnectionWriteTimeout:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.ErrorCodeConnectionLimitReached:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.ErrorCodeTLSProtocolError:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.ErrorCodeTLSCertificateError:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.ErrorCodeTLSAlertReceived:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.ErrorCodeHTTPRequestDenied:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.ErrorCodeHTTPRequestLengthRequired:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.ErrorCodeHTTPRequestBodySize:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.ErrorCodeHTTPRequestMethodInvalid:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.ErrorCodeHTTPRequestURIInvalid:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.ErrorCodeHTTPRequestURITooLong:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.ErrorCodeHTTPRequestHeaderSectionSize:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.ErrorCodeHTTPRequestHeaderSize:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.ErrorCodeHTTPRequestTrailerSectionSize:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.ErrorCodeHTTPRequestTrailerSize:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.ErrorCodeHTTPResponseIncomplete:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.ErrorCodeHTTPResponseHeaderSectionSize:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.ErrorCodeHTTPResponseHeaderSize:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.ErrorCodeHTTPResponseBodySize:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.ErrorCodeHTTPResponseTrailerSectionSize:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.ErrorCodeHTTPResponseTrailerSize:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.ErrorCodeHTTPResponseTransferCoding:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.ErrorCodeHTTPResponseContentCoding:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.ErrorCodeHTTPResponseTimeout:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.ErrorCodeHTTPUpgradeFailed:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.ErrorCodeHTTPProtocolError:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.ErrorCodeLoopDetected:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.ErrorCodeConfigurationError:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.ErrorCodeInternalError:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	}
 	switch x := v.(type) {
 	case types.ErrorCodeDNSTimeout:
 		if ok_ := callee.Memory().WriteByte(ptr, uint8(0)); !ok_ {
@@ -3711,6 +4799,23 @@ func toGoMemTypesHeaderError(ctx context.Context, cc *host.CallContext, h *host.
 }
 
 func fromGoFlatTypesHeaderError(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, stack []uint64, v types.HeaderError) error {
+	switch p_ := v.(type) {
+	case *types.HeaderErrorInvalidSyntax:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.HeaderErrorForbidden:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.HeaderErrorImmutable:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	}
 	switch x := v.(type) {
 	case types.HeaderErrorInvalidSyntax:
 		stack[0] = 0
@@ -3728,6 +4833,23 @@ func fromGoFlatTypesHeaderError(ctx context.Context, cc *host.CallContext, h *ho
 }
 
 func fromGoMemTypesHeaderError(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ptr uint32, v types.HeaderError) error {
+	switch p_ := v.(type) {
+	case *types.HeaderErrorInvalidSyntax:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.HeaderErrorForbidden:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.HeaderErrorImmutable:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	}
 	switch x := v.(type) {
 	case types.HeaderErrorInvalidSyntax:
 		if ok_ := cc.Memory().WriteByte(ptr, uint8(0)); !ok_ {
@@ -3788,6 +4910,23 @@ func liftMemTypesHeaderError(ctx context.Context, caller, callee *host.CallConte
 func lowerFlatTypesHeaderError(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, stack []uint64, v types.HeaderError) error {
 	varT_ := ty.(wacogo.TypeVariant)
 	_ = varT_
+	switch p_ := v.(type) {
+	case *types.HeaderErrorInvalidSyntax:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.HeaderErrorForbidden:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.HeaderErrorImmutable:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	}
 	switch x := v.(type) {
 	case types.HeaderErrorInvalidSyntax:
 		stack[0] = 0
@@ -3807,6 +4946,23 @@ func lowerFlatTypesHeaderError(ctx context.Context, caller, callee *host.CallCon
 func lowerMemTypesHeaderError(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, ptr uint32, v types.HeaderError) error {
 	varT_ := ty.(wacogo.TypeVariant)
 	_ = varT_
+	switch p_ := v.(type) {
+	case *types.HeaderErrorInvalidSyntax:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.HeaderErrorForbidden:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.HeaderErrorImmutable:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	}
 	switch x := v.(type) {
 	case types.HeaderErrorInvalidSyntax:
 		if ok_ := callee.Memory().WriteByte(ptr, uint8(0)); !ok_ {
@@ -3905,6 +5061,58 @@ func toGoMemTypesMethod(ctx context.Context, cc *host.CallContext, h *host.Compo
 }
 
 func fromGoFlatTypesMethod(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, stack []uint64, v types.Method) error {
+	switch p_ := v.(type) {
+	case *types.MethodGet:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.MethodHead:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.MethodPost:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.MethodPut:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.MethodDelete:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.MethodConnect:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.MethodOptions:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.MethodTrace:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.MethodPatch:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.MethodOther:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	}
 	switch x := v.(type) {
 	case types.MethodGet:
 		stack[0] = 0
@@ -3963,6 +5171,58 @@ func fromGoFlatTypesMethod(ctx context.Context, cc *host.CallContext, h *host.Co
 }
 
 func fromGoMemTypesMethod(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ptr uint32, v types.Method) error {
+	switch p_ := v.(type) {
+	case *types.MethodGet:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.MethodHead:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.MethodPost:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.MethodPut:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.MethodDelete:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.MethodConnect:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.MethodOptions:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.MethodTrace:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.MethodPatch:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.MethodOther:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	}
 	switch x := v.(type) {
 	case types.MethodGet:
 		if ok_ := cc.Memory().WriteByte(ptr, uint8(0)); !ok_ {
@@ -4100,6 +5360,58 @@ func liftMemTypesMethod(ctx context.Context, caller, callee *host.CallContext, h
 func lowerFlatTypesMethod(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, stack []uint64, v types.Method) error {
 	varT_ := ty.(wacogo.TypeVariant)
 	_ = varT_
+	switch p_ := v.(type) {
+	case *types.MethodGet:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.MethodHead:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.MethodPost:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.MethodPut:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.MethodDelete:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.MethodConnect:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.MethodOptions:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.MethodTrace:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.MethodPatch:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.MethodOther:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	}
 	switch x := v.(type) {
 	case types.MethodGet:
 		stack[0] = 0
@@ -4160,6 +5472,58 @@ func lowerFlatTypesMethod(ctx context.Context, caller, callee *host.CallContext,
 func lowerMemTypesMethod(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, ptr uint32, v types.Method) error {
 	varT_ := ty.(wacogo.TypeVariant)
 	_ = varT_
+	switch p_ := v.(type) {
+	case *types.MethodGet:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.MethodHead:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.MethodPost:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.MethodPut:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.MethodDelete:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.MethodConnect:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.MethodOptions:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.MethodTrace:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.MethodPatch:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.MethodOther:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	}
 	switch x := v.(type) {
 	case types.MethodGet:
 		if ok_ := callee.Memory().WriteByte(ptr, uint8(0)); !ok_ {
@@ -4224,6 +5588,9 @@ func toGoFlatTypesOptionFieldSizePayload(ctx context.Context, cc *host.CallConte
 	_ = optT_
 	disc_ := uint32(stack[0])
 	var out_ types.OptionFieldSizePayload
+	if disc_ > 1 {
+		return types.OptionFieldSizePayload{}, fmt.Errorf("invalid discriminant %d", disc_)
+	}
 	if disc_ != 0 {
 		out_.IsSome = true
 		if tmp_, err_ := toGoFlatTypesFieldSizePayload(ctx, cc, h, optT_.Inner, stack[1:6]); err_ != nil {
@@ -4245,6 +5612,9 @@ func toGoMemTypesOptionFieldSizePayload(ctx context.Context, cc *host.CallContex
 		disc_ = tmp_
 	}
 	var out_ types.OptionFieldSizePayload
+	if disc_ > 1 {
+		return types.OptionFieldSizePayload{}, fmt.Errorf("invalid discriminant %d", disc_)
+	}
 	if disc_ != 0 {
 		out_.IsSome = true
 		if tmp_, err_ := toGoMemTypesFieldSizePayload(ctx, cc, h, optT_.Inner, ptr+4); err_ != nil {
@@ -4294,6 +5664,9 @@ func liftFlatTypesOptionFieldSizePayload(ctx context.Context, caller, callee *ho
 	_ = optT_
 	disc_ := uint32(stack[0])
 	var out_ types.OptionFieldSizePayload
+	if disc_ > 1 {
+		return types.OptionFieldSizePayload{}, fmt.Errorf("invalid discriminant %d", disc_)
+	}
 	if disc_ != 0 {
 		out_.IsSome = true
 		if tmp_, err_ := liftFlatTypesFieldSizePayload(ctx, caller, callee, h, w_, optT_.Inner, stack[1:6]); err_ != nil {
@@ -4315,6 +5688,9 @@ func liftMemTypesOptionFieldSizePayload(ctx context.Context, caller, callee *hos
 		disc_ = tmp_
 	}
 	var out_ types.OptionFieldSizePayload
+	if disc_ > 1 {
+		return types.OptionFieldSizePayload{}, fmt.Errorf("invalid discriminant %d", disc_)
+	}
 	if disc_ != 0 {
 		out_.IsSome = true
 		if tmp_, err_ := liftMemTypesFieldSizePayload(ctx, caller, callee, h, w_, optT_.Inner, ptr+4); err_ != nil {
@@ -4370,6 +5746,9 @@ func toGoFlatTypesOptionFields(ctx context.Context, cc *host.CallContext, h *hos
 	_ = optT_
 	disc_ := uint32(stack[0])
 	var out_ types.OptionFields
+	if disc_ > 1 {
+		return types.OptionFields{}, fmt.Errorf("invalid discriminant %d", disc_)
+	}
 	if disc_ != 0 {
 		out_.IsSome = true
 		{
@@ -4397,6 +5776,9 @@ func toGoMemTypesOptionFields(ctx context.Context, cc *host.CallContext, h *host
 		disc_ = tmp_
 	}
 	var out_ types.OptionFields
+	if disc_ > 1 {
+		return types.OptionFields{}, fmt.Errorf("invalid discriminant %d", disc_)
+	}
 	if disc_ != 0 {
 		out_.IsSome = true
 		{
@@ -4465,6 +5847,9 @@ func liftFlatTypesOptionFields(ctx context.Context, caller, callee *host.CallCon
 	_ = optT_
 	disc_ := uint32(stack[0])
 	var out_ types.OptionFields
+	if disc_ > 1 {
+		return types.OptionFields{}, fmt.Errorf("invalid discriminant %d", disc_)
+	}
 	if disc_ != 0 {
 		out_.IsSome = true
 		{
@@ -4496,6 +5881,9 @@ func liftMemTypesOptionFields(ctx context.Context, caller, callee *host.CallCont
 		disc_ = tmp_
 	}
 	var out_ types.OptionFields
+	if disc_ > 1 {
+		return types.OptionFields{}, fmt.Errorf("invalid discriminant %d", disc_)
+	}
 	if disc_ != 0 {
 		out_.IsSome = true
 		{
@@ -4592,6 +5980,9 @@ func toGoFlatTypesOptionResultResultOptionFieldsErrorCode_(ctx context.Context, 
 	_ = optT_
 	disc_ := uint32(stack[0])
 	var out_ types.OptionResultResultOptionFieldsErrorCode_
+	if disc_ > 1 {
+		return types.OptionResultResultOptionFieldsErrorCode_{}, fmt.Errorf("invalid discriminant %d", disc_)
+	}
 	if disc_ != 0 {
 		out_.IsSome = true
 		if tmp_, err_ := toGoFlatTypesResultTypesResultTypesOptionFieldsTypesErrorCode_(ctx, cc, h, optT_.Inner, stack[1:10]); err_ != nil {
@@ -4613,6 +6004,9 @@ func toGoMemTypesOptionResultResultOptionFieldsErrorCode_(ctx context.Context, c
 		disc_ = tmp_
 	}
 	var out_ types.OptionResultResultOptionFieldsErrorCode_
+	if disc_ > 1 {
+		return types.OptionResultResultOptionFieldsErrorCode_{}, fmt.Errorf("invalid discriminant %d", disc_)
+	}
 	if disc_ != 0 {
 		out_.IsSome = true
 		if tmp_, err_ := toGoMemTypesResultTypesResultTypesOptionFieldsTypesErrorCode_(ctx, cc, h, optT_.Inner, ptr+8); err_ != nil {
@@ -4666,6 +6060,9 @@ func liftFlatTypesOptionResultResultOptionFieldsErrorCode_(ctx context.Context, 
 	_ = optT_
 	disc_ := uint32(stack[0])
 	var out_ types.OptionResultResultOptionFieldsErrorCode_
+	if disc_ > 1 {
+		return types.OptionResultResultOptionFieldsErrorCode_{}, fmt.Errorf("invalid discriminant %d", disc_)
+	}
 	if disc_ != 0 {
 		out_.IsSome = true
 		if tmp_, err_ := liftFlatTypesResultTypesResultTypesOptionFieldsTypesErrorCode_(ctx, caller, callee, h, w_, optT_.Inner, stack[1:10]); err_ != nil {
@@ -4687,6 +6084,9 @@ func liftMemTypesOptionResultResultOptionFieldsErrorCode_(ctx context.Context, c
 		disc_ = tmp_
 	}
 	var out_ types.OptionResultResultOptionFieldsErrorCode_
+	if disc_ > 1 {
+		return types.OptionResultResultOptionFieldsErrorCode_{}, fmt.Errorf("invalid discriminant %d", disc_)
+	}
 	if disc_ != 0 {
 		out_.IsSome = true
 		if tmp_, err_ := liftMemTypesResultTypesResultTypesOptionFieldsTypesErrorCode_(ctx, caller, callee, h, w_, optT_.Inner, ptr+8); err_ != nil {
@@ -4746,6 +6146,9 @@ func toGoFlatTypesOptionScheme(ctx context.Context, cc *host.CallContext, h *hos
 	_ = optT_
 	disc_ := uint32(stack[0])
 	var out_ types.OptionScheme
+	if disc_ > 1 {
+		return types.OptionScheme{}, fmt.Errorf("invalid discriminant %d", disc_)
+	}
 	if disc_ != 0 {
 		out_.IsSome = true
 		if tmp_, err_ := toGoFlatTypesScheme(ctx, cc, h, optT_.Inner, stack[1:4]); err_ != nil {
@@ -4767,6 +6170,9 @@ func toGoMemTypesOptionScheme(ctx context.Context, cc *host.CallContext, h *host
 		disc_ = tmp_
 	}
 	var out_ types.OptionScheme
+	if disc_ > 1 {
+		return types.OptionScheme{}, fmt.Errorf("invalid discriminant %d", disc_)
+	}
 	if disc_ != 0 {
 		out_.IsSome = true
 		if tmp_, err_ := toGoMemTypesScheme(ctx, cc, h, optT_.Inner, ptr+4); err_ != nil {
@@ -4814,6 +6220,9 @@ func liftFlatTypesOptionScheme(ctx context.Context, caller, callee *host.CallCon
 	_ = optT_
 	disc_ := uint32(stack[0])
 	var out_ types.OptionScheme
+	if disc_ > 1 {
+		return types.OptionScheme{}, fmt.Errorf("invalid discriminant %d", disc_)
+	}
 	if disc_ != 0 {
 		out_.IsSome = true
 		if tmp_, err_ := liftFlatTypesScheme(ctx, caller, callee, h, w_, optT_.Inner, stack[1:4]); err_ != nil {
@@ -4835,6 +6244,9 @@ func liftMemTypesOptionScheme(ctx context.Context, caller, callee *host.CallCont
 		disc_ = tmp_
 	}
 	var out_ types.OptionScheme
+	if disc_ > 1 {
+		return types.OptionScheme{}, fmt.Errorf("invalid discriminant %d", disc_)
+	}
 	if disc_ != 0 {
 		out_.IsSome = true
 		if tmp_, err_ := liftMemTypesScheme(ctx, caller, callee, h, w_, optT_.Inner, ptr+4); err_ != nil {
@@ -4888,6 +6300,9 @@ func toGoFlatTypesOptionString(ctx context.Context, cc *host.CallContext, h *hos
 	_ = optT_
 	disc_ := uint32(stack[0])
 	var out_ types.OptionString
+	if disc_ > 1 {
+		return types.OptionString{}, fmt.Errorf("invalid discriminant %d", disc_)
+	}
 	if disc_ != 0 {
 		out_.IsSome = true
 		if tmp_, err_ := toGoFlatString(ctx, cc, h, optT_.Inner, stack[1:3]); err_ != nil {
@@ -4909,6 +6324,9 @@ func toGoMemTypesOptionString(ctx context.Context, cc *host.CallContext, h *host
 		disc_ = tmp_
 	}
 	var out_ types.OptionString
+	if disc_ > 1 {
+		return types.OptionString{}, fmt.Errorf("invalid discriminant %d", disc_)
+	}
 	if disc_ != 0 {
 		out_.IsSome = true
 		if tmp_, err_ := toGoMemString(ctx, cc, h, optT_.Inner, ptr+4); err_ != nil {
@@ -4955,6 +6373,9 @@ func liftFlatTypesOptionString(ctx context.Context, caller, callee *host.CallCon
 	_ = optT_
 	disc_ := uint32(stack[0])
 	var out_ types.OptionString
+	if disc_ > 1 {
+		return types.OptionString{}, fmt.Errorf("invalid discriminant %d", disc_)
+	}
 	if disc_ != 0 {
 		out_.IsSome = true
 		if tmp_, err_ := liftFlatString(ctx, caller, callee, h, w_, optT_.Inner, stack[1:3]); err_ != nil {
@@ -4976,6 +6397,9 @@ func liftMemTypesOptionString(ctx context.Context, caller, callee *host.CallCont
 		disc_ = tmp_
 	}
 	var out_ types.OptionString
+	if disc_ > 1 {
+		return types.OptionString{}, fmt.Errorf("invalid discriminant %d", disc_)
+	}
 	if disc_ != 0 {
 		out_.IsSome = true
 		if tmp_, err_ := liftMemString(ctx, caller, callee, h, w_, optT_.Inner, ptr+4); err_ != nil {
@@ -5028,6 +6452,9 @@ func toGoFlatTypesOptionU16(ctx context.Context, cc *host.CallContext, h *host.C
 	_ = optT_
 	disc_ := uint32(stack[0])
 	var out_ types.OptionU16
+	if disc_ > 1 {
+		return types.OptionU16{}, fmt.Errorf("invalid discriminant %d", disc_)
+	}
 	if disc_ != 0 {
 		out_.IsSome = true
 		out_.Value = uint16(stack[1])
@@ -5045,6 +6472,9 @@ func toGoMemTypesOptionU16(ctx context.Context, cc *host.CallContext, h *host.Co
 		disc_ = tmp_
 	}
 	var out_ types.OptionU16
+	if disc_ > 1 {
+		return types.OptionU16{}, fmt.Errorf("invalid discriminant %d", disc_)
+	}
 	if disc_ != 0 {
 		out_.IsSome = true
 		if tmp_, ok_ := cc.Memory().ReadUint16Le(ptr + 2); !ok_ {
@@ -5088,6 +6518,9 @@ func liftFlatTypesOptionU16(ctx context.Context, caller, callee *host.CallContex
 	_ = optT_
 	disc_ := uint32(stack[0])
 	var out_ types.OptionU16
+	if disc_ > 1 {
+		return types.OptionU16{}, fmt.Errorf("invalid discriminant %d", disc_)
+	}
 	if disc_ != 0 {
 		out_.IsSome = true
 		out_.Value = uint16(stack[1])
@@ -5105,6 +6538,9 @@ func liftMemTypesOptionU16(ctx context.Context, caller, callee *host.CallContext
 		disc_ = tmp_
 	}
 	var out_ types.OptionU16
+	if disc_ > 1 {
+		return types.OptionU16{}, fmt.Errorf("invalid discriminant %d", disc_)
+	}
 	if disc_ != 0 {
 		out_.IsSome = true
 		if tmp_, ok_ := callee.Memory().ReadUint16Le(ptr + 2); !ok_ {
@@ -5154,6 +6590,9 @@ func toGoFlatTypesOptionU32(ctx context.Context, cc *host.CallContext, h *host.C
 	_ = optT_
 	disc_ := uint32(stack[0])
 	var out_ types.OptionU32
+	if disc_ > 1 {
+		return types.OptionU32{}, fmt.Errorf("invalid discriminant %d", disc_)
+	}
 	if disc_ != 0 {
 		out_.IsSome = true
 		out_.Value = uint32(stack[1])
@@ -5171,6 +6610,9 @@ func toGoMemTypesOptionU32(ctx context.Context, cc *host.CallContext, h *host.Co
 		disc_ = tmp_
 	}
 	var out_ types.OptionU32
+	if disc_ > 1 {
+		return types.OptionU32{}, fmt.Errorf("invalid discriminant %d", disc_)
+	}
 	if disc_ != 0 {
 		out_.IsSome = true
 		if tmp_, ok_ := cc.Memory().ReadUint32Le(ptr + 4); !ok_ {
@@ -5214,6 +6656,9 @@ func liftFlatTypesOptionU32(ctx context.Context, caller, callee *host.CallContex
 	_ = optT_
 	disc_ := uint32(stack[0])
 	var out_ types.OptionU32
+	if disc_ > 1 {
+		return types.OptionU32{}, fmt.Errorf("invalid discriminant %d", disc_)
+	}
 	if disc_ != 0 {
 		out_.IsSome = true
 		out_.Value = uint32(stack[1])
@@ -5231,6 +6676,9 @@ func liftMemTypesOptionU32(ctx context.Context, caller, callee *host.CallContext
 		disc_ = tmp_
 	}
 	var out_ types.OptionU32
+	if disc_ > 1 {
+		return types.OptionU32{}, fmt.Errorf("invalid discriminant %d", disc_)
+	}
 	if disc_ != 0 {
 		out_.IsSome = true
 		if tmp_, ok_ := callee.Memory().ReadUint32Le(ptr + 4); !ok_ {
@@ -5280,6 +6728,9 @@ func toGoFlatTypesOptionU64(ctx context.Context, cc *host.CallContext, h *host.C
 	_ = optT_
 	disc_ := uint32(stack[0])
 	var out_ types.OptionU64
+	if disc_ > 1 {
+		return types.OptionU64{}, fmt.Errorf("invalid discriminant %d", disc_)
+	}
 	if disc_ != 0 {
 		out_.IsSome = true
 		out_.Value = stack[1]
@@ -5297,6 +6748,9 @@ func toGoMemTypesOptionU64(ctx context.Context, cc *host.CallContext, h *host.Co
 		disc_ = tmp_
 	}
 	var out_ types.OptionU64
+	if disc_ > 1 {
+		return types.OptionU64{}, fmt.Errorf("invalid discriminant %d", disc_)
+	}
 	if disc_ != 0 {
 		out_.IsSome = true
 		if tmp_, ok_ := cc.Memory().ReadUint64Le(ptr + 8); !ok_ {
@@ -5340,6 +6794,9 @@ func liftFlatTypesOptionU64(ctx context.Context, caller, callee *host.CallContex
 	_ = optT_
 	disc_ := uint32(stack[0])
 	var out_ types.OptionU64
+	if disc_ > 1 {
+		return types.OptionU64{}, fmt.Errorf("invalid discriminant %d", disc_)
+	}
 	if disc_ != 0 {
 		out_.IsSome = true
 		out_.Value = stack[1]
@@ -5357,6 +6814,9 @@ func liftMemTypesOptionU64(ctx context.Context, caller, callee *host.CallContext
 		disc_ = tmp_
 	}
 	var out_ types.OptionU64
+	if disc_ > 1 {
+		return types.OptionU64{}, fmt.Errorf("invalid discriminant %d", disc_)
+	}
 	if disc_ != 0 {
 		out_.IsSome = true
 		if tmp_, ok_ := callee.Memory().ReadUint64Le(ptr + 8); !ok_ {
@@ -5406,6 +6866,9 @@ func toGoFlatTypesOptionU8(ctx context.Context, cc *host.CallContext, h *host.Co
 	_ = optT_
 	disc_ := uint32(stack[0])
 	var out_ types.OptionU8
+	if disc_ > 1 {
+		return types.OptionU8{}, fmt.Errorf("invalid discriminant %d", disc_)
+	}
 	if disc_ != 0 {
 		out_.IsSome = true
 		out_.Value = uint8(stack[1])
@@ -5423,6 +6886,9 @@ func toGoMemTypesOptionU8(ctx context.Context, cc *host.CallContext, h *host.Com
 		disc_ = tmp_
 	}
 	var out_ types.OptionU8
+	if disc_ > 1 {
+		return types.OptionU8{}, fmt.Errorf("invalid discriminant %d", disc_)
+	}
 	if disc_ != 0 {
 		out_.IsSome = true
 		if tmp_, ok_ := cc.Memory().ReadByte(ptr + 1); !ok_ {
@@ -5466,6 +6932,9 @@ func liftFlatTypesOptionU8(ctx context.Context, caller, callee *host.CallContext
 	_ = optT_
 	disc_ := uint32(stack[0])
 	var out_ types.OptionU8
+	if disc_ > 1 {
+		return types.OptionU8{}, fmt.Errorf("invalid discriminant %d", disc_)
+	}
 	if disc_ != 0 {
 		out_.IsSome = true
 		out_.Value = uint8(stack[1])
@@ -5483,6 +6952,9 @@ func liftMemTypesOptionU8(ctx context.Context, caller, callee *host.CallContext,
 		disc_ = tmp_
 	}
 	var out_ types.OptionU8
+	if disc_ > 1 {
+		return types.OptionU8{}, fmt.Errorf("invalid discriminant %d", disc_)
+	}
 	if disc_ != 0 {
 		out_.IsSome = true
 		if tmp_, ok_ := callee.Memory().ReadByte(ptr + 1); !ok_ {
@@ -5531,6 +7003,9 @@ func toGoFlatTypesResultIncomingBody_(ctx context.Context, cc *host.CallContext,
 	resT_ := ty.(wacogo.TypeResult)
 	_ = resT_
 	disc_ := uint32(stack[0])
+	if disc_ > 1 {
+		return nil, fmt.Errorf("invalid discriminant %d", disc_)
+	}
 	if disc_ == 0 {
 		var okVal_ *types.IncomingBodyHandle
 		{
@@ -5558,6 +7033,9 @@ func toGoMemTypesResultIncomingBody_(ctx context.Context, cc *host.CallContext, 
 	} else {
 		disc_ = tmp_
 	}
+	if disc_ > 1 {
+		return nil, fmt.Errorf("invalid discriminant %d", disc_)
+	}
 	if disc_ == 0 {
 		var okVal_ *types.IncomingBodyHandle
 		{
@@ -5582,6 +7060,18 @@ func toGoMemTypesResultIncomingBody_(ctx context.Context, cc *host.CallContext, 
 }
 
 func fromGoFlatTypesResultIncomingBody_(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, stack []uint64, v types.ResultIncomingBody_) error {
+	switch p_ := v.(type) {
+	case *types.ResultIncomingBody_Ok:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.ResultIncomingBody_Err:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	}
 	switch x := v.(type) {
 	case types.ResultIncomingBody_Ok:
 		stack[0] = 0
@@ -5604,6 +7094,18 @@ func fromGoFlatTypesResultIncomingBody_(ctx context.Context, cc *host.CallContex
 }
 
 func fromGoMemTypesResultIncomingBody_(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ptr uint32, v types.ResultIncomingBody_) error {
+	switch p_ := v.(type) {
+	case *types.ResultIncomingBody_Ok:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.ResultIncomingBody_Err:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	}
 	switch x := v.(type) {
 	case types.ResultIncomingBody_Ok:
 		if ok_ := cc.Memory().WriteByte(ptr, 0); !ok_ {
@@ -5634,6 +7136,9 @@ func liftFlatTypesResultIncomingBody_(ctx context.Context, caller, callee *host.
 	resT_ := ty.(wacogo.TypeResult)
 	_ = resT_
 	disc_ := uint32(stack[0])
+	if disc_ > 1 {
+		return nil, fmt.Errorf("invalid discriminant %d", disc_)
+	}
 	if disc_ == 0 {
 		var okVal_ *types.IncomingBodyHandle
 		{
@@ -5665,6 +7170,9 @@ func liftMemTypesResultIncomingBody_(ctx context.Context, caller, callee *host.C
 	} else {
 		disc_ = tmp_
 	}
+	if disc_ > 1 {
+		return nil, fmt.Errorf("invalid discriminant %d", disc_)
+	}
 	if disc_ == 0 {
 		var okVal_ *types.IncomingBodyHandle
 		{
@@ -5695,6 +7203,18 @@ func liftMemTypesResultIncomingBody_(ctx context.Context, caller, callee *host.C
 func lowerFlatTypesResultIncomingBody_(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, stack []uint64, v types.ResultIncomingBody_) error {
 	resT_ := ty.(wacogo.TypeResult)
 	_ = resT_
+	switch p_ := v.(type) {
+	case *types.ResultIncomingBody_Ok:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.ResultIncomingBody_Err:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	}
 	switch x := v.(type) {
 	case types.ResultIncomingBody_Ok:
 		stack[0] = 0
@@ -5728,6 +7248,18 @@ func lowerFlatTypesResultIncomingBody_(ctx context.Context, caller, callee *host
 func lowerMemTypesResultIncomingBody_(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, ptr uint32, v types.ResultIncomingBody_) error {
 	resT_ := ty.(wacogo.TypeResult)
 	_ = resT_
+	switch p_ := v.(type) {
+	case *types.ResultIncomingBody_Ok:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.ResultIncomingBody_Err:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	}
 	switch x := v.(type) {
 	case types.ResultIncomingBody_Ok:
 		if ok_ := callee.Memory().WriteByte(ptr, 0); !ok_ {
@@ -5767,6 +7299,9 @@ func toGoFlatTypesResultInputStream_(ctx context.Context, cc *host.CallContext, 
 	resT_ := ty.(wacogo.TypeResult)
 	_ = resT_
 	disc_ := uint32(stack[0])
+	if disc_ > 1 {
+		return nil, fmt.Errorf("invalid discriminant %d", disc_)
+	}
 	if disc_ == 0 {
 		var okVal_ *streams.InputStreamHandle
 		{
@@ -5794,6 +7329,9 @@ func toGoMemTypesResultInputStream_(ctx context.Context, cc *host.CallContext, h
 	} else {
 		disc_ = tmp_
 	}
+	if disc_ > 1 {
+		return nil, fmt.Errorf("invalid discriminant %d", disc_)
+	}
 	if disc_ == 0 {
 		var okVal_ *streams.InputStreamHandle
 		{
@@ -5818,6 +7356,18 @@ func toGoMemTypesResultInputStream_(ctx context.Context, cc *host.CallContext, h
 }
 
 func fromGoFlatTypesResultInputStream_(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, stack []uint64, v types.ResultInputStream_) error {
+	switch p_ := v.(type) {
+	case *types.ResultInputStream_Ok:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.ResultInputStream_Err:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	}
 	switch x := v.(type) {
 	case types.ResultInputStream_Ok:
 		stack[0] = 0
@@ -5840,6 +7390,18 @@ func fromGoFlatTypesResultInputStream_(ctx context.Context, cc *host.CallContext
 }
 
 func fromGoMemTypesResultInputStream_(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ptr uint32, v types.ResultInputStream_) error {
+	switch p_ := v.(type) {
+	case *types.ResultInputStream_Ok:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.ResultInputStream_Err:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	}
 	switch x := v.(type) {
 	case types.ResultInputStream_Ok:
 		if ok_ := cc.Memory().WriteByte(ptr, 0); !ok_ {
@@ -5870,6 +7432,9 @@ func liftFlatTypesResultInputStream_(ctx context.Context, caller, callee *host.C
 	resT_ := ty.(wacogo.TypeResult)
 	_ = resT_
 	disc_ := uint32(stack[0])
+	if disc_ > 1 {
+		return nil, fmt.Errorf("invalid discriminant %d", disc_)
+	}
 	if disc_ == 0 {
 		var okVal_ *streams.InputStreamHandle
 		{
@@ -5901,6 +7466,9 @@ func liftMemTypesResultInputStream_(ctx context.Context, caller, callee *host.Ca
 	} else {
 		disc_ = tmp_
 	}
+	if disc_ > 1 {
+		return nil, fmt.Errorf("invalid discriminant %d", disc_)
+	}
 	if disc_ == 0 {
 		var okVal_ *streams.InputStreamHandle
 		{
@@ -5931,6 +7499,18 @@ func liftMemTypesResultInputStream_(ctx context.Context, caller, callee *host.Ca
 func lowerFlatTypesResultInputStream_(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, stack []uint64, v types.ResultInputStream_) error {
 	resT_ := ty.(wacogo.TypeResult)
 	_ = resT_
+	switch p_ := v.(type) {
+	case *types.ResultInputStream_Ok:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.ResultInputStream_Err:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	}
 	switch x := v.(type) {
 	case types.ResultInputStream_Ok:
 		stack[0] = 0
@@ -5964,6 +7544,18 @@ func lowerFlatTypesResultInputStream_(ctx context.Context, caller, callee *host.
 func lowerMemTypesResultInputStream_(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, ptr uint32, v types.ResultInputStream_) error {
 	resT_ := ty.(wacogo.TypeResult)
 	_ = resT_
+	switch p_ := v.(type) {
+	case *types.ResultInputStream_Ok:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.ResultInputStream_Err:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	}
 	switch x := v.(type) {
 	case types.ResultInputStream_Ok:
 		if ok_ := callee.Memory().WriteByte(ptr, 0); !ok_ {
@@ -6003,6 +7595,9 @@ func toGoFlatTypesResultOutgoingBody_(ctx context.Context, cc *host.CallContext,
 	resT_ := ty.(wacogo.TypeResult)
 	_ = resT_
 	disc_ := uint32(stack[0])
+	if disc_ > 1 {
+		return nil, fmt.Errorf("invalid discriminant %d", disc_)
+	}
 	if disc_ == 0 {
 		var okVal_ *types.OutgoingBodyHandle
 		{
@@ -6030,6 +7625,9 @@ func toGoMemTypesResultOutgoingBody_(ctx context.Context, cc *host.CallContext, 
 	} else {
 		disc_ = tmp_
 	}
+	if disc_ > 1 {
+		return nil, fmt.Errorf("invalid discriminant %d", disc_)
+	}
 	if disc_ == 0 {
 		var okVal_ *types.OutgoingBodyHandle
 		{
@@ -6054,6 +7652,18 @@ func toGoMemTypesResultOutgoingBody_(ctx context.Context, cc *host.CallContext, 
 }
 
 func fromGoFlatTypesResultOutgoingBody_(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, stack []uint64, v types.ResultOutgoingBody_) error {
+	switch p_ := v.(type) {
+	case *types.ResultOutgoingBody_Ok:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.ResultOutgoingBody_Err:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	}
 	switch x := v.(type) {
 	case types.ResultOutgoingBody_Ok:
 		stack[0] = 0
@@ -6076,6 +7686,18 @@ func fromGoFlatTypesResultOutgoingBody_(ctx context.Context, cc *host.CallContex
 }
 
 func fromGoMemTypesResultOutgoingBody_(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ptr uint32, v types.ResultOutgoingBody_) error {
+	switch p_ := v.(type) {
+	case *types.ResultOutgoingBody_Ok:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.ResultOutgoingBody_Err:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	}
 	switch x := v.(type) {
 	case types.ResultOutgoingBody_Ok:
 		if ok_ := cc.Memory().WriteByte(ptr, 0); !ok_ {
@@ -6106,6 +7728,9 @@ func liftFlatTypesResultOutgoingBody_(ctx context.Context, caller, callee *host.
 	resT_ := ty.(wacogo.TypeResult)
 	_ = resT_
 	disc_ := uint32(stack[0])
+	if disc_ > 1 {
+		return nil, fmt.Errorf("invalid discriminant %d", disc_)
+	}
 	if disc_ == 0 {
 		var okVal_ *types.OutgoingBodyHandle
 		{
@@ -6137,6 +7762,9 @@ func liftMemTypesResultOutgoingBody_(ctx context.Context, caller, callee *host.C
 	} else {
 		disc_ = tmp_
 	}
+	if disc_ > 1 {
+		return nil, fmt.Errorf("invalid discriminant %d", disc_)
+	}
 	if disc_ == 0 {
 		var okVal_ *types.OutgoingBodyHandle
 		{
@@ -6167,6 +7795,18 @@ func liftMemTypesResultOutgoingBody_(ctx context.Context, caller, callee *host.C
 func lowerFlatTypesResultOutgoingBody_(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, stack []uint64, v types.ResultOutgoingBody_) error {
 	resT_ := ty.(wacogo.TypeResult)
 	_ = resT_
+	switch p_ := v.(type) {
+	case *types.ResultOutgoingBody_Ok:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.ResultOutgoingBody_Err:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	}
 	switch x := v.(type) {
 	case types.ResultOutgoingBody_Ok:
 		stack[0] = 0
@@ -6200,6 +7840,18 @@ func lowerFlatTypesResultOutgoingBody_(ctx context.Context, caller, callee *host
 func lowerMemTypesResultOutgoingBody_(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, ptr uint32, v types.ResultOutgoingBody_) error {
 	resT_ := ty.(wacogo.TypeResult)
 	_ = resT_
+	switch p_ := v.(type) {
+	case *types.ResultOutgoingBody_Ok:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.ResultOutgoingBody_Err:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	}
 	switch x := v.(type) {
 	case types.ResultOutgoingBody_Ok:
 		if ok_ := callee.Memory().WriteByte(ptr, 0); !ok_ {
@@ -6239,6 +7891,9 @@ func toGoFlatTypesResultOutputStream_(ctx context.Context, cc *host.CallContext,
 	resT_ := ty.(wacogo.TypeResult)
 	_ = resT_
 	disc_ := uint32(stack[0])
+	if disc_ > 1 {
+		return nil, fmt.Errorf("invalid discriminant %d", disc_)
+	}
 	if disc_ == 0 {
 		var okVal_ *streams.OutputStreamHandle
 		{
@@ -6266,6 +7921,9 @@ func toGoMemTypesResultOutputStream_(ctx context.Context, cc *host.CallContext, 
 	} else {
 		disc_ = tmp_
 	}
+	if disc_ > 1 {
+		return nil, fmt.Errorf("invalid discriminant %d", disc_)
+	}
 	if disc_ == 0 {
 		var okVal_ *streams.OutputStreamHandle
 		{
@@ -6290,6 +7948,18 @@ func toGoMemTypesResultOutputStream_(ctx context.Context, cc *host.CallContext, 
 }
 
 func fromGoFlatTypesResultOutputStream_(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, stack []uint64, v types.ResultOutputStream_) error {
+	switch p_ := v.(type) {
+	case *types.ResultOutputStream_Ok:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.ResultOutputStream_Err:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	}
 	switch x := v.(type) {
 	case types.ResultOutputStream_Ok:
 		stack[0] = 0
@@ -6312,6 +7982,18 @@ func fromGoFlatTypesResultOutputStream_(ctx context.Context, cc *host.CallContex
 }
 
 func fromGoMemTypesResultOutputStream_(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ptr uint32, v types.ResultOutputStream_) error {
+	switch p_ := v.(type) {
+	case *types.ResultOutputStream_Ok:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.ResultOutputStream_Err:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	}
 	switch x := v.(type) {
 	case types.ResultOutputStream_Ok:
 		if ok_ := cc.Memory().WriteByte(ptr, 0); !ok_ {
@@ -6342,6 +8024,9 @@ func liftFlatTypesResultOutputStream_(ctx context.Context, caller, callee *host.
 	resT_ := ty.(wacogo.TypeResult)
 	_ = resT_
 	disc_ := uint32(stack[0])
+	if disc_ > 1 {
+		return nil, fmt.Errorf("invalid discriminant %d", disc_)
+	}
 	if disc_ == 0 {
 		var okVal_ *streams.OutputStreamHandle
 		{
@@ -6373,6 +8058,9 @@ func liftMemTypesResultOutputStream_(ctx context.Context, caller, callee *host.C
 	} else {
 		disc_ = tmp_
 	}
+	if disc_ > 1 {
+		return nil, fmt.Errorf("invalid discriminant %d", disc_)
+	}
 	if disc_ == 0 {
 		var okVal_ *streams.OutputStreamHandle
 		{
@@ -6403,6 +8091,18 @@ func liftMemTypesResultOutputStream_(ctx context.Context, caller, callee *host.C
 func lowerFlatTypesResultOutputStream_(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, stack []uint64, v types.ResultOutputStream_) error {
 	resT_ := ty.(wacogo.TypeResult)
 	_ = resT_
+	switch p_ := v.(type) {
+	case *types.ResultOutputStream_Ok:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.ResultOutputStream_Err:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	}
 	switch x := v.(type) {
 	case types.ResultOutputStream_Ok:
 		stack[0] = 0
@@ -6436,6 +8136,18 @@ func lowerFlatTypesResultOutputStream_(ctx context.Context, caller, callee *host
 func lowerMemTypesResultOutputStream_(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, ptr uint32, v types.ResultOutputStream_) error {
 	resT_ := ty.(wacogo.TypeResult)
 	_ = resT_
+	switch p_ := v.(type) {
+	case *types.ResultOutputStream_Ok:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.ResultOutputStream_Err:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	}
 	switch x := v.(type) {
 	case types.ResultOutputStream_Ok:
 		if ok_ := callee.Memory().WriteByte(ptr, 0); !ok_ {
@@ -6475,6 +8187,9 @@ func toGoFlatTypesResultTypesOptionFieldsTypesErrorCode(ctx context.Context, cc 
 	resT_ := ty.(wacogo.TypeResult)
 	_ = resT_
 	disc_ := uint32(stack[0])
+	if disc_ > 1 {
+		return nil, fmt.Errorf("invalid discriminant %d", disc_)
+	}
 	if disc_ == 0 {
 		var okVal_ types.OptionFields
 		if tmp_, err_ := toGoFlatTypesOptionFields(ctx, cc, h, resT_.Ok, stack[1:3]); err_ != nil {
@@ -6502,6 +8217,9 @@ func toGoMemTypesResultTypesOptionFieldsTypesErrorCode(ctx context.Context, cc *
 	} else {
 		disc_ = tmp_
 	}
+	if disc_ > 1 {
+		return nil, fmt.Errorf("invalid discriminant %d", disc_)
+	}
 	if disc_ == 0 {
 		var okVal_ types.OptionFields
 		if tmp_, err_ := toGoMemTypesOptionFields(ctx, cc, h, resT_.Ok, ptr+8); err_ != nil {
@@ -6521,6 +8239,18 @@ func toGoMemTypesResultTypesOptionFieldsTypesErrorCode(ctx context.Context, cc *
 }
 
 func fromGoFlatTypesResultTypesOptionFieldsTypesErrorCode(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, stack []uint64, v types.ResultOptionFieldsErrorCode) error {
+	switch p_ := v.(type) {
+	case *types.ResultOptionFieldsErrorCodeOk:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.ResultOptionFieldsErrorCodeErr:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	}
 	switch x := v.(type) {
 	case types.ResultOptionFieldsErrorCodeOk:
 		stack[0] = 0
@@ -6544,6 +8274,18 @@ func fromGoFlatTypesResultTypesOptionFieldsTypesErrorCode(ctx context.Context, c
 }
 
 func fromGoMemTypesResultTypesOptionFieldsTypesErrorCode(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ptr uint32, v types.ResultOptionFieldsErrorCode) error {
+	switch p_ := v.(type) {
+	case *types.ResultOptionFieldsErrorCodeOk:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.ResultOptionFieldsErrorCodeErr:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	}
 	switch x := v.(type) {
 	case types.ResultOptionFieldsErrorCodeOk:
 		if ok_ := cc.Memory().WriteByte(ptr, 0); !ok_ {
@@ -6569,6 +8311,9 @@ func liftFlatTypesResultTypesOptionFieldsTypesErrorCode(ctx context.Context, cal
 	resT_ := ty.(wacogo.TypeResult)
 	_ = resT_
 	disc_ := uint32(stack[0])
+	if disc_ > 1 {
+		return nil, fmt.Errorf("invalid discriminant %d", disc_)
+	}
 	if disc_ == 0 {
 		var okVal_ types.OptionFields
 		if tmp_, err_ := liftFlatTypesOptionFields(ctx, caller, callee, h, w_, resT_.Ok, stack[1:3]); err_ != nil {
@@ -6596,6 +8341,9 @@ func liftMemTypesResultTypesOptionFieldsTypesErrorCode(ctx context.Context, call
 	} else {
 		disc_ = tmp_
 	}
+	if disc_ > 1 {
+		return nil, fmt.Errorf("invalid discriminant %d", disc_)
+	}
 	if disc_ == 0 {
 		var okVal_ types.OptionFields
 		if tmp_, err_ := liftMemTypesOptionFields(ctx, caller, callee, h, w_, resT_.Ok, ptr+8); err_ != nil {
@@ -6617,6 +8365,18 @@ func liftMemTypesResultTypesOptionFieldsTypesErrorCode(ctx context.Context, call
 func lowerFlatTypesResultTypesOptionFieldsTypesErrorCode(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, stack []uint64, v types.ResultOptionFieldsErrorCode) error {
 	resT_ := ty.(wacogo.TypeResult)
 	_ = resT_
+	switch p_ := v.(type) {
+	case *types.ResultOptionFieldsErrorCodeOk:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.ResultOptionFieldsErrorCodeErr:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	}
 	switch x := v.(type) {
 	case types.ResultOptionFieldsErrorCodeOk:
 		stack[0] = 0
@@ -6642,6 +8402,18 @@ func lowerFlatTypesResultTypesOptionFieldsTypesErrorCode(ctx context.Context, ca
 func lowerMemTypesResultTypesOptionFieldsTypesErrorCode(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, ptr uint32, v types.ResultOptionFieldsErrorCode) error {
 	resT_ := ty.(wacogo.TypeResult)
 	_ = resT_
+	switch p_ := v.(type) {
+	case *types.ResultOptionFieldsErrorCodeOk:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.ResultOptionFieldsErrorCodeErr:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	}
 	switch x := v.(type) {
 	case types.ResultOptionFieldsErrorCodeOk:
 		if ok_ := callee.Memory().WriteByte(ptr, 0); !ok_ {
@@ -6667,6 +8439,9 @@ func toGoFlatTypesResultTypesResultTypesOptionFieldsTypesErrorCode_(ctx context.
 	resT_ := ty.(wacogo.TypeResult)
 	_ = resT_
 	disc_ := uint32(stack[0])
+	if disc_ > 1 {
+		return nil, fmt.Errorf("invalid discriminant %d", disc_)
+	}
 	if disc_ == 0 {
 		var okVal_ types.ResultOptionFieldsErrorCode
 		if tmp_, err_ := toGoFlatTypesResultTypesOptionFieldsTypesErrorCode(ctx, cc, h, resT_.Ok, stack[1:9]); err_ != nil {
@@ -6688,6 +8463,9 @@ func toGoMemTypesResultTypesResultTypesOptionFieldsTypesErrorCode_(ctx context.C
 	} else {
 		disc_ = tmp_
 	}
+	if disc_ > 1 {
+		return nil, fmt.Errorf("invalid discriminant %d", disc_)
+	}
 	if disc_ == 0 {
 		var okVal_ types.ResultOptionFieldsErrorCode
 		if tmp_, err_ := toGoMemTypesResultTypesOptionFieldsTypesErrorCode(ctx, cc, h, resT_.Ok, ptr+8); err_ != nil {
@@ -6701,6 +8479,18 @@ func toGoMemTypesResultTypesResultTypesOptionFieldsTypesErrorCode_(ctx context.C
 }
 
 func fromGoFlatTypesResultTypesResultTypesOptionFieldsTypesErrorCode_(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, stack []uint64, v types.ResultResultOptionFieldsErrorCode_) error {
+	switch p_ := v.(type) {
+	case *types.ResultResultOptionFieldsErrorCode_Ok:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.ResultResultOptionFieldsErrorCode_Err:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	}
 	switch x := v.(type) {
 	case types.ResultResultOptionFieldsErrorCode_Ok:
 		stack[0] = 0
@@ -6725,6 +8515,18 @@ func fromGoFlatTypesResultTypesResultTypesOptionFieldsTypesErrorCode_(ctx contex
 }
 
 func fromGoMemTypesResultTypesResultTypesOptionFieldsTypesErrorCode_(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ptr uint32, v types.ResultResultOptionFieldsErrorCode_) error {
+	switch p_ := v.(type) {
+	case *types.ResultResultOptionFieldsErrorCode_Ok:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.ResultResultOptionFieldsErrorCode_Err:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	}
 	switch x := v.(type) {
 	case types.ResultResultOptionFieldsErrorCode_Ok:
 		if ok_ := cc.Memory().WriteByte(ptr, 0); !ok_ {
@@ -6748,6 +8550,9 @@ func liftFlatTypesResultTypesResultTypesOptionFieldsTypesErrorCode_(ctx context.
 	resT_ := ty.(wacogo.TypeResult)
 	_ = resT_
 	disc_ := uint32(stack[0])
+	if disc_ > 1 {
+		return nil, fmt.Errorf("invalid discriminant %d", disc_)
+	}
 	if disc_ == 0 {
 		var okVal_ types.ResultOptionFieldsErrorCode
 		if tmp_, err_ := liftFlatTypesResultTypesOptionFieldsTypesErrorCode(ctx, caller, callee, h, w_, resT_.Ok, stack[1:9]); err_ != nil {
@@ -6769,6 +8574,9 @@ func liftMemTypesResultTypesResultTypesOptionFieldsTypesErrorCode_(ctx context.C
 	} else {
 		disc_ = tmp_
 	}
+	if disc_ > 1 {
+		return nil, fmt.Errorf("invalid discriminant %d", disc_)
+	}
 	if disc_ == 0 {
 		var okVal_ types.ResultOptionFieldsErrorCode
 		if tmp_, err_ := liftMemTypesResultTypesOptionFieldsTypesErrorCode(ctx, caller, callee, h, w_, resT_.Ok, ptr+8); err_ != nil {
@@ -6784,6 +8592,18 @@ func liftMemTypesResultTypesResultTypesOptionFieldsTypesErrorCode_(ctx context.C
 func lowerFlatTypesResultTypesResultTypesOptionFieldsTypesErrorCode_(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, stack []uint64, v types.ResultResultOptionFieldsErrorCode_) error {
 	resT_ := ty.(wacogo.TypeResult)
 	_ = resT_
+	switch p_ := v.(type) {
+	case *types.ResultResultOptionFieldsErrorCode_Ok:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.ResultResultOptionFieldsErrorCode_Err:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	}
 	switch x := v.(type) {
 	case types.ResultResultOptionFieldsErrorCode_Ok:
 		stack[0] = 0
@@ -6810,6 +8630,18 @@ func lowerFlatTypesResultTypesResultTypesOptionFieldsTypesErrorCode_(ctx context
 func lowerMemTypesResultTypesResultTypesOptionFieldsTypesErrorCode_(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, ptr uint32, v types.ResultResultOptionFieldsErrorCode_) error {
 	resT_ := ty.(wacogo.TypeResult)
 	_ = resT_
+	switch p_ := v.(type) {
+	case *types.ResultResultOptionFieldsErrorCode_Ok:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.ResultResultOptionFieldsErrorCode_Err:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	}
 	switch x := v.(type) {
 	case types.ResultResultOptionFieldsErrorCode_Ok:
 		if ok_ := callee.Memory().WriteByte(ptr, 0); !ok_ {
@@ -6833,6 +8665,9 @@ func toGoFlatTypesResult_TypesErrorCode(ctx context.Context, cc *host.CallContex
 	resT_ := ty.(wacogo.TypeResult)
 	_ = resT_
 	disc_ := uint32(stack[0])
+	if disc_ > 1 {
+		return nil, fmt.Errorf("invalid discriminant %d", disc_)
+	}
 	if disc_ == 0 {
 		return types.Result_ErrorCodeOk{}, nil
 	}
@@ -6854,6 +8689,9 @@ func toGoMemTypesResult_TypesErrorCode(ctx context.Context, cc *host.CallContext
 	} else {
 		disc_ = tmp_
 	}
+	if disc_ > 1 {
+		return nil, fmt.Errorf("invalid discriminant %d", disc_)
+	}
 	if disc_ == 0 {
 		return types.Result_ErrorCodeOk{}, nil
 	}
@@ -6867,6 +8705,18 @@ func toGoMemTypesResult_TypesErrorCode(ctx context.Context, cc *host.CallContext
 }
 
 func fromGoFlatTypesResult_TypesErrorCode(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, stack []uint64, v types.Result_ErrorCode) error {
+	switch p_ := v.(type) {
+	case *types.Result_ErrorCodeOk:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.Result_ErrorCodeErr:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	}
 	switch x := v.(type) {
 	case types.Result_ErrorCodeOk:
 		stack[0] = 0
@@ -6890,6 +8740,18 @@ func fromGoFlatTypesResult_TypesErrorCode(ctx context.Context, cc *host.CallCont
 }
 
 func fromGoMemTypesResult_TypesErrorCode(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ptr uint32, v types.Result_ErrorCode) error {
+	switch p_ := v.(type) {
+	case *types.Result_ErrorCodeOk:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.Result_ErrorCodeErr:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	}
 	switch x := v.(type) {
 	case types.Result_ErrorCodeOk:
 		if ok_ := cc.Memory().WriteByte(ptr, 0); !ok_ {
@@ -6913,6 +8775,9 @@ func liftFlatTypesResult_TypesErrorCode(ctx context.Context, caller, callee *hos
 	resT_ := ty.(wacogo.TypeResult)
 	_ = resT_
 	disc_ := uint32(stack[0])
+	if disc_ > 1 {
+		return nil, fmt.Errorf("invalid discriminant %d", disc_)
+	}
 	if disc_ == 0 {
 		return types.Result_ErrorCodeOk{}, nil
 	}
@@ -6934,6 +8799,9 @@ func liftMemTypesResult_TypesErrorCode(ctx context.Context, caller, callee *host
 	} else {
 		disc_ = tmp_
 	}
+	if disc_ > 1 {
+		return nil, fmt.Errorf("invalid discriminant %d", disc_)
+	}
 	if disc_ == 0 {
 		return types.Result_ErrorCodeOk{}, nil
 	}
@@ -6949,6 +8817,18 @@ func liftMemTypesResult_TypesErrorCode(ctx context.Context, caller, callee *host
 func lowerFlatTypesResult_TypesErrorCode(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, stack []uint64, v types.Result_ErrorCode) error {
 	resT_ := ty.(wacogo.TypeResult)
 	_ = resT_
+	switch p_ := v.(type) {
+	case *types.Result_ErrorCodeOk:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.Result_ErrorCodeErr:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	}
 	switch x := v.(type) {
 	case types.Result_ErrorCodeOk:
 		stack[0] = 0
@@ -6974,6 +8854,18 @@ func lowerFlatTypesResult_TypesErrorCode(ctx context.Context, caller, callee *ho
 func lowerMemTypesResult_TypesErrorCode(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, ptr uint32, v types.Result_ErrorCode) error {
 	resT_ := ty.(wacogo.TypeResult)
 	_ = resT_
+	switch p_ := v.(type) {
+	case *types.Result_ErrorCodeOk:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.Result_ErrorCodeErr:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	}
 	switch x := v.(type) {
 	case types.Result_ErrorCodeOk:
 		if ok_ := callee.Memory().WriteByte(ptr, 0); !ok_ {
@@ -6997,6 +8889,9 @@ func toGoFlatTypesResult_TypesHeaderError(ctx context.Context, cc *host.CallCont
 	resT_ := ty.(wacogo.TypeResult)
 	_ = resT_
 	disc_ := uint32(stack[0])
+	if disc_ > 1 {
+		return nil, fmt.Errorf("invalid discriminant %d", disc_)
+	}
 	if disc_ == 0 {
 		return types.Result_HeaderErrorOk{}, nil
 	}
@@ -7018,6 +8913,9 @@ func toGoMemTypesResult_TypesHeaderError(ctx context.Context, cc *host.CallConte
 	} else {
 		disc_ = tmp_
 	}
+	if disc_ > 1 {
+		return nil, fmt.Errorf("invalid discriminant %d", disc_)
+	}
 	if disc_ == 0 {
 		return types.Result_HeaderErrorOk{}, nil
 	}
@@ -7031,6 +8929,18 @@ func toGoMemTypesResult_TypesHeaderError(ctx context.Context, cc *host.CallConte
 }
 
 func fromGoFlatTypesResult_TypesHeaderError(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, stack []uint64, v types.Result_HeaderError) error {
+	switch p_ := v.(type) {
+	case *types.Result_HeaderErrorOk:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.Result_HeaderErrorErr:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	}
 	switch x := v.(type) {
 	case types.Result_HeaderErrorOk:
 		stack[0] = 0
@@ -7048,6 +8958,18 @@ func fromGoFlatTypesResult_TypesHeaderError(ctx context.Context, cc *host.CallCo
 }
 
 func fromGoMemTypesResult_TypesHeaderError(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ptr uint32, v types.Result_HeaderError) error {
+	switch p_ := v.(type) {
+	case *types.Result_HeaderErrorOk:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.Result_HeaderErrorErr:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	}
 	switch x := v.(type) {
 	case types.Result_HeaderErrorOk:
 		if ok_ := cc.Memory().WriteByte(ptr, 0); !ok_ {
@@ -7071,6 +8993,9 @@ func liftFlatTypesResult_TypesHeaderError(ctx context.Context, caller, callee *h
 	resT_ := ty.(wacogo.TypeResult)
 	_ = resT_
 	disc_ := uint32(stack[0])
+	if disc_ > 1 {
+		return nil, fmt.Errorf("invalid discriminant %d", disc_)
+	}
 	if disc_ == 0 {
 		return types.Result_HeaderErrorOk{}, nil
 	}
@@ -7092,6 +9017,9 @@ func liftMemTypesResult_TypesHeaderError(ctx context.Context, caller, callee *ho
 	} else {
 		disc_ = tmp_
 	}
+	if disc_ > 1 {
+		return nil, fmt.Errorf("invalid discriminant %d", disc_)
+	}
 	if disc_ == 0 {
 		return types.Result_HeaderErrorOk{}, nil
 	}
@@ -7107,6 +9035,18 @@ func liftMemTypesResult_TypesHeaderError(ctx context.Context, caller, callee *ho
 func lowerFlatTypesResult_TypesHeaderError(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, stack []uint64, v types.Result_HeaderError) error {
 	resT_ := ty.(wacogo.TypeResult)
 	_ = resT_
+	switch p_ := v.(type) {
+	case *types.Result_HeaderErrorOk:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.Result_HeaderErrorErr:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	}
 	switch x := v.(type) {
 	case types.Result_HeaderErrorOk:
 		stack[0] = 0
@@ -7126,6 +9066,18 @@ func lowerFlatTypesResult_TypesHeaderError(ctx context.Context, caller, callee *
 func lowerMemTypesResult_TypesHeaderError(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, ptr uint32, v types.Result_HeaderError) error {
 	resT_ := ty.(wacogo.TypeResult)
 	_ = resT_
+	switch p_ := v.(type) {
+	case *types.Result_HeaderErrorOk:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.Result_HeaderErrorErr:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	}
 	switch x := v.(type) {
 	case types.Result_HeaderErrorOk:
 		if ok_ := callee.Memory().WriteByte(ptr, 0); !ok_ {
@@ -7149,6 +9101,9 @@ func toGoFlatTypesResult__(ctx context.Context, cc *host.CallContext, h *host.Co
 	resT_ := ty.(wacogo.TypeResult)
 	_ = resT_
 	disc_ := uint32(stack[0])
+	if disc_ > 1 {
+		return nil, fmt.Errorf("invalid discriminant %d", disc_)
+	}
 	if disc_ == 0 {
 		return types.Result__Ok{}, nil
 	}
@@ -7164,6 +9119,9 @@ func toGoMemTypesResult__(ctx context.Context, cc *host.CallContext, h *host.Com
 	} else {
 		disc_ = tmp_
 	}
+	if disc_ > 1 {
+		return nil, fmt.Errorf("invalid discriminant %d", disc_)
+	}
 	if disc_ == 0 {
 		return types.Result__Ok{}, nil
 	}
@@ -7171,6 +9129,18 @@ func toGoMemTypesResult__(ctx context.Context, cc *host.CallContext, h *host.Com
 }
 
 func fromGoFlatTypesResult__(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, stack []uint64, v types.Result__) error {
+	switch p_ := v.(type) {
+	case *types.Result__Ok:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.Result__Err:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	}
 	switch x := v.(type) {
 	case types.Result__Ok:
 		stack[0] = 0
@@ -7185,6 +9155,18 @@ func fromGoFlatTypesResult__(ctx context.Context, cc *host.CallContext, h *host.
 }
 
 func fromGoMemTypesResult__(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ptr uint32, v types.Result__) error {
+	switch p_ := v.(type) {
+	case *types.Result__Ok:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.Result__Err:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	}
 	switch x := v.(type) {
 	case types.Result__Ok:
 		if ok_ := cc.Memory().WriteByte(ptr, 0); !ok_ {
@@ -7206,6 +9188,9 @@ func liftFlatTypesResult__(ctx context.Context, caller, callee *host.CallContext
 	resT_ := ty.(wacogo.TypeResult)
 	_ = resT_
 	disc_ := uint32(stack[0])
+	if disc_ > 1 {
+		return nil, fmt.Errorf("invalid discriminant %d", disc_)
+	}
 	if disc_ == 0 {
 		return types.Result__Ok{}, nil
 	}
@@ -7221,6 +9206,9 @@ func liftMemTypesResult__(ctx context.Context, caller, callee *host.CallContext,
 	} else {
 		disc_ = tmp_
 	}
+	if disc_ > 1 {
+		return nil, fmt.Errorf("invalid discriminant %d", disc_)
+	}
 	if disc_ == 0 {
 		return types.Result__Ok{}, nil
 	}
@@ -7230,6 +9218,18 @@ func liftMemTypesResult__(ctx context.Context, caller, callee *host.CallContext,
 func lowerFlatTypesResult__(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, stack []uint64, v types.Result__) error {
 	resT_ := ty.(wacogo.TypeResult)
 	_ = resT_
+	switch p_ := v.(type) {
+	case *types.Result__Ok:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.Result__Err:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	}
 	switch x := v.(type) {
 	case types.Result__Ok:
 		stack[0] = 0
@@ -7246,6 +9246,18 @@ func lowerFlatTypesResult__(ctx context.Context, caller, callee *host.CallContex
 func lowerMemTypesResult__(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, ptr uint32, v types.Result__) error {
 	resT_ := ty.(wacogo.TypeResult)
 	_ = resT_
+	switch p_ := v.(type) {
+	case *types.Result__Ok:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.Result__Err:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	}
 	switch x := v.(type) {
 	case types.Result__Ok:
 		if ok_ := callee.Memory().WriteByte(ptr, 0); !ok_ {
@@ -7311,6 +9323,23 @@ func toGoMemTypesScheme(ctx context.Context, cc *host.CallContext, h *host.Compo
 }
 
 func fromGoFlatTypesScheme(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, stack []uint64, v types.Scheme) error {
+	switch p_ := v.(type) {
+	case *types.SchemeHTTP:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.SchemeHTTPS:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.SchemeOther:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	}
 	switch x := v.(type) {
 	case types.SchemeHTTP:
 		stack[0] = 0
@@ -7334,6 +9363,23 @@ func fromGoFlatTypesScheme(ctx context.Context, cc *host.CallContext, h *host.Co
 }
 
 func fromGoMemTypesScheme(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ptr uint32, v types.Scheme) error {
+	switch p_ := v.(type) {
+	case *types.SchemeHTTP:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.SchemeHTTPS:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.SchemeOther:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	}
 	switch x := v.(type) {
 	case types.SchemeHTTP:
 		if ok_ := cc.Memory().WriteByte(ptr, uint8(0)); !ok_ {
@@ -7408,6 +9454,23 @@ func liftMemTypesScheme(ctx context.Context, caller, callee *host.CallContext, h
 func lowerFlatTypesScheme(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, stack []uint64, v types.Scheme) error {
 	varT_ := ty.(wacogo.TypeVariant)
 	_ = varT_
+	switch p_ := v.(type) {
+	case *types.SchemeHTTP:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.SchemeHTTPS:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.SchemeOther:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	}
 	switch x := v.(type) {
 	case types.SchemeHTTP:
 		stack[0] = 0
@@ -7433,6 +9496,23 @@ func lowerFlatTypesScheme(ctx context.Context, caller, callee *host.CallContext,
 func lowerMemTypesScheme(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, ptr uint32, v types.Scheme) error {
 	varT_ := ty.(wacogo.TypeVariant)
 	_ = varT_
+	switch p_ := v.(type) {
+	case *types.SchemeHTTP:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.SchemeHTTPS:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *types.SchemeOther:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	}
 	switch x := v.(type) {
 	case types.SchemeHTTP:
 		if ok_ := callee.Memory().WriteByte(ptr, uint8(0)); !ok_ {
@@ -7735,7 +9815,11 @@ func (f *wioerrorErrorResourceForwarder) ToDebugString(ctx context.Context) (str
 	{
 		callErr_ := f.fns.fnToDebugString.CallRaw(ctx, f.caller,
 			func(caller, callee *host.CallContext, stack []uint64) error {
-				stack[0] = uint64(f.rh.HandleID())
+				self_, err_ := f.rh.LendTo(callee.TransferTarget(), callee.Task())
+				if err_ != nil {
+					return err_
+				}
+				stack[0] = uint64(self_.HandleID())
 				return nil
 			},
 			func(caller, callee *host.CallContext, stack []uint64) error {
@@ -7774,7 +9858,11 @@ func (f *pollPollableForwarder) Block(ctx context.Context) error {
 	{
 		callErr_ := f.fns.fnBlock.CallRaw(ctx, f.caller,
 			func(caller, callee *host.CallContext, stack []uint64) error {
-				stack[0] = uint64(f.rh.HandleID())
+				self_, err_ := f.rh.LendTo(callee.TransferTarget(), callee.Task())
+				if err_ != nil {
+					return err_
+				}
+				stack[0] = uint64(self_.HandleID())
 				return nil
 			},
 			func(caller, callee *host.CallContext, stack []uint64) error {
@@ -7793,7 +9881,11 @@ func (f *pollPollableForwarder) Ready(ctx context.Context) (bool, error) {
 	{
 		callErr_ := f.fns.fnReady.CallRaw(ctx, f.caller,
 			func(caller, callee *host.CallContext, stack []uint64) error {
-				stack[0] = uint64(f.rh.HandleID())
+				self_, err_ := f.rh.LendTo(callee.TransferTarget(), callee.Task())
+				if err_ != nil {
+					return err_
+				}
+				stack[0] = uint64(self_.HandleID())
 				return nil
 			},
 			func(caller, callee *host.CallContext, stack []uint64) error {
@@ -7833,7 +9925,11 @@ func (f *streamsInputStreamForwarder) BlockingRead(ctx context.Context, len uint
 	{
 		callErr_ := f.fns.fnBlockingRead.CallRaw(ctx, f.caller,
 			func(caller, callee *host.CallContext, stack []uint64) error {
-				stack[0] = uint64(f.rh.HandleID())
+				self_, err_ := f.rh.LendTo(callee.TransferTarget(), callee.Task())
+				if err_ != nil {
+					return err_
+				}
+				stack[0] = uint64(self_.HandleID())
 				stack[1] = arg0_
 				return nil
 			},
@@ -7859,7 +9955,11 @@ func (f *streamsInputStreamForwarder) BlockingSkip(ctx context.Context, len uint
 	{
 		callErr_ := f.fns.fnBlockingSkip.CallRaw(ctx, f.caller,
 			func(caller, callee *host.CallContext, stack []uint64) error {
-				stack[0] = uint64(f.rh.HandleID())
+				self_, err_ := f.rh.LendTo(callee.TransferTarget(), callee.Task())
+				if err_ != nil {
+					return err_
+				}
+				stack[0] = uint64(self_.HandleID())
 				stack[1] = arg0_
 				return nil
 			},
@@ -7885,7 +9985,11 @@ func (f *streamsInputStreamForwarder) Read(ctx context.Context, len uint64) (str
 	{
 		callErr_ := f.fns.fnRead.CallRaw(ctx, f.caller,
 			func(caller, callee *host.CallContext, stack []uint64) error {
-				stack[0] = uint64(f.rh.HandleID())
+				self_, err_ := f.rh.LendTo(callee.TransferTarget(), callee.Task())
+				if err_ != nil {
+					return err_
+				}
+				stack[0] = uint64(self_.HandleID())
 				stack[1] = arg0_
 				return nil
 			},
@@ -7911,7 +10015,11 @@ func (f *streamsInputStreamForwarder) Skip(ctx context.Context, len uint64) (str
 	{
 		callErr_ := f.fns.fnSkip.CallRaw(ctx, f.caller,
 			func(caller, callee *host.CallContext, stack []uint64) error {
-				stack[0] = uint64(f.rh.HandleID())
+				self_, err_ := f.rh.LendTo(callee.TransferTarget(), callee.Task())
+				if err_ != nil {
+					return err_
+				}
+				stack[0] = uint64(self_.HandleID())
 				stack[1] = arg0_
 				return nil
 			},
@@ -7936,7 +10044,11 @@ func (f *streamsInputStreamForwarder) Subscribe(ctx context.Context) (*poll.Poll
 	{
 		callErr_ := f.fns.fnSubscribe.CallRaw(ctx, f.caller,
 			func(caller, callee *host.CallContext, stack []uint64) error {
-				stack[0] = uint64(f.rh.HandleID())
+				self_, err_ := f.rh.LendTo(callee.TransferTarget(), callee.Task())
+				if err_ != nil {
+					return err_
+				}
+				stack[0] = uint64(self_.HandleID())
 				return nil
 			},
 			func(caller, callee *host.CallContext, stack []uint64) error {
@@ -7994,7 +10106,11 @@ func (f *streamsOutputStreamForwarder) BlockingFlush(ctx context.Context) (strea
 	{
 		callErr_ := f.fns.fnBlockingFlush.CallRaw(ctx, f.caller,
 			func(caller, callee *host.CallContext, stack []uint64) error {
-				stack[0] = uint64(f.rh.HandleID())
+				self_, err_ := f.rh.LendTo(callee.TransferTarget(), callee.Task())
+				if err_ != nil {
+					return err_
+				}
+				stack[0] = uint64(self_.HandleID())
 				return nil
 			},
 			func(caller, callee *host.CallContext, stack []uint64) error {
@@ -8020,7 +10136,11 @@ func (f *streamsOutputStreamForwarder) BlockingSplice(ctx context.Context, src *
 	{
 		callErr_ := f.fns.fnBlockingSplice.CallRaw(ctx, f.caller,
 			func(caller, callee *host.CallContext, stack []uint64) error {
-				stack[0] = uint64(f.rh.HandleID())
+				self_, err_ := f.rh.LendTo(callee.TransferTarget(), callee.Task())
+				if err_ != nil {
+					return err_
+				}
+				stack[0] = uint64(self_.HandleID())
 				{
 					tr_ := f.fns.fnBlockingSplice.ParamType(1).(wacogo.TypeBorrow).ResourceType
 					callerH_, err_ := streams.HandleValueFor(caller, f.caller, arg0_)
@@ -8062,7 +10182,11 @@ func (f *streamsOutputStreamForwarder) BlockingWriteAndFlush(ctx context.Context
 	{
 		callErr_ := f.fns.fnBlockingWriteAndFlush.CallRaw(ctx, f.caller,
 			func(caller, callee *host.CallContext, stack []uint64) error {
-				stack[0] = uint64(f.rh.HandleID())
+				self_, err_ := f.rh.LendTo(callee.TransferTarget(), callee.Task())
+				if err_ != nil {
+					return err_
+				}
+				stack[0] = uint64(self_.HandleID())
 				if err_ := lowerFlatListU8(ctx, caller, callee, f.caller, f.fns.fnBlockingWriteAndFlush.ParamType(1), stack[1:3], arg0_); err_ != nil {
 					return err_
 				}
@@ -8090,7 +10214,11 @@ func (f *streamsOutputStreamForwarder) BlockingWriteZeroesAndFlush(ctx context.C
 	{
 		callErr_ := f.fns.fnBlockingWriteZeroesAndFlush.CallRaw(ctx, f.caller,
 			func(caller, callee *host.CallContext, stack []uint64) error {
-				stack[0] = uint64(f.rh.HandleID())
+				self_, err_ := f.rh.LendTo(callee.TransferTarget(), callee.Task())
+				if err_ != nil {
+					return err_
+				}
+				stack[0] = uint64(self_.HandleID())
 				stack[1] = arg0_
 				return nil
 			},
@@ -8115,7 +10243,11 @@ func (f *streamsOutputStreamForwarder) CheckWrite(ctx context.Context) (streams.
 	{
 		callErr_ := f.fns.fnCheckWrite.CallRaw(ctx, f.caller,
 			func(caller, callee *host.CallContext, stack []uint64) error {
-				stack[0] = uint64(f.rh.HandleID())
+				self_, err_ := f.rh.LendTo(callee.TransferTarget(), callee.Task())
+				if err_ != nil {
+					return err_
+				}
+				stack[0] = uint64(self_.HandleID())
 				return nil
 			},
 			func(caller, callee *host.CallContext, stack []uint64) error {
@@ -8139,7 +10271,11 @@ func (f *streamsOutputStreamForwarder) Flush(ctx context.Context) (streams.Resul
 	{
 		callErr_ := f.fns.fnFlush.CallRaw(ctx, f.caller,
 			func(caller, callee *host.CallContext, stack []uint64) error {
-				stack[0] = uint64(f.rh.HandleID())
+				self_, err_ := f.rh.LendTo(callee.TransferTarget(), callee.Task())
+				if err_ != nil {
+					return err_
+				}
+				stack[0] = uint64(self_.HandleID())
 				return nil
 			},
 			func(caller, callee *host.CallContext, stack []uint64) error {
@@ -8165,7 +10301,11 @@ func (f *streamsOutputStreamForwarder) Splice(ctx context.Context, src *streams.
 	{
 		callErr_ := f.fns.fnSplice.CallRaw(ctx, f.caller,
 			func(caller, callee *host.CallContext, stack []uint64) error {
-				stack[0] = uint64(f.rh.HandleID())
+				self_, err_ := f.rh.LendTo(callee.TransferTarget(), callee.Task())
+				if err_ != nil {
+					return err_
+				}
+				stack[0] = uint64(self_.HandleID())
 				{
 					tr_ := f.fns.fnSplice.ParamType(1).(wacogo.TypeBorrow).ResourceType
 					callerH_, err_ := streams.HandleValueFor(caller, f.caller, arg0_)
@@ -8206,7 +10346,11 @@ func (f *streamsOutputStreamForwarder) Subscribe(ctx context.Context) (*poll.Pol
 	{
 		callErr_ := f.fns.fnSubscribe.CallRaw(ctx, f.caller,
 			func(caller, callee *host.CallContext, stack []uint64) error {
-				stack[0] = uint64(f.rh.HandleID())
+				self_, err_ := f.rh.LendTo(callee.TransferTarget(), callee.Task())
+				if err_ != nil {
+					return err_
+				}
+				stack[0] = uint64(self_.HandleID())
 				return nil
 			},
 			func(caller, callee *host.CallContext, stack []uint64) error {
@@ -8241,7 +10385,11 @@ func (f *streamsOutputStreamForwarder) Write(ctx context.Context, contents []uin
 	{
 		callErr_ := f.fns.fnWrite.CallRaw(ctx, f.caller,
 			func(caller, callee *host.CallContext, stack []uint64) error {
-				stack[0] = uint64(f.rh.HandleID())
+				self_, err_ := f.rh.LendTo(callee.TransferTarget(), callee.Task())
+				if err_ != nil {
+					return err_
+				}
+				stack[0] = uint64(self_.HandleID())
 				if err_ := lowerFlatListU8(ctx, caller, callee, f.caller, f.fns.fnWrite.ParamType(1), stack[1:3], arg0_); err_ != nil {
 					return err_
 				}
@@ -8269,7 +10417,11 @@ func (f *streamsOutputStreamForwarder) WriteZeroes(ctx context.Context, len uint
 	{
 		callErr_ := f.fns.fnWriteZeroes.CallRaw(ctx, f.caller,
 			func(caller, callee *host.CallContext, stack []uint64) error {
-				stack[0] = uint64(f.rh.HandleID())
+				self_, err_ := f.rh.LendTo(callee.TransferTarget(), callee.Task())
+				if err_ != nil {
+					return err_
+				}
+				stack[0] = uint64(self_.HandleID())
 				stack[1] = arg0_
 				return nil
 			},
@@ -8314,7 +10466,11 @@ func (f *typesIncomingRequestForwarder) Authority(ctx context.Context) (types.Op
 	{
 		callErr_ := f.fns.fnAuthority.CallRaw(ctx, f.caller,
 			func(caller, callee *host.CallContext, stack []uint64) error {
-				stack[0] = uint64(f.rh.HandleID())
+				self_, err_ := f.rh.LendTo(callee.TransferTarget(), callee.Task())
+				if err_ != nil {
+					return err_
+				}
+				stack[0] = uint64(self_.HandleID())
 				return nil
 			},
 			func(caller, callee *host.CallContext, stack []uint64) error {
@@ -8338,7 +10494,11 @@ func (f *typesIncomingRequestForwarder) Consume(ctx context.Context) (types.Resu
 	{
 		callErr_ := f.fns.fnConsume.CallRaw(ctx, f.caller,
 			func(caller, callee *host.CallContext, stack []uint64) error {
-				stack[0] = uint64(f.rh.HandleID())
+				self_, err_ := f.rh.LendTo(callee.TransferTarget(), callee.Task())
+				if err_ != nil {
+					return err_
+				}
+				stack[0] = uint64(self_.HandleID())
 				return nil
 			},
 			func(caller, callee *host.CallContext, stack []uint64) error {
@@ -8362,7 +10522,11 @@ func (f *typesIncomingRequestForwarder) Headers(ctx context.Context) (*types.Fie
 	{
 		callErr_ := f.fns.fnHeaders.CallRaw(ctx, f.caller,
 			func(caller, callee *host.CallContext, stack []uint64) error {
-				stack[0] = uint64(f.rh.HandleID())
+				self_, err_ := f.rh.LendTo(callee.TransferTarget(), callee.Task())
+				if err_ != nil {
+					return err_
+				}
+				stack[0] = uint64(self_.HandleID())
 				return nil
 			},
 			func(caller, callee *host.CallContext, stack []uint64) error {
@@ -8396,7 +10560,11 @@ func (f *typesIncomingRequestForwarder) Method(ctx context.Context) (types.Metho
 	{
 		callErr_ := f.fns.fnMethod.CallRaw(ctx, f.caller,
 			func(caller, callee *host.CallContext, stack []uint64) error {
-				stack[0] = uint64(f.rh.HandleID())
+				self_, err_ := f.rh.LendTo(callee.TransferTarget(), callee.Task())
+				if err_ != nil {
+					return err_
+				}
+				stack[0] = uint64(self_.HandleID())
 				return nil
 			},
 			func(caller, callee *host.CallContext, stack []uint64) error {
@@ -8420,7 +10588,11 @@ func (f *typesIncomingRequestForwarder) PathWithQuery(ctx context.Context) (type
 	{
 		callErr_ := f.fns.fnPathWithQuery.CallRaw(ctx, f.caller,
 			func(caller, callee *host.CallContext, stack []uint64) error {
-				stack[0] = uint64(f.rh.HandleID())
+				self_, err_ := f.rh.LendTo(callee.TransferTarget(), callee.Task())
+				if err_ != nil {
+					return err_
+				}
+				stack[0] = uint64(self_.HandleID())
 				return nil
 			},
 			func(caller, callee *host.CallContext, stack []uint64) error {
@@ -8444,7 +10616,11 @@ func (f *typesIncomingRequestForwarder) Scheme(ctx context.Context) (types.Optio
 	{
 		callErr_ := f.fns.fnScheme.CallRaw(ctx, f.caller,
 			func(caller, callee *host.CallContext, stack []uint64) error {
-				stack[0] = uint64(f.rh.HandleID())
+				self_, err_ := f.rh.LendTo(callee.TransferTarget(), callee.Task())
+				if err_ != nil {
+					return err_
+				}
+				stack[0] = uint64(self_.HandleID())
 				return nil
 			},
 			func(caller, callee *host.CallContext, stack []uint64) error {
@@ -8485,7 +10661,11 @@ func (f *typesResponseOutparamForwarder) SendInformational(ctx context.Context, 
 	{
 		callErr_ := f.fns.fnSendInformational.CallRaw(ctx, f.caller,
 			func(caller, callee *host.CallContext, stack []uint64) error {
-				stack[0] = uint64(f.rh.HandleID())
+				self_, err_ := f.rh.LendTo(callee.TransferTarget(), callee.Task())
+				if err_ != nil {
+					return err_
+				}
+				stack[0] = uint64(self_.HandleID())
 				stack[1] = uint64(arg0_)
 				{
 					tr_ := f.fns.fnSendInformational.ParamType(2).(wacogo.TypeOwn).ResourceType
@@ -8542,7 +10722,11 @@ func (f *typesIncomingBodyForwarder) Stream(ctx context.Context) (types.ResultIn
 	{
 		callErr_ := f.fns.fnStream.CallRaw(ctx, f.caller,
 			func(caller, callee *host.CallContext, stack []uint64) error {
-				stack[0] = uint64(f.rh.HandleID())
+				self_, err_ := f.rh.LendTo(callee.TransferTarget(), callee.Task())
+				if err_ != nil {
+					return err_
+				}
+				stack[0] = uint64(self_.HandleID())
 				return nil
 			},
 			func(caller, callee *host.CallContext, stack []uint64) error {
@@ -8589,7 +10773,11 @@ func (f *typesFieldsForwarder) Append(ctx context.Context, name string, value []
 	{
 		callErr_ := f.fns.fnAppend.CallRaw(ctx, f.caller,
 			func(caller, callee *host.CallContext, stack []uint64) error {
-				stack[0] = uint64(f.rh.HandleID())
+				self_, err_ := f.rh.LendTo(callee.TransferTarget(), callee.Task())
+				if err_ != nil {
+					return err_
+				}
+				stack[0] = uint64(self_.HandleID())
 				if err_ := lowerFlatString(ctx, caller, callee, f.caller, f.fns.fnAppend.ParamType(1), stack[1:3], arg0_); err_ != nil {
 					return err_
 				}
@@ -8619,7 +10807,11 @@ func (f *typesFieldsForwarder) Clone(ctx context.Context) (*types.FieldsHandle, 
 	{
 		callErr_ := f.fns.fnClone.CallRaw(ctx, f.caller,
 			func(caller, callee *host.CallContext, stack []uint64) error {
-				stack[0] = uint64(f.rh.HandleID())
+				self_, err_ := f.rh.LendTo(callee.TransferTarget(), callee.Task())
+				if err_ != nil {
+					return err_
+				}
+				stack[0] = uint64(self_.HandleID())
 				return nil
 			},
 			func(caller, callee *host.CallContext, stack []uint64) error {
@@ -8654,7 +10846,11 @@ func (f *typesFieldsForwarder) Delete(ctx context.Context, name string) (types.R
 	{
 		callErr_ := f.fns.fnDelete.CallRaw(ctx, f.caller,
 			func(caller, callee *host.CallContext, stack []uint64) error {
-				stack[0] = uint64(f.rh.HandleID())
+				self_, err_ := f.rh.LendTo(callee.TransferTarget(), callee.Task())
+				if err_ != nil {
+					return err_
+				}
+				stack[0] = uint64(self_.HandleID())
 				if err_ := lowerFlatString(ctx, caller, callee, f.caller, f.fns.fnDelete.ParamType(1), stack[1:3], arg0_); err_ != nil {
 					return err_
 				}
@@ -8681,7 +10877,11 @@ func (f *typesFieldsForwarder) Entries(ctx context.Context) ([]types.TupleString
 	{
 		callErr_ := f.fns.fnEntries.CallRaw(ctx, f.caller,
 			func(caller, callee *host.CallContext, stack []uint64) error {
-				stack[0] = uint64(f.rh.HandleID())
+				self_, err_ := f.rh.LendTo(callee.TransferTarget(), callee.Task())
+				if err_ != nil {
+					return err_
+				}
+				stack[0] = uint64(self_.HandleID())
 				return nil
 			},
 			func(caller, callee *host.CallContext, stack []uint64) error {
@@ -8706,7 +10906,11 @@ func (f *typesFieldsForwarder) Get(ctx context.Context, name string) ([][]uint8,
 	{
 		callErr_ := f.fns.fnGet.CallRaw(ctx, f.caller,
 			func(caller, callee *host.CallContext, stack []uint64) error {
-				stack[0] = uint64(f.rh.HandleID())
+				self_, err_ := f.rh.LendTo(callee.TransferTarget(), callee.Task())
+				if err_ != nil {
+					return err_
+				}
+				stack[0] = uint64(self_.HandleID())
 				if err_ := lowerFlatString(ctx, caller, callee, f.caller, f.fns.fnGet.ParamType(1), stack[1:3], arg0_); err_ != nil {
 					return err_
 				}
@@ -8734,7 +10938,11 @@ func (f *typesFieldsForwarder) Has(ctx context.Context, name string) (bool, erro
 	{
 		callErr_ := f.fns.fnHas.CallRaw(ctx, f.caller,
 			func(caller, callee *host.CallContext, stack []uint64) error {
-				stack[0] = uint64(f.rh.HandleID())
+				self_, err_ := f.rh.LendTo(callee.TransferTarget(), callee.Task())
+				if err_ != nil {
+					return err_
+				}
+				stack[0] = uint64(self_.HandleID())
 				if err_ := lowerFlatString(ctx, caller, callee, f.caller, f.fns.fnHas.ParamType(1), stack[1:3], arg0_); err_ != nil {
 					return err_
 				}
@@ -8759,7 +10967,11 @@ func (f *typesFieldsForwarder) Set(ctx context.Context, name string, value [][]u
 	{
 		callErr_ := f.fns.fnSet.CallRaw(ctx, f.caller,
 			func(caller, callee *host.CallContext, stack []uint64) error {
-				stack[0] = uint64(f.rh.HandleID())
+				self_, err_ := f.rh.LendTo(callee.TransferTarget(), callee.Task())
+				if err_ != nil {
+					return err_
+				}
+				stack[0] = uint64(self_.HandleID())
 				if err_ := lowerFlatString(ctx, caller, callee, f.caller, f.fns.fnSet.ParamType(1), stack[1:3], arg0_); err_ != nil {
 					return err_
 				}
@@ -8807,7 +11019,11 @@ func (f *typesOutgoingResponseForwarder) Body(ctx context.Context) (types.Result
 	{
 		callErr_ := f.fns.fnBody.CallRaw(ctx, f.caller,
 			func(caller, callee *host.CallContext, stack []uint64) error {
-				stack[0] = uint64(f.rh.HandleID())
+				self_, err_ := f.rh.LendTo(callee.TransferTarget(), callee.Task())
+				if err_ != nil {
+					return err_
+				}
+				stack[0] = uint64(self_.HandleID())
 				return nil
 			},
 			func(caller, callee *host.CallContext, stack []uint64) error {
@@ -8831,7 +11047,11 @@ func (f *typesOutgoingResponseForwarder) Headers(ctx context.Context) (*types.Fi
 	{
 		callErr_ := f.fns.fnHeaders.CallRaw(ctx, f.caller,
 			func(caller, callee *host.CallContext, stack []uint64) error {
-				stack[0] = uint64(f.rh.HandleID())
+				self_, err_ := f.rh.LendTo(callee.TransferTarget(), callee.Task())
+				if err_ != nil {
+					return err_
+				}
+				stack[0] = uint64(self_.HandleID())
 				return nil
 			},
 			func(caller, callee *host.CallContext, stack []uint64) error {
@@ -8866,7 +11086,11 @@ func (f *typesOutgoingResponseForwarder) SetStatusCode(ctx context.Context, stat
 	{
 		callErr_ := f.fns.fnSetStatusCode.CallRaw(ctx, f.caller,
 			func(caller, callee *host.CallContext, stack []uint64) error {
-				stack[0] = uint64(f.rh.HandleID())
+				self_, err_ := f.rh.LendTo(callee.TransferTarget(), callee.Task())
+				if err_ != nil {
+					return err_
+				}
+				stack[0] = uint64(self_.HandleID())
 				stack[1] = uint64(arg0_)
 				return nil
 			},
@@ -8891,7 +11115,11 @@ func (f *typesOutgoingResponseForwarder) StatusCode(ctx context.Context) (uint16
 	{
 		callErr_ := f.fns.fnStatusCode.CallRaw(ctx, f.caller,
 			func(caller, callee *host.CallContext, stack []uint64) error {
-				stack[0] = uint64(f.rh.HandleID())
+				self_, err_ := f.rh.LendTo(callee.TransferTarget(), callee.Task())
+				if err_ != nil {
+					return err_
+				}
+				stack[0] = uint64(self_.HandleID())
 				return nil
 			},
 			func(caller, callee *host.CallContext, stack []uint64) error {
@@ -8927,7 +11155,11 @@ func (f *typesFutureTrailersForwarder) Get(ctx context.Context) (types.OptionRes
 	{
 		callErr_ := f.fns.fnGet.CallRaw(ctx, f.caller,
 			func(caller, callee *host.CallContext, stack []uint64) error {
-				stack[0] = uint64(f.rh.HandleID())
+				self_, err_ := f.rh.LendTo(callee.TransferTarget(), callee.Task())
+				if err_ != nil {
+					return err_
+				}
+				stack[0] = uint64(self_.HandleID())
 				return nil
 			},
 			func(caller, callee *host.CallContext, stack []uint64) error {
@@ -8951,7 +11183,11 @@ func (f *typesFutureTrailersForwarder) Subscribe(ctx context.Context) (*poll.Pol
 	{
 		callErr_ := f.fns.fnSubscribe.CallRaw(ctx, f.caller,
 			func(caller, callee *host.CallContext, stack []uint64) error {
-				stack[0] = uint64(f.rh.HandleID())
+				self_, err_ := f.rh.LendTo(callee.TransferTarget(), callee.Task())
+				if err_ != nil {
+					return err_
+				}
+				stack[0] = uint64(self_.HandleID())
 				return nil
 			},
 			func(caller, callee *host.CallContext, stack []uint64) error {
@@ -9000,7 +11236,11 @@ func (f *typesOutgoingBodyForwarder) Write(ctx context.Context) (types.ResultOut
 	{
 		callErr_ := f.fns.fnWrite.CallRaw(ctx, f.caller,
 			func(caller, callee *host.CallContext, stack []uint64) error {
-				stack[0] = uint64(f.rh.HandleID())
+				self_, err_ := f.rh.LendTo(callee.TransferTarget(), callee.Task())
+				if err_ != nil {
+					return err_
+				}
+				stack[0] = uint64(self_.HandleID())
 				return nil
 			},
 			func(caller, callee *host.CallContext, stack []uint64) error {

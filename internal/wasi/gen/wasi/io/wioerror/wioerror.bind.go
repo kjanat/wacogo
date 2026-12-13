@@ -214,13 +214,13 @@ func wrapErrorResourceToDebugString(f *Factory) host.Func {
 			return fmt.Errorf("wacogo/witgen: [method]error.to-debug-string: missing rep")
 		}
 		self_ := selfObj_.(ErrorResource)
-		result_, implErr_ := self_.ToDebugString(ctx)
-		if implErr_ != nil {
-			return fmt.Errorf("wacogo/witgen: [method]error.to-debug-string: impl returned error: %w", implErr_)
-		}
 		outPtr_, rerr_ := cc.Realloc(ctx, 0, 0, 4, 8)
 		if rerr_ != nil {
 			return fmt.Errorf("wacogo/witgen: [method]error.to-debug-string: realloc failed: %w", rerr_)
+		}
+		result_, implErr_ := self_.ToDebugString(ctx)
+		if implErr_ != nil {
+			return fmt.Errorf("wacogo/witgen: [method]error.to-debug-string: impl returned error: %w", implErr_)
 		}
 		if err_ := fromGoMemString(ctx, cc, h, outPtr_, result_); err_ != nil {
 			return err_

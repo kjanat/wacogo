@@ -23,7 +23,7 @@ type pairWrapper struct {
 // handles minted by callee during those calls.
 func WrapInstance(caller *host.ComponentInstance, callee *wacogo.ComponentInstance) Pair {
 	w_ := &pairWrapper{callerInst: caller}
-	w_.fnSwap = host.WrapExportedFunc(callee.ExportedFunc("swap"))
+	w_.fnSwap = host.LookupExport(callee, "swap")
 	return w_
 }
 

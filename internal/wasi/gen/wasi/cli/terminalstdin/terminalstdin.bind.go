@@ -88,6 +88,9 @@ func toGoFlatOptionTerminalInputResource(ctx context.Context, cc *host.CallConte
 	_ = optT_
 	disc_ := uint32(stack[0])
 	var out_ OptionTerminalInputResource
+	if disc_ > 1 {
+		return OptionTerminalInputResource{}, fmt.Errorf("invalid discriminant %d", disc_)
+	}
 	if disc_ != 0 {
 		out_.IsSome = true
 		{
@@ -115,6 +118,9 @@ func toGoMemOptionTerminalInputResource(ctx context.Context, cc *host.CallContex
 		disc_ = tmp_
 	}
 	var out_ OptionTerminalInputResource
+	if disc_ > 1 {
+		return OptionTerminalInputResource{}, fmt.Errorf("invalid discriminant %d", disc_)
+	}
 	if disc_ != 0 {
 		out_.IsSome = true
 		{
@@ -183,6 +189,9 @@ func liftFlatOptionTerminalInputResource(ctx context.Context, caller, callee *ho
 	_ = optT_
 	disc_ := uint32(stack[0])
 	var out_ OptionTerminalInputResource
+	if disc_ > 1 {
+		return OptionTerminalInputResource{}, fmt.Errorf("invalid discriminant %d", disc_)
+	}
 	if disc_ != 0 {
 		out_.IsSome = true
 		{
@@ -214,6 +223,9 @@ func liftMemOptionTerminalInputResource(ctx context.Context, caller, callee *hos
 		disc_ = tmp_
 	}
 	var out_ OptionTerminalInputResource
+	if disc_ > 1 {
+		return OptionTerminalInputResource{}, fmt.Errorf("invalid discriminant %d", disc_)
+	}
 	if disc_ != 0 {
 		out_.IsSome = true
 		{
@@ -310,13 +322,13 @@ func wrapGetTerminalStdin(f *Factory) host.Func {
 		state_ := h.UserState().(*instanceState)
 		fnType_ := cc.Instance().ExportedFunc("get-terminal-stdin").Type()
 		_ = fnType_
-		result_, implErr_ := state_.impl.GetTerminalStdin(ctx)
-		if implErr_ != nil {
-			return fmt.Errorf("wacogo/witgen: get-terminal-stdin: impl returned error: %w", implErr_)
-		}
 		outPtr_, rerr_ := cc.Realloc(ctx, 0, 0, 4, 8)
 		if rerr_ != nil {
 			return fmt.Errorf("wacogo/witgen: get-terminal-stdin: realloc failed: %w", rerr_)
+		}
+		result_, implErr_ := state_.impl.GetTerminalStdin(ctx)
+		if implErr_ != nil {
+			return fmt.Errorf("wacogo/witgen: get-terminal-stdin: impl returned error: %w", implErr_)
 		}
 		if err_ := fromGoMemOptionTerminalInputResource(ctx, cc, h, outPtr_, result_); err_ != nil {
 			return err_

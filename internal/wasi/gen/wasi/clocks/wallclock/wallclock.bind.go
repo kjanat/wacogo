@@ -164,13 +164,13 @@ func wrapNow(f *Factory) host.Func {
 		state_ := h.UserState().(*instanceState)
 		fnType_ := cc.Instance().ExportedFunc("now").Type()
 		_ = fnType_
-		result_, implErr_ := state_.impl.Now(ctx)
-		if implErr_ != nil {
-			return fmt.Errorf("wacogo/witgen: now: impl returned error: %w", implErr_)
-		}
 		outPtr_, rerr_ := cc.Realloc(ctx, 0, 0, 8, 16)
 		if rerr_ != nil {
 			return fmt.Errorf("wacogo/witgen: now: realloc failed: %w", rerr_)
+		}
+		result_, implErr_ := state_.impl.Now(ctx)
+		if implErr_ != nil {
+			return fmt.Errorf("wacogo/witgen: now: impl returned error: %w", implErr_)
 		}
 		if err_ := fromGoMemDatetime(ctx, cc, h, outPtr_, result_); err_ != nil {
 			return err_
@@ -185,13 +185,13 @@ func wrapResolution(f *Factory) host.Func {
 		state_ := h.UserState().(*instanceState)
 		fnType_ := cc.Instance().ExportedFunc("resolution").Type()
 		_ = fnType_
-		result_, implErr_ := state_.impl.Resolution(ctx)
-		if implErr_ != nil {
-			return fmt.Errorf("wacogo/witgen: resolution: impl returned error: %w", implErr_)
-		}
 		outPtr_, rerr_ := cc.Realloc(ctx, 0, 0, 8, 16)
 		if rerr_ != nil {
 			return fmt.Errorf("wacogo/witgen: resolution: realloc failed: %w", rerr_)
+		}
+		result_, implErr_ := state_.impl.Resolution(ctx)
+		if implErr_ != nil {
+			return fmt.Errorf("wacogo/witgen: resolution: impl returned error: %w", implErr_)
 		}
 		if err_ := fromGoMemDatetime(ctx, cc, h, outPtr_, result_); err_ != nil {
 			return err_

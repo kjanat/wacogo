@@ -24,7 +24,7 @@ type registryWrapper struct {
 // handles minted by callee during those calls.
 func WrapInstance(caller *host.ComponentInstance, callee *wacogo.ComponentInstance) Registry {
 	w_ := &registryWrapper{callerInst: caller}
-	w_.fnAdopt = host.WrapExportedFunc(callee.ExportedFunc("adopt"))
+	w_.fnAdopt = host.LookupExport(callee, "adopt")
 	return w_
 }
 

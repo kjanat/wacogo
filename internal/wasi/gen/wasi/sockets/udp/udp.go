@@ -167,7 +167,13 @@ type UdpSocketHandle struct {
 
 // Drop releases the resource. Idempotent — safe to call on a never-used
 // or already-dropped handle.
-func (h *UdpSocketHandle) Drop(ctx context.Context) error { return h.state.drop(ctx) }
+func (h *UdpSocketHandle) Drop(ctx context.Context) error {
+	state := h.state
+	if _, ok := state.(*unregisteredHandleState); ok {
+		h.Invalidate()
+	}
+	return state.drop(ctx)
+}
 
 // Invalidate marks the handle as transferred so it cannot be reused.
 // Generated bind/wrap code calls this after passing the handle into a
@@ -319,7 +325,13 @@ type IncomingDatagramStreamHandle struct {
 
 // Drop releases the resource. Idempotent — safe to call on a never-used
 // or already-dropped handle.
-func (h *IncomingDatagramStreamHandle) Drop(ctx context.Context) error { return h.state.drop(ctx) }
+func (h *IncomingDatagramStreamHandle) Drop(ctx context.Context) error {
+	state := h.state
+	if _, ok := state.(*unregisteredHandleState); ok {
+		h.Invalidate()
+	}
+	return state.drop(ctx)
+}
 
 // Invalidate marks the handle as transferred so it cannot be reused.
 // Generated bind/wrap code calls this after passing the handle into a
@@ -494,7 +506,13 @@ type OutgoingDatagramStreamHandle struct {
 
 // Drop releases the resource. Idempotent — safe to call on a never-used
 // or already-dropped handle.
-func (h *OutgoingDatagramStreamHandle) Drop(ctx context.Context) error { return h.state.drop(ctx) }
+func (h *OutgoingDatagramStreamHandle) Drop(ctx context.Context) error {
+	state := h.state
+	if _, ok := state.(*unregisteredHandleState); ok {
+		h.Invalidate()
+	}
+	return state.drop(ctx)
+}
 
 // Invalidate marks the handle as transferred so it cannot be reused.
 // Generated bind/wrap code calls this after passing the handle into a

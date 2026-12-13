@@ -184,6 +184,18 @@ func toGoMemNetworkIpAddress(ctx context.Context, cc *host.CallContext, h *host.
 }
 
 func fromGoFlatNetworkIpAddress(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, stack []uint64, v network.IpAddress) error {
+	switch p_ := v.(type) {
+	case *network.IpAddressIpv4:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *network.IpAddressIpv6:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	}
 	switch x := v.(type) {
 	case network.IpAddressIpv4:
 		stack[0] = 0
@@ -206,6 +218,18 @@ func fromGoFlatNetworkIpAddress(ctx context.Context, cc *host.CallContext, h *ho
 }
 
 func fromGoMemNetworkIpAddress(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ptr uint32, v network.IpAddress) error {
+	switch p_ := v.(type) {
+	case *network.IpAddressIpv4:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *network.IpAddressIpv6:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	}
 	switch x := v.(type) {
 	case network.IpAddressIpv4:
 		if ok_ := cc.Memory().WriteByte(ptr, uint8(0)); !ok_ {
@@ -285,6 +309,18 @@ func liftMemNetworkIpAddress(ctx context.Context, caller, callee *host.CallConte
 func lowerFlatNetworkIpAddress(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, stack []uint64, v network.IpAddress) error {
 	varT_ := ty.(wacogo.TypeVariant)
 	_ = varT_
+	switch p_ := v.(type) {
+	case *network.IpAddressIpv4:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *network.IpAddressIpv6:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	}
 	switch x := v.(type) {
 	case network.IpAddressIpv4:
 		stack[0] = 0
@@ -309,6 +345,18 @@ func lowerFlatNetworkIpAddress(ctx context.Context, caller, callee *host.CallCon
 func lowerMemNetworkIpAddress(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, ptr uint32, v network.IpAddress) error {
 	varT_ := ty.(wacogo.TypeVariant)
 	_ = varT_
+	switch p_ := v.(type) {
+	case *network.IpAddressIpv4:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *network.IpAddressIpv6:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	}
 	switch x := v.(type) {
 	case network.IpAddressIpv4:
 		if ok_ := callee.Memory().WriteByte(ptr, uint8(0)); !ok_ {
@@ -671,6 +719,9 @@ func toGoFlatOptionNetworkIpAddress(ctx context.Context, cc *host.CallContext, h
 	_ = optT_
 	disc_ := uint32(stack[0])
 	var out_ OptionNetworkIpAddress
+	if disc_ > 1 {
+		return OptionNetworkIpAddress{}, fmt.Errorf("invalid discriminant %d", disc_)
+	}
 	if disc_ != 0 {
 		out_.IsSome = true
 		if tmp_, err_ := toGoFlatNetworkIpAddress(ctx, cc, h, optT_.Inner, stack[1:10]); err_ != nil {
@@ -692,6 +743,9 @@ func toGoMemOptionNetworkIpAddress(ctx context.Context, cc *host.CallContext, h 
 		disc_ = tmp_
 	}
 	var out_ OptionNetworkIpAddress
+	if disc_ > 1 {
+		return OptionNetworkIpAddress{}, fmt.Errorf("invalid discriminant %d", disc_)
+	}
 	if disc_ != 0 {
 		out_.IsSome = true
 		if tmp_, err_ := toGoMemNetworkIpAddress(ctx, cc, h, optT_.Inner, ptr+2); err_ != nil {
@@ -745,6 +799,9 @@ func liftFlatOptionNetworkIpAddress(ctx context.Context, caller, callee *host.Ca
 	_ = optT_
 	disc_ := uint32(stack[0])
 	var out_ OptionNetworkIpAddress
+	if disc_ > 1 {
+		return OptionNetworkIpAddress{}, fmt.Errorf("invalid discriminant %d", disc_)
+	}
 	if disc_ != 0 {
 		out_.IsSome = true
 		if tmp_, err_ := liftFlatNetworkIpAddress(ctx, caller, callee, h, w_, optT_.Inner, stack[1:10]); err_ != nil {
@@ -766,6 +823,9 @@ func liftMemOptionNetworkIpAddress(ctx context.Context, caller, callee *host.Cal
 		disc_ = tmp_
 	}
 	var out_ OptionNetworkIpAddress
+	if disc_ > 1 {
+		return OptionNetworkIpAddress{}, fmt.Errorf("invalid discriminant %d", disc_)
+	}
 	if disc_ != 0 {
 		out_.IsSome = true
 		if tmp_, err_ := liftMemNetworkIpAddress(ctx, caller, callee, h, w_, optT_.Inner, ptr+2); err_ != nil {
@@ -824,6 +884,9 @@ func toGoFlatResultOptionNetworkIpAddressNetworkErrorCode(ctx context.Context, c
 	resT_ := ty.(wacogo.TypeResult)
 	_ = resT_
 	disc_ := uint32(stack[0])
+	if disc_ > 1 {
+		return nil, fmt.Errorf("invalid discriminant %d", disc_)
+	}
 	if disc_ == 0 {
 		var okVal_ OptionNetworkIpAddress
 		if tmp_, err_ := toGoFlatOptionNetworkIpAddress(ctx, cc, h, resT_.Ok, stack[1:11]); err_ != nil {
@@ -847,6 +910,9 @@ func toGoMemResultOptionNetworkIpAddressNetworkErrorCode(ctx context.Context, cc
 	} else {
 		disc_ = tmp_
 	}
+	if disc_ > 1 {
+		return nil, fmt.Errorf("invalid discriminant %d", disc_)
+	}
 	if disc_ == 0 {
 		var okVal_ OptionNetworkIpAddress
 		if tmp_, err_ := toGoMemOptionNetworkIpAddress(ctx, cc, h, resT_.Ok, ptr+2); err_ != nil {
@@ -866,6 +932,18 @@ func toGoMemResultOptionNetworkIpAddressNetworkErrorCode(ctx context.Context, cc
 }
 
 func fromGoFlatResultOptionNetworkIpAddressNetworkErrorCode(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, stack []uint64, v ResultOptionNetworkIpAddressNetworkErrorCode) error {
+	switch p_ := v.(type) {
+	case *ResultOptionNetworkIpAddressNetworkErrorCodeOk:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *ResultOptionNetworkIpAddressNetworkErrorCodeErr:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	}
 	switch x := v.(type) {
 	case ResultOptionNetworkIpAddressNetworkErrorCodeOk:
 		stack[0] = 0
@@ -891,6 +969,18 @@ func fromGoFlatResultOptionNetworkIpAddressNetworkErrorCode(ctx context.Context,
 }
 
 func fromGoMemResultOptionNetworkIpAddressNetworkErrorCode(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ptr uint32, v ResultOptionNetworkIpAddressNetworkErrorCode) error {
+	switch p_ := v.(type) {
+	case *ResultOptionNetworkIpAddressNetworkErrorCodeOk:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *ResultOptionNetworkIpAddressNetworkErrorCodeErr:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	}
 	switch x := v.(type) {
 	case ResultOptionNetworkIpAddressNetworkErrorCodeOk:
 		if ok_ := cc.Memory().WriteByte(ptr, 0); !ok_ {
@@ -916,6 +1006,9 @@ func liftFlatResultOptionNetworkIpAddressNetworkErrorCode(ctx context.Context, c
 	resT_ := ty.(wacogo.TypeResult)
 	_ = resT_
 	disc_ := uint32(stack[0])
+	if disc_ > 1 {
+		return nil, fmt.Errorf("invalid discriminant %d", disc_)
+	}
 	if disc_ == 0 {
 		var okVal_ OptionNetworkIpAddress
 		if tmp_, err_ := liftFlatOptionNetworkIpAddress(ctx, caller, callee, h, w_, resT_.Ok, stack[1:11]); err_ != nil {
@@ -939,6 +1032,9 @@ func liftMemResultOptionNetworkIpAddressNetworkErrorCode(ctx context.Context, ca
 	} else {
 		disc_ = tmp_
 	}
+	if disc_ > 1 {
+		return nil, fmt.Errorf("invalid discriminant %d", disc_)
+	}
 	if disc_ == 0 {
 		var okVal_ OptionNetworkIpAddress
 		if tmp_, err_ := liftMemOptionNetworkIpAddress(ctx, caller, callee, h, w_, resT_.Ok, ptr+2); err_ != nil {
@@ -960,6 +1056,18 @@ func liftMemResultOptionNetworkIpAddressNetworkErrorCode(ctx context.Context, ca
 func lowerFlatResultOptionNetworkIpAddressNetworkErrorCode(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, stack []uint64, v ResultOptionNetworkIpAddressNetworkErrorCode) error {
 	resT_ := ty.(wacogo.TypeResult)
 	_ = resT_
+	switch p_ := v.(type) {
+	case *ResultOptionNetworkIpAddressNetworkErrorCodeOk:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *ResultOptionNetworkIpAddressNetworkErrorCodeErr:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	}
 	switch x := v.(type) {
 	case ResultOptionNetworkIpAddressNetworkErrorCodeOk:
 		stack[0] = 0
@@ -987,6 +1095,18 @@ func lowerFlatResultOptionNetworkIpAddressNetworkErrorCode(ctx context.Context, 
 func lowerMemResultOptionNetworkIpAddressNetworkErrorCode(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, ptr uint32, v ResultOptionNetworkIpAddressNetworkErrorCode) error {
 	resT_ := ty.(wacogo.TypeResult)
 	_ = resT_
+	switch p_ := v.(type) {
+	case *ResultOptionNetworkIpAddressNetworkErrorCodeOk:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *ResultOptionNetworkIpAddressNetworkErrorCodeErr:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	}
 	switch x := v.(type) {
 	case ResultOptionNetworkIpAddressNetworkErrorCodeOk:
 		if ok_ := callee.Memory().WriteByte(ptr, 0); !ok_ {
@@ -1012,6 +1132,9 @@ func toGoFlatResultResolveAddressStreamNetworkErrorCode(ctx context.Context, cc 
 	resT_ := ty.(wacogo.TypeResult)
 	_ = resT_
 	disc_ := uint32(stack[0])
+	if disc_ > 1 {
+		return nil, fmt.Errorf("invalid discriminant %d", disc_)
+	}
 	if disc_ == 0 {
 		var okVal_ *ResolveAddressStreamHandle
 		{
@@ -1044,6 +1167,9 @@ func toGoMemResultResolveAddressStreamNetworkErrorCode(ctx context.Context, cc *
 		return nil, fmt.Errorf("wacogo/witgen: toGoMemResultResolveAddressStreamNetworkErrorCode: discriminant: bad memory read")
 	} else {
 		disc_ = tmp_
+	}
+	if disc_ > 1 {
+		return nil, fmt.Errorf("invalid discriminant %d", disc_)
 	}
 	if disc_ == 0 {
 		var okVal_ *ResolveAddressStreamHandle
@@ -1079,6 +1205,18 @@ func toGoMemResultResolveAddressStreamNetworkErrorCode(ctx context.Context, cc *
 }
 
 func fromGoFlatResultResolveAddressStreamNetworkErrorCode(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, stack []uint64, v ResultResolveAddressStreamNetworkErrorCode) error {
+	switch p_ := v.(type) {
+	case *ResultResolveAddressStreamNetworkErrorCodeOk:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *ResultResolveAddressStreamNetworkErrorCodeErr:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	}
 	switch x := v.(type) {
 	case ResultResolveAddressStreamNetworkErrorCodeOk:
 		stack[0] = 0
@@ -1100,6 +1238,18 @@ func fromGoFlatResultResolveAddressStreamNetworkErrorCode(ctx context.Context, c
 }
 
 func fromGoMemResultResolveAddressStreamNetworkErrorCode(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ptr uint32, v ResultResolveAddressStreamNetworkErrorCode) error {
+	switch p_ := v.(type) {
+	case *ResultResolveAddressStreamNetworkErrorCodeOk:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *ResultResolveAddressStreamNetworkErrorCodeErr:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	}
 	switch x := v.(type) {
 	case ResultResolveAddressStreamNetworkErrorCodeOk:
 		if ok_ := cc.Memory().WriteByte(ptr, 0); !ok_ {
@@ -1132,6 +1282,9 @@ func liftFlatResultResolveAddressStreamNetworkErrorCode(ctx context.Context, cal
 	resT_ := ty.(wacogo.TypeResult)
 	_ = resT_
 	disc_ := uint32(stack[0])
+	if disc_ > 1 {
+		return nil, fmt.Errorf("invalid discriminant %d", disc_)
+	}
 	if disc_ == 0 {
 		var okVal_ *ResolveAddressStreamHandle
 		{
@@ -1171,6 +1324,9 @@ func liftMemResultResolveAddressStreamNetworkErrorCode(ctx context.Context, call
 		return nil, fmt.Errorf("wacogo/witgen: liftMemResultResolveAddressStreamNetworkErrorCode: discriminant: bad memory read")
 	} else {
 		disc_ = tmp_
+	}
+	if disc_ > 1 {
+		return nil, fmt.Errorf("invalid discriminant %d", disc_)
 	}
 	if disc_ == 0 {
 		var okVal_ *ResolveAddressStreamHandle
@@ -1215,6 +1371,18 @@ func liftMemResultResolveAddressStreamNetworkErrorCode(ctx context.Context, call
 func lowerFlatResultResolveAddressStreamNetworkErrorCode(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, stack []uint64, v ResultResolveAddressStreamNetworkErrorCode) error {
 	resT_ := ty.(wacogo.TypeResult)
 	_ = resT_
+	switch p_ := v.(type) {
+	case *ResultResolveAddressStreamNetworkErrorCodeOk:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *ResultResolveAddressStreamNetworkErrorCodeErr:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	}
 	switch x := v.(type) {
 	case ResultResolveAddressStreamNetworkErrorCodeOk:
 		stack[0] = 0
@@ -1247,6 +1415,18 @@ func lowerFlatResultResolveAddressStreamNetworkErrorCode(ctx context.Context, ca
 func lowerMemResultResolveAddressStreamNetworkErrorCode(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, ptr uint32, v ResultResolveAddressStreamNetworkErrorCode) error {
 	resT_ := ty.(wacogo.TypeResult)
 	_ = resT_
+	switch p_ := v.(type) {
+	case *ResultResolveAddressStreamNetworkErrorCodeOk:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *ResultResolveAddressStreamNetworkErrorCodeErr:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	}
 	switch x := v.(type) {
 	case ResultResolveAddressStreamNetworkErrorCodeOk:
 		if ok_ := callee.Memory().WriteByte(ptr, 0); !ok_ {
@@ -1434,13 +1614,13 @@ func wrapResolveAddresses(f *Factory) host.Func {
 			}
 			name = v_
 		}
-		result_, implErr_ := state_.impl.ResolveAddresses(ctx, networkParam, name)
-		if implErr_ != nil {
-			return fmt.Errorf("wacogo/witgen: resolve-addresses: impl returned error: %w", implErr_)
-		}
 		outPtr_, rerr_ := cc.Realloc(ctx, 0, 0, 4, 8)
 		if rerr_ != nil {
 			return fmt.Errorf("wacogo/witgen: resolve-addresses: realloc failed: %w", rerr_)
+		}
+		result_, implErr_ := state_.impl.ResolveAddresses(ctx, networkParam, name)
+		if implErr_ != nil {
+			return fmt.Errorf("wacogo/witgen: resolve-addresses: impl returned error: %w", implErr_)
 		}
 		if err_ := fromGoMemResultResolveAddressStreamNetworkErrorCode(ctx, cc, h, outPtr_, result_); err_ != nil {
 			return err_
@@ -1459,13 +1639,13 @@ func wrapResolveAddressStreamResolveNextAddress(f *Factory) host.Func {
 			return fmt.Errorf("wacogo/witgen: [method]resolve-address-stream.resolve-next-address: missing rep")
 		}
 		self_ := selfObj_.(ResolveAddressStream)
-		result_, implErr_ := self_.ResolveNextAddress(ctx)
-		if implErr_ != nil {
-			return fmt.Errorf("wacogo/witgen: [method]resolve-address-stream.resolve-next-address: impl returned error: %w", implErr_)
-		}
 		outPtr_, rerr_ := cc.Realloc(ctx, 0, 0, 2, 22)
 		if rerr_ != nil {
 			return fmt.Errorf("wacogo/witgen: [method]resolve-address-stream.resolve-next-address: realloc failed: %w", rerr_)
+		}
+		result_, implErr_ := self_.ResolveNextAddress(ctx)
+		if implErr_ != nil {
+			return fmt.Errorf("wacogo/witgen: [method]resolve-address-stream.resolve-next-address: impl returned error: %w", implErr_)
 		}
 		if err_ := fromGoMemResultOptionNetworkIpAddressNetworkErrorCode(ctx, cc, h, outPtr_, result_); err_ != nil {
 			return err_
@@ -1533,7 +1713,11 @@ func (f *pollPollableForwarder) Block(ctx context.Context) error {
 	{
 		callErr_ := f.fns.fnBlock.CallRaw(ctx, f.caller,
 			func(caller, callee *host.CallContext, stack []uint64) error {
-				stack[0] = uint64(f.rh.HandleID())
+				self_, err_ := f.rh.LendTo(callee.TransferTarget(), callee.Task())
+				if err_ != nil {
+					return err_
+				}
+				stack[0] = uint64(self_.HandleID())
 				return nil
 			},
 			func(caller, callee *host.CallContext, stack []uint64) error {
@@ -1552,7 +1736,11 @@ func (f *pollPollableForwarder) Ready(ctx context.Context) (bool, error) {
 	{
 		callErr_ := f.fns.fnReady.CallRaw(ctx, f.caller,
 			func(caller, callee *host.CallContext, stack []uint64) error {
-				stack[0] = uint64(f.rh.HandleID())
+				self_, err_ := f.rh.LendTo(callee.TransferTarget(), callee.Task())
+				if err_ != nil {
+					return err_
+				}
+				stack[0] = uint64(self_.HandleID())
 				return nil
 			},
 			func(caller, callee *host.CallContext, stack []uint64) error {

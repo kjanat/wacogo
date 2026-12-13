@@ -2,6 +2,7 @@ package fixturetests_test
 
 import (
 	"context"
+	"strings"
 	"testing"
 
 	"github.com/kjanat/wacogo"
@@ -29,7 +30,9 @@ func (myShapes) Depth(ctx context.Context, s shapes.Scene) (uint32, error) {
 	var n uint32
 	for _, l := range s.Layers {
 		if d, ok := l.(shapes.LayerDrawn); ok {
-			n += uint32(len(d.Value.Shapes))
+			for _, shape := range d.Value.Shapes {
+				n += shapeSize(shape)
+			}
 		}
 	}
 	if s.Focus.IsSome {
@@ -84,17 +87,17 @@ func TestShapes_RecordsUseLaterVariants(t *testing.T) {
 		Layers: []shapes.Layer{
 			shapes.LayerDrawn{Value: d},
 			shapes.LayerEmpty{},
-			shapes.LayerDrawn{Value: shapes.Drawing{Shapes: []shapes.Shape{shapes.ShapeSquare{Value: 3}}}},
+			shapes.LayerDrawn{Value: shapes.Drawing{Shapes: []shapes.Shape{&shapes.ShapeSquare{Value: 3}}}},
 		},
 		Focus:  shapes.SomeShape(shapes.ShapeCircle{Value: 4}),
 		Origin: shapes.TupleShapeU32{F0: shapes.ShapeSquare{Value: 2}, F1: 1},
-		Last:   shapes.ResultDrawingShapeErr{Value: shapes.ShapeCircle{Value: 6}},
+		Last:   &shapes.ResultDrawingShapeErr{Value: shapes.ShapeCircle{Value: 6}},
 	}
 	depth, err := w.Depth(ctx, scene)
 	if err != nil {
 		t.Fatalf("Depth: %v", err)
 	}
-	if want := uint32(3 + 10*4 + 100*(4+1) + 1000*6); depth != want {
+	if want := uint32(14 + 10*4 + 100*(4+1) + 1000*6); depth != want {
 		t.Errorf("Depth = %d, want %d", depth, want)
 	}
 }
@@ -126,6 +129,9 @@ func TestCanvas_ImportedRecordUsesImportedVariant(t *testing.T) {
 	}
 	defer inst.Close(ctx)
 
+	if _, err := canvas.WrapInstance(inst, shapesInst.Core()).Area(ctx, shapes.Drawing{}); err == nil || !strings.Contains(err.Error(), "area") {
+		t.Fatalf("missing area: %v", err)
+	}
 	w := canvas.WrapInstance(inst, inst.Core())
 	area, err := w.Area(ctx, shapes.Drawing{Shapes: []shapes.Shape{shapes.ShapeCircle{Value: 1}, shapes.ShapeSquare{Value: 2}}})
 	if err != nil {

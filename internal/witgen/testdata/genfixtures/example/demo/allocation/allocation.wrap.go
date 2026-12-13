@@ -24,8 +24,8 @@ type allocationWrapper struct {
 // handles minted by callee during those calls.
 func WrapInstance(caller *host.ComponentInstance, callee *wacogo.ComponentInstance) Allocation {
 	w_ := &allocationWrapper{callerInst: caller}
-	w_.fnAbsent = host.WrapExportedFunc(callee.ExportedFunc("absent"))
-	w_.fnNested = host.WrapExportedFunc(callee.ExportedFunc("nested"))
+	w_.fnAbsent = host.LookupExport(callee, "absent")
+	w_.fnNested = host.LookupExport(callee, "nested")
 	return w_
 }
 

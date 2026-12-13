@@ -198,6 +198,9 @@ func toGoFlatListU8(ctx context.Context, cc *host.CallContext, h *host.Component
 	_ = lstT_
 	ptr_ := uint32(stack[0])
 	ln_ := uint32(stack[1])
+	if err_ := host.CheckListRange(cc.Memory(), ptr_, ln_, 1, 1); err_ != nil {
+		return nil, err_
+	}
 	out_ := make([]uint8, ln_)
 	n_ := uint64(ln_) * 1
 	if n_ > math.MaxUint32 {
@@ -226,6 +229,9 @@ func toGoMemListU8(ctx context.Context, cc *host.CallContext, h *host.ComponentI
 	} else {
 		ln_ = tmp_
 	}
+	if err_ := host.CheckListRange(cc.Memory(), lptr_, ln_, 1, 1); err_ != nil {
+		return nil, err_
+	}
 	out_ := make([]uint8, ln_)
 	n_ := uint64(ln_) * 1
 	if n_ > math.MaxUint32 {
@@ -240,6 +246,9 @@ func toGoMemListU8(ctx context.Context, cc *host.CallContext, h *host.ComponentI
 }
 
 func fromGoFlatListU8(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, stack []uint64, v []uint8) error {
+	if err_ := host.CheckListSize(uint64(len(v)), 1); err_ != nil {
+		return err_
+	}
 	ln_ := uint32(len(v))
 	ptr_, err_ := cc.Realloc(ctx, 0, 0, 1, ln_*1)
 	if err_ != nil {
@@ -260,6 +269,9 @@ func fromGoFlatListU8(ctx context.Context, cc *host.CallContext, h *host.Compone
 }
 
 func fromGoMemListU8(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ptr uint32, v []uint8) error {
+	if err_ := host.CheckListSize(uint64(len(v)), 1); err_ != nil {
+		return err_
+	}
 	ln_ := uint32(len(v))
 	lptr_, err_ := cc.Realloc(ctx, 0, 0, 1, ln_*1)
 	if err_ != nil {
@@ -288,6 +300,9 @@ func liftFlatListU8(ctx context.Context, caller, callee *host.CallContext, h *ho
 	_ = lstT_
 	ptr_ := uint32(stack[0])
 	ln_ := uint32(stack[1])
+	if err_ := host.CheckListRange(callee.Memory(), ptr_, ln_, 1, 1); err_ != nil {
+		return nil, err_
+	}
 	out_ := make([]uint8, ln_)
 	n_ := uint64(ln_) * 1
 	if n_ > math.MaxUint32 {
@@ -316,6 +331,9 @@ func liftMemListU8(ctx context.Context, caller, callee *host.CallContext, h *hos
 	} else {
 		ln_ = tmp_
 	}
+	if err_ := host.CheckListRange(callee.Memory(), lptr_, ln_, 1, 1); err_ != nil {
+		return nil, err_
+	}
 	out_ := make([]uint8, ln_)
 	n_ := uint64(ln_) * 1
 	if n_ > math.MaxUint32 {
@@ -332,6 +350,9 @@ func liftMemListU8(ctx context.Context, caller, callee *host.CallContext, h *hos
 func lowerFlatListU8(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, stack []uint64, v []uint8) error {
 	lstT_ := ty.(wacogo.TypeList)
 	_ = lstT_
+	if err_ := host.CheckListSize(uint64(len(v)), 1); err_ != nil {
+		return err_
+	}
 	ln_ := uint32(len(v))
 	ptr_, err_ := callee.Realloc(ctx, 0, 0, 1, ln_*1)
 	if err_ != nil {
@@ -354,6 +375,9 @@ func lowerFlatListU8(ctx context.Context, caller, callee *host.CallContext, h *h
 func lowerMemListU8(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, ptr uint32, v []uint8) error {
 	lstT_ := ty.(wacogo.TypeList)
 	_ = lstT_
+	if err_ := host.CheckListSize(uint64(len(v)), 1); err_ != nil {
+		return err_
+	}
 	ln_ := uint32(len(v))
 	lptr_, err_ := callee.Realloc(ctx, 0, 0, 1, ln_*1)
 	if err_ != nil {
@@ -381,6 +405,9 @@ func toGoFlatResultListU8StreamError(ctx context.Context, cc *host.CallContext, 
 	resT_ := ty.(wacogo.TypeResult)
 	_ = resT_
 	disc_ := uint32(stack[0])
+	if disc_ > 1 {
+		return nil, fmt.Errorf("invalid discriminant %d", disc_)
+	}
 	if disc_ == 0 {
 		var okVal_ []uint8
 		if tmp_, err_ := toGoFlatListU8(ctx, cc, h, resT_.Ok, stack[1:3]); err_ != nil {
@@ -408,6 +435,9 @@ func toGoMemResultListU8StreamError(ctx context.Context, cc *host.CallContext, h
 	} else {
 		disc_ = tmp_
 	}
+	if disc_ > 1 {
+		return nil, fmt.Errorf("invalid discriminant %d", disc_)
+	}
 	if disc_ == 0 {
 		var okVal_ []uint8
 		if tmp_, err_ := toGoMemListU8(ctx, cc, h, resT_.Ok, ptr+4); err_ != nil {
@@ -427,6 +457,18 @@ func toGoMemResultListU8StreamError(ctx context.Context, cc *host.CallContext, h
 }
 
 func fromGoFlatResultListU8StreamError(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, stack []uint64, v ResultListU8StreamError) error {
+	switch p_ := v.(type) {
+	case *ResultListU8StreamErrorOk:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *ResultListU8StreamErrorErr:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	}
 	switch x := v.(type) {
 	case ResultListU8StreamErrorOk:
 		stack[0] = 0
@@ -445,6 +487,18 @@ func fromGoFlatResultListU8StreamError(ctx context.Context, cc *host.CallContext
 }
 
 func fromGoMemResultListU8StreamError(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ptr uint32, v ResultListU8StreamError) error {
+	switch p_ := v.(type) {
+	case *ResultListU8StreamErrorOk:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *ResultListU8StreamErrorErr:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	}
 	switch x := v.(type) {
 	case ResultListU8StreamErrorOk:
 		if ok_ := cc.Memory().WriteByte(ptr, 0); !ok_ {
@@ -470,6 +524,9 @@ func liftFlatResultListU8StreamError(ctx context.Context, caller, callee *host.C
 	resT_ := ty.(wacogo.TypeResult)
 	_ = resT_
 	disc_ := uint32(stack[0])
+	if disc_ > 1 {
+		return nil, fmt.Errorf("invalid discriminant %d", disc_)
+	}
 	if disc_ == 0 {
 		var okVal_ []uint8
 		if tmp_, err_ := liftFlatListU8(ctx, caller, callee, h, w_, resT_.Ok, stack[1:3]); err_ != nil {
@@ -497,6 +554,9 @@ func liftMemResultListU8StreamError(ctx context.Context, caller, callee *host.Ca
 	} else {
 		disc_ = tmp_
 	}
+	if disc_ > 1 {
+		return nil, fmt.Errorf("invalid discriminant %d", disc_)
+	}
 	if disc_ == 0 {
 		var okVal_ []uint8
 		if tmp_, err_ := liftMemListU8(ctx, caller, callee, h, w_, resT_.Ok, ptr+4); err_ != nil {
@@ -518,6 +578,18 @@ func liftMemResultListU8StreamError(ctx context.Context, caller, callee *host.Ca
 func lowerFlatResultListU8StreamError(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, stack []uint64, v ResultListU8StreamError) error {
 	resT_ := ty.(wacogo.TypeResult)
 	_ = resT_
+	switch p_ := v.(type) {
+	case *ResultListU8StreamErrorOk:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *ResultListU8StreamErrorErr:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	}
 	switch x := v.(type) {
 	case ResultListU8StreamErrorOk:
 		stack[0] = 0
@@ -538,6 +610,18 @@ func lowerFlatResultListU8StreamError(ctx context.Context, caller, callee *host.
 func lowerMemResultListU8StreamError(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, ptr uint32, v ResultListU8StreamError) error {
 	resT_ := ty.(wacogo.TypeResult)
 	_ = resT_
+	switch p_ := v.(type) {
+	case *ResultListU8StreamErrorOk:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *ResultListU8StreamErrorErr:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	}
 	switch x := v.(type) {
 	case ResultListU8StreamErrorOk:
 		if ok_ := callee.Memory().WriteByte(ptr, 0); !ok_ {
@@ -563,6 +647,9 @@ func toGoFlatResultU64StreamError(ctx context.Context, cc *host.CallContext, h *
 	resT_ := ty.(wacogo.TypeResult)
 	_ = resT_
 	disc_ := uint32(stack[0])
+	if disc_ > 1 {
+		return nil, fmt.Errorf("invalid discriminant %d", disc_)
+	}
 	if disc_ == 0 {
 		var okVal_ uint64
 		okVal_ = stack[1]
@@ -586,6 +673,9 @@ func toGoMemResultU64StreamError(ctx context.Context, cc *host.CallContext, h *h
 	} else {
 		disc_ = tmp_
 	}
+	if disc_ > 1 {
+		return nil, fmt.Errorf("invalid discriminant %d", disc_)
+	}
 	if disc_ == 0 {
 		var okVal_ uint64
 		if tmp_, ok_ := cc.Memory().ReadUint64Le(ptr + 8); !ok_ {
@@ -605,6 +695,18 @@ func toGoMemResultU64StreamError(ctx context.Context, cc *host.CallContext, h *h
 }
 
 func fromGoFlatResultU64StreamError(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, stack []uint64, v ResultU64StreamError) error {
+	switch p_ := v.(type) {
+	case *ResultU64StreamErrorOk:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *ResultU64StreamErrorErr:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	}
 	switch x := v.(type) {
 	case ResultU64StreamErrorOk:
 		stack[0] = 0
@@ -622,6 +724,18 @@ func fromGoFlatResultU64StreamError(ctx context.Context, cc *host.CallContext, h
 }
 
 func fromGoMemResultU64StreamError(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ptr uint32, v ResultU64StreamError) error {
+	switch p_ := v.(type) {
+	case *ResultU64StreamErrorOk:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *ResultU64StreamErrorErr:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	}
 	switch x := v.(type) {
 	case ResultU64StreamErrorOk:
 		if ok_ := cc.Memory().WriteByte(ptr, 0); !ok_ {
@@ -647,6 +761,9 @@ func liftFlatResultU64StreamError(ctx context.Context, caller, callee *host.Call
 	resT_ := ty.(wacogo.TypeResult)
 	_ = resT_
 	disc_ := uint32(stack[0])
+	if disc_ > 1 {
+		return nil, fmt.Errorf("invalid discriminant %d", disc_)
+	}
 	if disc_ == 0 {
 		var okVal_ uint64
 		okVal_ = stack[1]
@@ -670,6 +787,9 @@ func liftMemResultU64StreamError(ctx context.Context, caller, callee *host.CallC
 	} else {
 		disc_ = tmp_
 	}
+	if disc_ > 1 {
+		return nil, fmt.Errorf("invalid discriminant %d", disc_)
+	}
 	if disc_ == 0 {
 		var okVal_ uint64
 		if tmp_, ok_ := callee.Memory().ReadUint64Le(ptr + 8); !ok_ {
@@ -691,6 +811,18 @@ func liftMemResultU64StreamError(ctx context.Context, caller, callee *host.CallC
 func lowerFlatResultU64StreamError(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, stack []uint64, v ResultU64StreamError) error {
 	resT_ := ty.(wacogo.TypeResult)
 	_ = resT_
+	switch p_ := v.(type) {
+	case *ResultU64StreamErrorOk:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *ResultU64StreamErrorErr:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	}
 	switch x := v.(type) {
 	case ResultU64StreamErrorOk:
 		stack[0] = 0
@@ -710,6 +842,18 @@ func lowerFlatResultU64StreamError(ctx context.Context, caller, callee *host.Cal
 func lowerMemResultU64StreamError(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, ptr uint32, v ResultU64StreamError) error {
 	resT_ := ty.(wacogo.TypeResult)
 	_ = resT_
+	switch p_ := v.(type) {
+	case *ResultU64StreamErrorOk:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *ResultU64StreamErrorErr:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	}
 	switch x := v.(type) {
 	case ResultU64StreamErrorOk:
 		if ok_ := callee.Memory().WriteByte(ptr, 0); !ok_ {
@@ -735,6 +879,9 @@ func toGoFlatResult_StreamError(ctx context.Context, cc *host.CallContext, h *ho
 	resT_ := ty.(wacogo.TypeResult)
 	_ = resT_
 	disc_ := uint32(stack[0])
+	if disc_ > 1 {
+		return nil, fmt.Errorf("invalid discriminant %d", disc_)
+	}
 	if disc_ == 0 {
 		return Result_StreamErrorOk{}, nil
 	}
@@ -756,6 +903,9 @@ func toGoMemResult_StreamError(ctx context.Context, cc *host.CallContext, h *hos
 	} else {
 		disc_ = tmp_
 	}
+	if disc_ > 1 {
+		return nil, fmt.Errorf("invalid discriminant %d", disc_)
+	}
 	if disc_ == 0 {
 		return Result_StreamErrorOk{}, nil
 	}
@@ -769,6 +919,18 @@ func toGoMemResult_StreamError(ctx context.Context, cc *host.CallContext, h *hos
 }
 
 func fromGoFlatResult_StreamError(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, stack []uint64, v Result_StreamError) error {
+	switch p_ := v.(type) {
+	case *Result_StreamErrorOk:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *Result_StreamErrorErr:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	}
 	switch x := v.(type) {
 	case Result_StreamErrorOk:
 		stack[0] = 0
@@ -787,6 +949,18 @@ func fromGoFlatResult_StreamError(ctx context.Context, cc *host.CallContext, h *
 }
 
 func fromGoMemResult_StreamError(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ptr uint32, v Result_StreamError) error {
+	switch p_ := v.(type) {
+	case *Result_StreamErrorOk:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *Result_StreamErrorErr:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	}
 	switch x := v.(type) {
 	case Result_StreamErrorOk:
 		if ok_ := cc.Memory().WriteByte(ptr, 0); !ok_ {
@@ -810,6 +984,9 @@ func liftFlatResult_StreamError(ctx context.Context, caller, callee *host.CallCo
 	resT_ := ty.(wacogo.TypeResult)
 	_ = resT_
 	disc_ := uint32(stack[0])
+	if disc_ > 1 {
+		return nil, fmt.Errorf("invalid discriminant %d", disc_)
+	}
 	if disc_ == 0 {
 		return Result_StreamErrorOk{}, nil
 	}
@@ -831,6 +1008,9 @@ func liftMemResult_StreamError(ctx context.Context, caller, callee *host.CallCon
 	} else {
 		disc_ = tmp_
 	}
+	if disc_ > 1 {
+		return nil, fmt.Errorf("invalid discriminant %d", disc_)
+	}
 	if disc_ == 0 {
 		return Result_StreamErrorOk{}, nil
 	}
@@ -846,6 +1026,18 @@ func liftMemResult_StreamError(ctx context.Context, caller, callee *host.CallCon
 func lowerFlatResult_StreamError(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, stack []uint64, v Result_StreamError) error {
 	resT_ := ty.(wacogo.TypeResult)
 	_ = resT_
+	switch p_ := v.(type) {
+	case *Result_StreamErrorOk:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *Result_StreamErrorErr:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	}
 	switch x := v.(type) {
 	case Result_StreamErrorOk:
 		stack[0] = 0
@@ -866,6 +1058,18 @@ func lowerFlatResult_StreamError(ctx context.Context, caller, callee *host.CallC
 func lowerMemResult_StreamError(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, ptr uint32, v Result_StreamError) error {
 	resT_ := ty.(wacogo.TypeResult)
 	_ = resT_
+	switch p_ := v.(type) {
+	case *Result_StreamErrorOk:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *Result_StreamErrorErr:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	}
 	switch x := v.(type) {
 	case Result_StreamErrorOk:
 		if ok_ := callee.Memory().WriteByte(ptr, 0); !ok_ {
@@ -946,6 +1150,18 @@ func toGoMemStreamError(ctx context.Context, cc *host.CallContext, h *host.Compo
 }
 
 func fromGoFlatStreamError(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, stack []uint64, v StreamError) error {
+	switch p_ := v.(type) {
+	case *StreamErrorLastOperationFailed:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *StreamErrorClosed:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	}
 	switch x := v.(type) {
 	case StreamErrorLastOperationFailed:
 		stack[0] = 0
@@ -968,6 +1184,18 @@ func fromGoFlatStreamError(ctx context.Context, cc *host.CallContext, h *host.Co
 }
 
 func fromGoMemStreamError(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ptr uint32, v StreamError) error {
+	switch p_ := v.(type) {
+	case *StreamErrorLastOperationFailed:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *StreamErrorClosed:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	}
 	switch x := v.(type) {
 	case StreamErrorLastOperationFailed:
 		if ok_ := cc.Memory().WriteByte(ptr, uint8(0)); !ok_ {
@@ -1065,6 +1293,18 @@ func liftMemStreamError(ctx context.Context, caller, callee *host.CallContext, h
 func lowerFlatStreamError(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, stack []uint64, v StreamError) error {
 	varT_ := ty.(wacogo.TypeVariant)
 	_ = varT_
+	switch p_ := v.(type) {
+	case *StreamErrorLastOperationFailed:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *StreamErrorClosed:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	}
 	switch x := v.(type) {
 	case StreamErrorLastOperationFailed:
 		stack[0] = 0
@@ -1098,6 +1338,18 @@ func lowerFlatStreamError(ctx context.Context, caller, callee *host.CallContext,
 func lowerMemStreamError(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, ptr uint32, v StreamError) error {
 	varT_ := ty.(wacogo.TypeVariant)
 	_ = varT_
+	switch p_ := v.(type) {
+	case *StreamErrorLastOperationFailed:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *StreamErrorClosed:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	}
 	switch x := v.(type) {
 	case StreamErrorLastOperationFailed:
 		if ok_ := callee.Memory().WriteByte(ptr, uint8(0)); !ok_ {
@@ -1269,13 +1521,13 @@ func wrapInputStreamBlockingRead(f *Factory) host.Func {
 		}
 		self_ := selfObj_.(InputStream)
 		len := stack[1]
-		result_, implErr_ := self_.BlockingRead(ctx, len)
-		if implErr_ != nil {
-			return fmt.Errorf("wacogo/witgen: [method]input-stream.blocking-read: impl returned error: %w", implErr_)
-		}
 		outPtr_, rerr_ := cc.Realloc(ctx, 0, 0, 4, 12)
 		if rerr_ != nil {
 			return fmt.Errorf("wacogo/witgen: [method]input-stream.blocking-read: realloc failed: %w", rerr_)
+		}
+		result_, implErr_ := self_.BlockingRead(ctx, len)
+		if implErr_ != nil {
+			return fmt.Errorf("wacogo/witgen: [method]input-stream.blocking-read: impl returned error: %w", implErr_)
 		}
 		if err_ := fromGoMemResultListU8StreamError(ctx, cc, h, outPtr_, result_); err_ != nil {
 			return err_
@@ -1295,13 +1547,13 @@ func wrapInputStreamBlockingSkip(f *Factory) host.Func {
 		}
 		self_ := selfObj_.(InputStream)
 		len := stack[1]
-		result_, implErr_ := self_.BlockingSkip(ctx, len)
-		if implErr_ != nil {
-			return fmt.Errorf("wacogo/witgen: [method]input-stream.blocking-skip: impl returned error: %w", implErr_)
-		}
 		outPtr_, rerr_ := cc.Realloc(ctx, 0, 0, 8, 16)
 		if rerr_ != nil {
 			return fmt.Errorf("wacogo/witgen: [method]input-stream.blocking-skip: realloc failed: %w", rerr_)
+		}
+		result_, implErr_ := self_.BlockingSkip(ctx, len)
+		if implErr_ != nil {
+			return fmt.Errorf("wacogo/witgen: [method]input-stream.blocking-skip: impl returned error: %w", implErr_)
 		}
 		if err_ := fromGoMemResultU64StreamError(ctx, cc, h, outPtr_, result_); err_ != nil {
 			return err_
@@ -1321,13 +1573,13 @@ func wrapInputStreamRead(f *Factory) host.Func {
 		}
 		self_ := selfObj_.(InputStream)
 		len := stack[1]
-		result_, implErr_ := self_.Read(ctx, len)
-		if implErr_ != nil {
-			return fmt.Errorf("wacogo/witgen: [method]input-stream.read: impl returned error: %w", implErr_)
-		}
 		outPtr_, rerr_ := cc.Realloc(ctx, 0, 0, 4, 12)
 		if rerr_ != nil {
 			return fmt.Errorf("wacogo/witgen: [method]input-stream.read: realloc failed: %w", rerr_)
+		}
+		result_, implErr_ := self_.Read(ctx, len)
+		if implErr_ != nil {
+			return fmt.Errorf("wacogo/witgen: [method]input-stream.read: impl returned error: %w", implErr_)
 		}
 		if err_ := fromGoMemResultListU8StreamError(ctx, cc, h, outPtr_, result_); err_ != nil {
 			return err_
@@ -1347,13 +1599,13 @@ func wrapInputStreamSkip(f *Factory) host.Func {
 		}
 		self_ := selfObj_.(InputStream)
 		len := stack[1]
-		result_, implErr_ := self_.Skip(ctx, len)
-		if implErr_ != nil {
-			return fmt.Errorf("wacogo/witgen: [method]input-stream.skip: impl returned error: %w", implErr_)
-		}
 		outPtr_, rerr_ := cc.Realloc(ctx, 0, 0, 8, 16)
 		if rerr_ != nil {
 			return fmt.Errorf("wacogo/witgen: [method]input-stream.skip: realloc failed: %w", rerr_)
+		}
+		result_, implErr_ := self_.Skip(ctx, len)
+		if implErr_ != nil {
+			return fmt.Errorf("wacogo/witgen: [method]input-stream.skip: impl returned error: %w", implErr_)
 		}
 		if err_ := fromGoMemResultU64StreamError(ctx, cc, h, outPtr_, result_); err_ != nil {
 			return err_
@@ -1397,13 +1649,13 @@ func wrapOutputStreamBlockingFlush(f *Factory) host.Func {
 			return fmt.Errorf("wacogo/witgen: [method]output-stream.blocking-flush: missing rep")
 		}
 		self_ := selfObj_.(OutputStream)
-		result_, implErr_ := self_.BlockingFlush(ctx)
-		if implErr_ != nil {
-			return fmt.Errorf("wacogo/witgen: [method]output-stream.blocking-flush: impl returned error: %w", implErr_)
-		}
 		outPtr_, rerr_ := cc.Realloc(ctx, 0, 0, 4, 12)
 		if rerr_ != nil {
 			return fmt.Errorf("wacogo/witgen: [method]output-stream.blocking-flush: realloc failed: %w", rerr_)
+		}
+		result_, implErr_ := self_.BlockingFlush(ctx)
+		if implErr_ != nil {
+			return fmt.Errorf("wacogo/witgen: [method]output-stream.blocking-flush: impl returned error: %w", implErr_)
 		}
 		if err_ := fromGoMemResult_StreamError(ctx, cc, h, outPtr_, result_); err_ != nil {
 			return err_
@@ -1436,13 +1688,13 @@ func wrapOutputStreamBlockingSplice(f *Factory) host.Func {
 			}
 		}
 		len := stack[2]
-		result_, implErr_ := self_.BlockingSplice(ctx, src, len)
-		if implErr_ != nil {
-			return fmt.Errorf("wacogo/witgen: [method]output-stream.blocking-splice: impl returned error: %w", implErr_)
-		}
 		outPtr_, rerr_ := cc.Realloc(ctx, 0, 0, 8, 16)
 		if rerr_ != nil {
 			return fmt.Errorf("wacogo/witgen: [method]output-stream.blocking-splice: realloc failed: %w", rerr_)
+		}
+		result_, implErr_ := self_.BlockingSplice(ctx, src, len)
+		if implErr_ != nil {
+			return fmt.Errorf("wacogo/witgen: [method]output-stream.blocking-splice: impl returned error: %w", implErr_)
 		}
 		if err_ := fromGoMemResultU64StreamError(ctx, cc, h, outPtr_, result_); err_ != nil {
 			return err_
@@ -1469,13 +1721,13 @@ func wrapOutputStreamBlockingWriteAndFlush(f *Factory) host.Func {
 			}
 			contents = v_
 		}
-		result_, implErr_ := self_.BlockingWriteAndFlush(ctx, contents)
-		if implErr_ != nil {
-			return fmt.Errorf("wacogo/witgen: [method]output-stream.blocking-write-and-flush: impl returned error: %w", implErr_)
-		}
 		outPtr_, rerr_ := cc.Realloc(ctx, 0, 0, 4, 12)
 		if rerr_ != nil {
 			return fmt.Errorf("wacogo/witgen: [method]output-stream.blocking-write-and-flush: realloc failed: %w", rerr_)
+		}
+		result_, implErr_ := self_.BlockingWriteAndFlush(ctx, contents)
+		if implErr_ != nil {
+			return fmt.Errorf("wacogo/witgen: [method]output-stream.blocking-write-and-flush: impl returned error: %w", implErr_)
 		}
 		if err_ := fromGoMemResult_StreamError(ctx, cc, h, outPtr_, result_); err_ != nil {
 			return err_
@@ -1495,13 +1747,13 @@ func wrapOutputStreamBlockingWriteZeroesAndFlush(f *Factory) host.Func {
 		}
 		self_ := selfObj_.(OutputStream)
 		len := stack[1]
-		result_, implErr_ := self_.BlockingWriteZeroesAndFlush(ctx, len)
-		if implErr_ != nil {
-			return fmt.Errorf("wacogo/witgen: [method]output-stream.blocking-write-zeroes-and-flush: impl returned error: %w", implErr_)
-		}
 		outPtr_, rerr_ := cc.Realloc(ctx, 0, 0, 4, 12)
 		if rerr_ != nil {
 			return fmt.Errorf("wacogo/witgen: [method]output-stream.blocking-write-zeroes-and-flush: realloc failed: %w", rerr_)
+		}
+		result_, implErr_ := self_.BlockingWriteZeroesAndFlush(ctx, len)
+		if implErr_ != nil {
+			return fmt.Errorf("wacogo/witgen: [method]output-stream.blocking-write-zeroes-and-flush: impl returned error: %w", implErr_)
 		}
 		if err_ := fromGoMemResult_StreamError(ctx, cc, h, outPtr_, result_); err_ != nil {
 			return err_
@@ -1520,13 +1772,13 @@ func wrapOutputStreamCheckWrite(f *Factory) host.Func {
 			return fmt.Errorf("wacogo/witgen: [method]output-stream.check-write: missing rep")
 		}
 		self_ := selfObj_.(OutputStream)
-		result_, implErr_ := self_.CheckWrite(ctx)
-		if implErr_ != nil {
-			return fmt.Errorf("wacogo/witgen: [method]output-stream.check-write: impl returned error: %w", implErr_)
-		}
 		outPtr_, rerr_ := cc.Realloc(ctx, 0, 0, 8, 16)
 		if rerr_ != nil {
 			return fmt.Errorf("wacogo/witgen: [method]output-stream.check-write: realloc failed: %w", rerr_)
+		}
+		result_, implErr_ := self_.CheckWrite(ctx)
+		if implErr_ != nil {
+			return fmt.Errorf("wacogo/witgen: [method]output-stream.check-write: impl returned error: %w", implErr_)
 		}
 		if err_ := fromGoMemResultU64StreamError(ctx, cc, h, outPtr_, result_); err_ != nil {
 			return err_
@@ -1545,13 +1797,13 @@ func wrapOutputStreamFlush(f *Factory) host.Func {
 			return fmt.Errorf("wacogo/witgen: [method]output-stream.flush: missing rep")
 		}
 		self_ := selfObj_.(OutputStream)
-		result_, implErr_ := self_.Flush(ctx)
-		if implErr_ != nil {
-			return fmt.Errorf("wacogo/witgen: [method]output-stream.flush: impl returned error: %w", implErr_)
-		}
 		outPtr_, rerr_ := cc.Realloc(ctx, 0, 0, 4, 12)
 		if rerr_ != nil {
 			return fmt.Errorf("wacogo/witgen: [method]output-stream.flush: realloc failed: %w", rerr_)
+		}
+		result_, implErr_ := self_.Flush(ctx)
+		if implErr_ != nil {
+			return fmt.Errorf("wacogo/witgen: [method]output-stream.flush: impl returned error: %w", implErr_)
 		}
 		if err_ := fromGoMemResult_StreamError(ctx, cc, h, outPtr_, result_); err_ != nil {
 			return err_
@@ -1584,13 +1836,13 @@ func wrapOutputStreamSplice(f *Factory) host.Func {
 			}
 		}
 		len := stack[2]
-		result_, implErr_ := self_.Splice(ctx, src, len)
-		if implErr_ != nil {
-			return fmt.Errorf("wacogo/witgen: [method]output-stream.splice: impl returned error: %w", implErr_)
-		}
 		outPtr_, rerr_ := cc.Realloc(ctx, 0, 0, 8, 16)
 		if rerr_ != nil {
 			return fmt.Errorf("wacogo/witgen: [method]output-stream.splice: realloc failed: %w", rerr_)
+		}
+		result_, implErr_ := self_.Splice(ctx, src, len)
+		if implErr_ != nil {
+			return fmt.Errorf("wacogo/witgen: [method]output-stream.splice: impl returned error: %w", implErr_)
 		}
 		if err_ := fromGoMemResultU64StreamError(ctx, cc, h, outPtr_, result_); err_ != nil {
 			return err_
@@ -1642,13 +1894,13 @@ func wrapOutputStreamWrite(f *Factory) host.Func {
 			}
 			contents = v_
 		}
-		result_, implErr_ := self_.Write(ctx, contents)
-		if implErr_ != nil {
-			return fmt.Errorf("wacogo/witgen: [method]output-stream.write: impl returned error: %w", implErr_)
-		}
 		outPtr_, rerr_ := cc.Realloc(ctx, 0, 0, 4, 12)
 		if rerr_ != nil {
 			return fmt.Errorf("wacogo/witgen: [method]output-stream.write: realloc failed: %w", rerr_)
+		}
+		result_, implErr_ := self_.Write(ctx, contents)
+		if implErr_ != nil {
+			return fmt.Errorf("wacogo/witgen: [method]output-stream.write: impl returned error: %w", implErr_)
 		}
 		if err_ := fromGoMemResult_StreamError(ctx, cc, h, outPtr_, result_); err_ != nil {
 			return err_
@@ -1668,13 +1920,13 @@ func wrapOutputStreamWriteZeroes(f *Factory) host.Func {
 		}
 		self_ := selfObj_.(OutputStream)
 		len := stack[1]
-		result_, implErr_ := self_.WriteZeroes(ctx, len)
-		if implErr_ != nil {
-			return fmt.Errorf("wacogo/witgen: [method]output-stream.write-zeroes: impl returned error: %w", implErr_)
-		}
 		outPtr_, rerr_ := cc.Realloc(ctx, 0, 0, 4, 12)
 		if rerr_ != nil {
 			return fmt.Errorf("wacogo/witgen: [method]output-stream.write-zeroes: realloc failed: %w", rerr_)
+		}
+		result_, implErr_ := self_.WriteZeroes(ctx, len)
+		if implErr_ != nil {
+			return fmt.Errorf("wacogo/witgen: [method]output-stream.write-zeroes: impl returned error: %w", implErr_)
 		}
 		if err_ := fromGoMemResult_StreamError(ctx, cc, h, outPtr_, result_); err_ != nil {
 			return err_
@@ -1704,7 +1956,11 @@ func (f *wioerrorErrorResourceForwarder) ToDebugString(ctx context.Context) (str
 	{
 		callErr_ := f.fns.fnToDebugString.CallRaw(ctx, f.caller,
 			func(caller, callee *host.CallContext, stack []uint64) error {
-				stack[0] = uint64(f.rh.HandleID())
+				self_, err_ := f.rh.LendTo(callee.TransferTarget(), callee.Task())
+				if err_ != nil {
+					return err_
+				}
+				stack[0] = uint64(self_.HandleID())
 				return nil
 			},
 			func(caller, callee *host.CallContext, stack []uint64) error {
@@ -1743,7 +1999,11 @@ func (f *pollPollableForwarder) Block(ctx context.Context) error {
 	{
 		callErr_ := f.fns.fnBlock.CallRaw(ctx, f.caller,
 			func(caller, callee *host.CallContext, stack []uint64) error {
-				stack[0] = uint64(f.rh.HandleID())
+				self_, err_ := f.rh.LendTo(callee.TransferTarget(), callee.Task())
+				if err_ != nil {
+					return err_
+				}
+				stack[0] = uint64(self_.HandleID())
 				return nil
 			},
 			func(caller, callee *host.CallContext, stack []uint64) error {
@@ -1762,7 +2022,11 @@ func (f *pollPollableForwarder) Ready(ctx context.Context) (bool, error) {
 	{
 		callErr_ := f.fns.fnReady.CallRaw(ctx, f.caller,
 			func(caller, callee *host.CallContext, stack []uint64) error {
-				stack[0] = uint64(f.rh.HandleID())
+				self_, err_ := f.rh.LendTo(callee.TransferTarget(), callee.Task())
+				if err_ != nil {
+					return err_
+				}
+				stack[0] = uint64(self_.HandleID())
 				return nil
 			},
 			func(caller, callee *host.CallContext, stack []uint64) error {

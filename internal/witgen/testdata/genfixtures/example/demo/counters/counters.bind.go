@@ -160,6 +160,18 @@ func toGoMemFailuresFailure(ctx context.Context, cc *host.CallContext, h *host.C
 }
 
 func fromGoFlatFailuresFailure(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, stack []uint64, v failures.Failure) error {
+	switch p_ := v.(type) {
+	case *failures.FailureNegative:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *failures.FailureTooLarge:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	}
 	switch x := v.(type) {
 	case failures.FailureNegative:
 		stack[0] = 0
@@ -175,6 +187,18 @@ func fromGoFlatFailuresFailure(ctx context.Context, cc *host.CallContext, h *hos
 }
 
 func fromGoMemFailuresFailure(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ptr uint32, v failures.Failure) error {
+	switch p_ := v.(type) {
+	case *failures.FailureNegative:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *failures.FailureTooLarge:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	}
 	switch x := v.(type) {
 	case failures.FailureNegative:
 		if ok_ := cc.Memory().WriteByte(ptr, uint8(0)); !ok_ {
@@ -236,6 +260,18 @@ func liftMemFailuresFailure(ctx context.Context, caller, callee *host.CallContex
 func lowerFlatFailuresFailure(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, stack []uint64, v failures.Failure) error {
 	varT_ := ty.(wacogo.TypeVariant)
 	_ = varT_
+	switch p_ := v.(type) {
+	case *failures.FailureNegative:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *failures.FailureTooLarge:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	}
 	switch x := v.(type) {
 	case failures.FailureNegative:
 		stack[0] = 0
@@ -253,6 +289,18 @@ func lowerFlatFailuresFailure(ctx context.Context, caller, callee *host.CallCont
 func lowerMemFailuresFailure(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, ptr uint32, v failures.Failure) error {
 	varT_ := ty.(wacogo.TypeVariant)
 	_ = varT_
+	switch p_ := v.(type) {
+	case *failures.FailureNegative:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *failures.FailureTooLarge:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	}
 	switch x := v.(type) {
 	case failures.FailureNegative:
 		if ok_ := callee.Memory().WriteByte(ptr, uint8(0)); !ok_ {
@@ -276,6 +324,9 @@ func toGoFlatResultCounterString(ctx context.Context, cc *host.CallContext, h *h
 	resT_ := ty.(wacogo.TypeResult)
 	_ = resT_
 	disc_ := uint32(stack[0])
+	if disc_ > 1 {
+		return nil, fmt.Errorf("invalid discriminant %d", disc_)
+	}
 	if disc_ == 0 {
 		var okVal_ *CounterHandle
 		{
@@ -313,6 +364,9 @@ func toGoMemResultCounterString(ctx context.Context, cc *host.CallContext, h *ho
 	} else {
 		disc_ = tmp_
 	}
+	if disc_ > 1 {
+		return nil, fmt.Errorf("invalid discriminant %d", disc_)
+	}
 	if disc_ == 0 {
 		var okVal_ *CounterHandle
 		{
@@ -347,6 +401,18 @@ func toGoMemResultCounterString(ctx context.Context, cc *host.CallContext, h *ho
 }
 
 func fromGoFlatResultCounterString(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, stack []uint64, v ResultCounterString) error {
+	switch p_ := v.(type) {
+	case *ResultCounterStringOk:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *ResultCounterStringErr:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	}
 	switch x := v.(type) {
 	case ResultCounterStringOk:
 		stack[0] = 0
@@ -371,6 +437,18 @@ func fromGoFlatResultCounterString(ctx context.Context, cc *host.CallContext, h 
 }
 
 func fromGoMemResultCounterString(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ptr uint32, v ResultCounterString) error {
+	switch p_ := v.(type) {
+	case *ResultCounterStringOk:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *ResultCounterStringErr:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	}
 	switch x := v.(type) {
 	case ResultCounterStringOk:
 		if ok_ := cc.Memory().WriteByte(ptr, 0); !ok_ {
@@ -403,6 +481,9 @@ func liftFlatResultCounterString(ctx context.Context, caller, callee *host.CallC
 	resT_ := ty.(wacogo.TypeResult)
 	_ = resT_
 	disc_ := uint32(stack[0])
+	if disc_ > 1 {
+		return nil, fmt.Errorf("invalid discriminant %d", disc_)
+	}
 	if disc_ == 0 {
 		var okVal_ *CounterHandle
 		{
@@ -447,6 +528,9 @@ func liftMemResultCounterString(ctx context.Context, caller, callee *host.CallCo
 	} else {
 		disc_ = tmp_
 	}
+	if disc_ > 1 {
+		return nil, fmt.Errorf("invalid discriminant %d", disc_)
+	}
 	if disc_ == 0 {
 		var okVal_ *CounterHandle
 		{
@@ -490,6 +574,18 @@ func liftMemResultCounterString(ctx context.Context, caller, callee *host.CallCo
 func lowerFlatResultCounterString(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, stack []uint64, v ResultCounterString) error {
 	resT_ := ty.(wacogo.TypeResult)
 	_ = resT_
+	switch p_ := v.(type) {
+	case *ResultCounterStringOk:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *ResultCounterStringErr:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	}
 	switch x := v.(type) {
 	case ResultCounterStringOk:
 		stack[0] = 0
@@ -525,6 +621,18 @@ func lowerFlatResultCounterString(ctx context.Context, caller, callee *host.Call
 func lowerMemResultCounterString(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, ptr uint32, v ResultCounterString) error {
 	resT_ := ty.(wacogo.TypeResult)
 	_ = resT_
+	switch p_ := v.(type) {
+	case *ResultCounterStringOk:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *ResultCounterStringErr:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	}
 	switch x := v.(type) {
 	case ResultCounterStringOk:
 		if ok_ := callee.Memory().WriteByte(ptr, 0); !ok_ {
@@ -566,6 +674,9 @@ func toGoFlatResultGaugeFailuresFailure(ctx context.Context, cc *host.CallContex
 	resT_ := ty.(wacogo.TypeResult)
 	_ = resT_
 	disc_ := uint32(stack[0])
+	if disc_ > 1 {
+		return nil, fmt.Errorf("invalid discriminant %d", disc_)
+	}
 	if disc_ == 0 {
 		var okVal_ *GaugeHandle
 		{
@@ -603,6 +714,9 @@ func toGoMemResultGaugeFailuresFailure(ctx context.Context, cc *host.CallContext
 	} else {
 		disc_ = tmp_
 	}
+	if disc_ > 1 {
+		return nil, fmt.Errorf("invalid discriminant %d", disc_)
+	}
 	if disc_ == 0 {
 		var okVal_ *GaugeHandle
 		{
@@ -637,6 +751,18 @@ func toGoMemResultGaugeFailuresFailure(ctx context.Context, cc *host.CallContext
 }
 
 func fromGoFlatResultGaugeFailuresFailure(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, stack []uint64, v ResultGaugeFailuresFailure) error {
+	switch p_ := v.(type) {
+	case *ResultGaugeFailuresFailureOk:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *ResultGaugeFailuresFailureErr:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	}
 	switch x := v.(type) {
 	case ResultGaugeFailuresFailureOk:
 		stack[0] = 0
@@ -661,6 +787,18 @@ func fromGoFlatResultGaugeFailuresFailure(ctx context.Context, cc *host.CallCont
 }
 
 func fromGoMemResultGaugeFailuresFailure(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ptr uint32, v ResultGaugeFailuresFailure) error {
+	switch p_ := v.(type) {
+	case *ResultGaugeFailuresFailureOk:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *ResultGaugeFailuresFailureErr:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	}
 	switch x := v.(type) {
 	case ResultGaugeFailuresFailureOk:
 		if ok_ := cc.Memory().WriteByte(ptr, 0); !ok_ {
@@ -693,6 +831,9 @@ func liftFlatResultGaugeFailuresFailure(ctx context.Context, caller, callee *hos
 	resT_ := ty.(wacogo.TypeResult)
 	_ = resT_
 	disc_ := uint32(stack[0])
+	if disc_ > 1 {
+		return nil, fmt.Errorf("invalid discriminant %d", disc_)
+	}
 	if disc_ == 0 {
 		var okVal_ *GaugeHandle
 		{
@@ -737,6 +878,9 @@ func liftMemResultGaugeFailuresFailure(ctx context.Context, caller, callee *host
 	} else {
 		disc_ = tmp_
 	}
+	if disc_ > 1 {
+		return nil, fmt.Errorf("invalid discriminant %d", disc_)
+	}
 	if disc_ == 0 {
 		var okVal_ *GaugeHandle
 		{
@@ -780,6 +924,18 @@ func liftMemResultGaugeFailuresFailure(ctx context.Context, caller, callee *host
 func lowerFlatResultGaugeFailuresFailure(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, stack []uint64, v ResultGaugeFailuresFailure) error {
 	resT_ := ty.(wacogo.TypeResult)
 	_ = resT_
+	switch p_ := v.(type) {
+	case *ResultGaugeFailuresFailureOk:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *ResultGaugeFailuresFailureErr:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	}
 	switch x := v.(type) {
 	case ResultGaugeFailuresFailureOk:
 		stack[0] = 0
@@ -815,6 +971,18 @@ func lowerFlatResultGaugeFailuresFailure(ctx context.Context, caller, callee *ho
 func lowerMemResultGaugeFailuresFailure(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, ptr uint32, v ResultGaugeFailuresFailure) error {
 	resT_ := ty.(wacogo.TypeResult)
 	_ = resT_
+	switch p_ := v.(type) {
+	case *ResultGaugeFailuresFailureOk:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	case *ResultGaugeFailuresFailureErr:
+		if p_ == nil {
+			return fmt.Errorf("nil variant case")
+		}
+		v = *p_
+	}
 	switch x := v.(type) {
 	case ResultGaugeFailuresFailureOk:
 		if ok_ := callee.Memory().WriteByte(ptr, 0); !ok_ {
@@ -984,13 +1152,13 @@ func wrapNewCounter(f *Factory) host.Func {
 		fnType_ := cc.Instance().ExportedFunc("[constructor]counter").Type()
 		_ = fnType_
 		start := uint32(stack[0])
-		result_, implErr_ := state_.impl.NewCounter(ctx, start)
-		if implErr_ != nil {
-			return fmt.Errorf("wacogo/witgen: [constructor]counter: impl returned error: %w", implErr_)
-		}
 		outPtr_, rerr_ := cc.Realloc(ctx, 0, 0, 4, 12)
 		if rerr_ != nil {
 			return fmt.Errorf("wacogo/witgen: [constructor]counter: realloc failed: %w", rerr_)
+		}
+		result_, implErr_ := state_.impl.NewCounter(ctx, start)
+		if implErr_ != nil {
+			return fmt.Errorf("wacogo/witgen: [constructor]counter: impl returned error: %w", implErr_)
 		}
 		if err_ := fromGoMemResultCounterString(ctx, cc, h, outPtr_, result_); err_ != nil {
 			return err_
@@ -1043,13 +1211,13 @@ func wrapNewGauge(f *Factory) host.Func {
 		fnType_ := cc.Instance().ExportedFunc("[constructor]gauge").Type()
 		_ = fnType_
 		level := int32(int64(stack[0]))
-		result_, implErr_ := state_.impl.NewGauge(ctx, level)
-		if implErr_ != nil {
-			return fmt.Errorf("wacogo/witgen: [constructor]gauge: impl returned error: %w", implErr_)
-		}
 		outPtr_, rerr_ := cc.Realloc(ctx, 0, 0, 4, 12)
 		if rerr_ != nil {
 			return fmt.Errorf("wacogo/witgen: [constructor]gauge: realloc failed: %w", rerr_)
+		}
+		result_, implErr_ := state_.impl.NewGauge(ctx, level)
+		if implErr_ != nil {
+			return fmt.Errorf("wacogo/witgen: [constructor]gauge: impl returned error: %w", implErr_)
 		}
 		if err_ := fromGoMemResultGaugeFailuresFailure(ctx, cc, h, outPtr_, result_); err_ != nil {
 			return err_

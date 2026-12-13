@@ -24,7 +24,7 @@ type networkWrapper struct {
 // handles minted by callee during those calls.
 func WrapInstance(caller *host.ComponentInstance, callee *wacogo.ComponentInstance) Network {
 	w_ := &networkWrapper{callerInst: caller}
-	w_.fnNetworkErrorCode = host.WrapExportedFunc(callee.ExportedFunc("network-error-code"))
+	w_.fnNetworkErrorCode = host.LookupExport(callee, "network-error-code")
 	return w_
 }
 
