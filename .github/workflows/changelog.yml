@@ -1,10 +1,7 @@
 name: Changelog
 on:
   pull_request:
-    paths: &paths ["CHANGELOG.md", "tools/changelog/**", ".github/workflows/changelog.yml"]
-  push:
-    branches: [master]
-    paths: *paths
+    paths: ["CHANGELOG.md", "tools/changelog/**", ".github/workflows/changelog.yml"]
 permissions: { contents: read }
 jobs:
   links:
@@ -12,5 +9,4 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with: { persist-credentials: false }
-      - uses: kjanat/mise-action@v6
-      - run: go test -count=1 ./tools/changelog
+      - run: bash tools/changelog/test.sh
