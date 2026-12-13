@@ -27,9 +27,9 @@ type ipNameLookupWrapper struct {
 // handles minted by callee during those calls.
 func WrapInstance(caller *host.ComponentInstance, callee *wacogo.ComponentInstance) IpNameLookup {
 	w_ := &ipNameLookupWrapper{callerInst: caller}
-	w_.fnResolveAddresses = host.WrapExportedFunc(callee.ExportedFunc("resolve-addresses"))
-	w_.fnResolveAddressStreamResolveNextAddress = host.WrapExportedFunc(callee.ExportedFunc("[method]resolve-address-stream.resolve-next-address"))
-	w_.fnResolveAddressStreamSubscribe = host.WrapExportedFunc(callee.ExportedFunc("[method]resolve-address-stream.subscribe"))
+	w_.fnResolveAddresses = host.LookupExport(callee, "resolve-addresses")
+	w_.fnResolveAddressStreamResolveNextAddress = host.LookupExport(callee, "[method]resolve-address-stream.resolve-next-address")
+	w_.fnResolveAddressStreamSubscribe = host.LookupExport(callee, "[method]resolve-address-stream.subscribe")
 	return w_
 }
 
@@ -147,14 +147,9 @@ func (d_ *resolveAddressStreamRemote) Subscribe(ctx context.Context) (*poll.Poll
 			func(caller, callee *host.CallContext, stack []uint64) error {
 				{
 					tr_ := d_.w.fnResolveAddressStreamSubscribe.ResultType(0).(wacogo.TypeOwn).ResourceType
-					calleeH_ := uint32(stack[0])
-					srcH_, srcErr_ := callee.LookupOwn(tr_, calleeH_)
-					if srcErr_ != nil {
-						return srcErr_
-					}
-					dstH_, dstErr_ := srcH_.TransferOwn(caller.TransferTarget())
-					if dstErr_ != nil {
-						return dstErr_
+					dstH_, err_ := callee.TransferOwnTo(caller, tr_, uint32(stack[0]))
+					if err_ != nil {
+						return err_
 					}
 					state_ := d_.w.callerInst.UserState().(*instanceState)
 					fwd_ := &pollPollableForwarder{caller: d_.w.callerInst, rh: dstH_, fns: state_.pollPollableFwdFns}

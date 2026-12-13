@@ -14,7 +14,7 @@ type {{lcfirst .WrapName}}Wrapper struct {
 func WrapInstance(caller *host.ComponentInstance, callee *wacogo.ComponentInstance) {{.WrapName}} {
 	w_ := &{{lcfirst .WrapName}}Wrapper{callerInst: caller}
 {{- range .WrapperFuncs}}
-	w_.{{.FieldName}} = host.WrapExportedFunc(callee.ExportedFunc({{printf "%q" .WitExportName}}))
+	w_.{{.FieldName}} = host.LookupExport(callee, {{printf "%q" .WitExportName}})
 {{- end}}
 	return w_
 }

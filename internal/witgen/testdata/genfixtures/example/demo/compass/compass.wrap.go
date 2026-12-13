@@ -23,7 +23,7 @@ type compassWrapper struct {
 // handles minted by callee during those calls.
 func WrapInstance(caller *host.ComponentInstance, callee *wacogo.ComponentInstance) Compass {
 	w_ := &compassWrapper{callerInst: caller}
-	w_.fnReverse = host.WrapExportedFunc(callee.ExportedFunc("reverse"))
+	w_.fnReverse = host.LookupExport(callee, "reverse")
 	return w_
 }
 

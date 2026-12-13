@@ -27,10 +27,10 @@ type monotonicClockWrapper struct {
 // handles minted by callee during those calls.
 func WrapInstance(caller *host.ComponentInstance, callee *wacogo.ComponentInstance) MonotonicClock {
 	w_ := &monotonicClockWrapper{callerInst: caller}
-	w_.fnNow = host.WrapExportedFunc(callee.ExportedFunc("now"))
-	w_.fnResolution = host.WrapExportedFunc(callee.ExportedFunc("resolution"))
-	w_.fnSubscribeDuration = host.WrapExportedFunc(callee.ExportedFunc("subscribe-duration"))
-	w_.fnSubscribeInstant = host.WrapExportedFunc(callee.ExportedFunc("subscribe-instant"))
+	w_.fnNow = host.LookupExport(callee, "now")
+	w_.fnResolution = host.LookupExport(callee, "resolution")
+	w_.fnSubscribeDuration = host.LookupExport(callee, "subscribe-duration")
+	w_.fnSubscribeInstant = host.LookupExport(callee, "subscribe-instant")
 	return w_
 }
 
@@ -84,14 +84,9 @@ func (w *monotonicClockWrapper) SubscribeDuration(ctx context.Context, when uint
 			func(caller, callee *host.CallContext, stack []uint64) error {
 				{
 					tr_ := w.fnSubscribeDuration.ResultType(0).(wacogo.TypeOwn).ResourceType
-					calleeH_ := uint32(stack[0])
-					srcH_, srcErr_ := callee.LookupOwn(tr_, calleeH_)
-					if srcErr_ != nil {
-						return srcErr_
-					}
-					dstH_, dstErr_ := srcH_.TransferOwn(caller.TransferTarget())
-					if dstErr_ != nil {
-						return dstErr_
+					dstH_, err_ := callee.TransferOwnTo(caller, tr_, uint32(stack[0]))
+					if err_ != nil {
+						return err_
 					}
 					state_ := w.callerInst.UserState().(*instanceState)
 					fwd_ := &pollPollableForwarder{caller: w.callerInst, rh: dstH_, fns: state_.pollPollableFwdFns}
@@ -119,14 +114,9 @@ func (w *monotonicClockWrapper) SubscribeInstant(ctx context.Context, when uint6
 			func(caller, callee *host.CallContext, stack []uint64) error {
 				{
 					tr_ := w.fnSubscribeInstant.ResultType(0).(wacogo.TypeOwn).ResourceType
-					calleeH_ := uint32(stack[0])
-					srcH_, srcErr_ := callee.LookupOwn(tr_, calleeH_)
-					if srcErr_ != nil {
-						return srcErr_
-					}
-					dstH_, dstErr_ := srcH_.TransferOwn(caller.TransferTarget())
-					if dstErr_ != nil {
-						return dstErr_
+					dstH_, err_ := callee.TransferOwnTo(caller, tr_, uint32(stack[0]))
+					if err_ != nil {
+						return err_
 					}
 					state_ := w.callerInst.UserState().(*instanceState)
 					fwd_ := &pollPollableForwarder{caller: w.callerInst, rh: dstH_, fns: state_.pollPollableFwdFns}

@@ -25,8 +25,8 @@ type timezoneWrapper struct {
 // handles minted by callee during those calls.
 func WrapInstance(caller *host.ComponentInstance, callee *wacogo.ComponentInstance) Timezone {
 	w_ := &timezoneWrapper{callerInst: caller}
-	w_.fnDisplay = host.WrapExportedFunc(callee.ExportedFunc("display"))
-	w_.fnUtcOffset = host.WrapExportedFunc(callee.ExportedFunc("utc-offset"))
+	w_.fnDisplay = host.LookupExport(callee, "display")
+	w_.fnUtcOffset = host.LookupExport(callee, "utc-offset")
 	return w_
 }
 

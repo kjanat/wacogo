@@ -68,81 +68,28 @@ func (f *Factory) NewInstance(ctx context.Context, impl Exit, deps *Deps, opts .
 // remain callable until each is closed individually.
 func (f *Factory) Close(ctx context.Context) error { return f.comp.Close(ctx) }
 
+func normalizeResult__(v Result__) Result__ {
+	switch p := v.(type) {
+	case *Result__Ok:
+		if p != nil {
+			return *p
+		}
+	case *Result__Err:
+		if p != nil {
+			return *p
+		}
+	default:
+		return v
+	}
+	return nil
+}
+
 func toGoFlatResult__(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, stack []uint64) (Result__, error) {
 	resT_ := ty.(wacogo.TypeResult)
 	_ = resT_
 	disc_ := uint32(stack[0])
-	if disc_ == 0 {
-		return Result__Ok{}, nil
-	}
-	return Result__Err{}, nil
-}
-
-func toGoMemResult__(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, ptr uint32) (Result__, error) {
-	resT_ := ty.(wacogo.TypeResult)
-	_ = resT_
-	var disc_ uint8
-	if tmp_, ok_ := cc.Memory().ReadByte(ptr); !ok_ {
-		return nil, fmt.Errorf("wacogo/witgen: toGoMemResult__: discriminant: bad memory read")
-	} else {
-		disc_ = tmp_
-	}
-	if disc_ == 0 {
-		return Result__Ok{}, nil
-	}
-	return Result__Err{}, nil
-}
-
-func fromGoFlatResult__(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, stack []uint64, v Result__) error {
-	switch x := v.(type) {
-	case Result__Ok:
-		stack[0] = 0
-		_ = x
-	case Result__Err:
-		stack[0] = 1
-		_ = x
-	default:
-		return fmt.Errorf("wacogo/witgen: fromGoFlatResult__: unknown result case")
-	}
-	return nil
-}
-
-func fromGoMemResult__(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ptr uint32, v Result__) error {
-	switch x := v.(type) {
-	case Result__Ok:
-		if ok_ := cc.Memory().WriteByte(ptr, 0); !ok_ {
-			return fmt.Errorf("wacogo/witgen: fromGoMemResult__: discriminant: bad memory write")
-		}
-		_ = x
-	case Result__Err:
-		if ok_ := cc.Memory().WriteByte(ptr, 1); !ok_ {
-			return fmt.Errorf("wacogo/witgen: fromGoMemResult__: discriminant: bad memory write")
-		}
-		_ = x
-	default:
-		return fmt.Errorf("wacogo/witgen: fromGoMemResult__: unknown result case")
-	}
-	return nil
-}
-
-func liftFlatResult__(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, w_ *exitWrapper, ty wacogo.Type, stack []uint64) (Result__, error) {
-	resT_ := ty.(wacogo.TypeResult)
-	_ = resT_
-	disc_ := uint32(stack[0])
-	if disc_ == 0 {
-		return Result__Ok{}, nil
-	}
-	return Result__Err{}, nil
-}
-
-func liftMemResult__(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, w_ *exitWrapper, ty wacogo.Type, ptr uint32) (Result__, error) {
-	resT_ := ty.(wacogo.TypeResult)
-	_ = resT_
-	var disc_ uint8
-	if tmp_, ok_ := callee.Memory().ReadByte(ptr); !ok_ {
-		return nil, fmt.Errorf("wacogo/witgen: liftMemResult__: discriminant: bad memory read")
-	} else {
-		disc_ = tmp_
+	if disc_ > 1 {
+		return nil, fmt.Errorf("invalid discriminant %d", disc_)
 	}
 	if disc_ == 0 {
 		return Result__Ok{}, nil
@@ -153,7 +100,7 @@ func liftMemResult__(ctx context.Context, caller, callee *host.CallContext, h *h
 func lowerFlatResult__(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, stack []uint64, v Result__) error {
 	resT_ := ty.(wacogo.TypeResult)
 	_ = resT_
-	switch x := v.(type) {
+	switch x := normalizeResult__(v).(type) {
 	case Result__Ok:
 		stack[0] = 0
 		_ = x
@@ -162,26 +109,6 @@ func lowerFlatResult__(ctx context.Context, caller, callee *host.CallContext, h 
 		_ = x
 	default:
 		return fmt.Errorf("wacogo/witgen: lowerFlatResult__: unknown result case")
-	}
-	return nil
-}
-
-func lowerMemResult__(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, ptr uint32, v Result__) error {
-	resT_ := ty.(wacogo.TypeResult)
-	_ = resT_
-	switch x := v.(type) {
-	case Result__Ok:
-		if ok_ := callee.Memory().WriteByte(ptr, 0); !ok_ {
-			return fmt.Errorf("wacogo/witgen: lowerMemResult__: discriminant: bad memory write")
-		}
-		_ = x
-	case Result__Err:
-		if ok_ := callee.Memory().WriteByte(ptr, 1); !ok_ {
-			return fmt.Errorf("wacogo/witgen: lowerMemResult__: discriminant: bad memory write")
-		}
-		_ = x
-	default:
-		return fmt.Errorf("wacogo/witgen: lowerMemResult__: unknown result case")
 	}
 	return nil
 }

@@ -24,8 +24,8 @@ type streamsWrapper struct {
 // handles minted by callee during those calls.
 func WrapInstance(caller *host.ComponentInstance, callee *wacogo.ComponentInstance) Streams {
 	w_ := &streamsWrapper{callerInst: caller}
-	w_.fnNewHandle = host.WrapExportedFunc(callee.ExportedFunc("[constructor]handle"))
-	w_.fnHandleRead = host.WrapExportedFunc(callee.ExportedFunc("[method]handle.read"))
+	w_.fnNewHandle = host.LookupExport(callee, "[constructor]handle")
+	w_.fnHandleRead = host.LookupExport(callee, "[method]handle.read")
 	return w_
 }
 
@@ -39,14 +39,9 @@ func (w *streamsWrapper) NewHandle(ctx context.Context) (*HandleHandle, error) {
 			func(caller, callee *host.CallContext, stack []uint64) error {
 				{
 					tr_ := w.fnNewHandle.ResultType(0).(wacogo.TypeOwn).ResourceType
-					calleeH_ := uint32(stack[0])
-					srcH_, srcErr_ := callee.LookupOwn(tr_, calleeH_)
-					if srcErr_ != nil {
-						return srcErr_
-					}
-					dstH_, dstErr_ := srcH_.TransferOwn(caller.TransferTarget())
-					if dstErr_ != nil {
-						return dstErr_
+					dstH_, err_ := callee.TransferOwnTo(caller, tr_, uint32(stack[0]))
+					if err_ != nil {
+						return err_
 					}
 					var impl_ Handle
 					if obj_, ok_ := dstH_.Type().Instance().LookupExtern(dstH_.Rep()); ok_ {

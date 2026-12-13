@@ -27,11 +27,11 @@ type docsWrapper struct {
 // handles minted by callee during those calls.
 func WrapInstance(caller *host.ComponentInstance, callee *wacogo.ComponentInstance) Docs {
 	w_ := &docsWrapper{callerInst: caller}
-	w_.fnGreet = host.WrapExportedFunc(callee.ExportedFunc("greet"))
-	w_.fnNewCounter = host.WrapExportedFunc(callee.ExportedFunc("[constructor]counter"))
-	w_.fnCounterCurrent = host.WrapExportedFunc(callee.ExportedFunc("[method]counter.current"))
-	w_.fnCounterIncrement = host.WrapExportedFunc(callee.ExportedFunc("[method]counter.increment"))
-	w_.fnCounterFromOne = host.WrapExportedFunc(callee.ExportedFunc("[static]counter.from-one"))
+	w_.fnGreet = host.LookupExport(callee, "greet")
+	w_.fnNewCounter = host.LookupExport(callee, "[constructor]counter")
+	w_.fnCounterCurrent = host.LookupExport(callee, "[method]counter.current")
+	w_.fnCounterIncrement = host.LookupExport(callee, "[method]counter.increment")
+	w_.fnCounterFromOne = host.LookupExport(callee, "[static]counter.from-one")
 	return w_
 }
 
@@ -72,14 +72,9 @@ func (w *docsWrapper) NewCounter(ctx context.Context) (*CounterHandle, error) {
 			func(caller, callee *host.CallContext, stack []uint64) error {
 				{
 					tr_ := w.fnNewCounter.ResultType(0).(wacogo.TypeOwn).ResourceType
-					calleeH_ := uint32(stack[0])
-					srcH_, srcErr_ := callee.LookupOwn(tr_, calleeH_)
-					if srcErr_ != nil {
-						return srcErr_
-					}
-					dstH_, dstErr_ := srcH_.TransferOwn(caller.TransferTarget())
-					if dstErr_ != nil {
-						return dstErr_
+					dstH_, err_ := callee.TransferOwnTo(caller, tr_, uint32(stack[0]))
+					if err_ != nil {
+						return err_
 					}
 					var impl_ Counter
 					if obj_, ok_ := dstH_.Type().Instance().LookupExtern(dstH_.Rep()); ok_ {
@@ -112,14 +107,9 @@ func (w *docsWrapper) CounterFromOne(ctx context.Context) (*CounterHandle, error
 			func(caller, callee *host.CallContext, stack []uint64) error {
 				{
 					tr_ := w.fnCounterFromOne.ResultType(0).(wacogo.TypeOwn).ResourceType
-					calleeH_ := uint32(stack[0])
-					srcH_, srcErr_ := callee.LookupOwn(tr_, calleeH_)
-					if srcErr_ != nil {
-						return srcErr_
-					}
-					dstH_, dstErr_ := srcH_.TransferOwn(caller.TransferTarget())
-					if dstErr_ != nil {
-						return dstErr_
+					dstH_, err_ := callee.TransferOwnTo(caller, tr_, uint32(stack[0]))
+					if err_ != nil {
+						return err_
 					}
 					var impl_ Counter
 					if obj_, ok_ := dstH_.Type().Instance().LookupExtern(dstH_.Rep()); ok_ {

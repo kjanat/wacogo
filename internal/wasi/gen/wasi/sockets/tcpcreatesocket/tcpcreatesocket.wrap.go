@@ -24,7 +24,7 @@ type tcpCreateSocketWrapper struct {
 // handles minted by callee during those calls.
 func WrapInstance(caller *host.ComponentInstance, callee *wacogo.ComponentInstance) TcpCreateSocket {
 	w_ := &tcpCreateSocketWrapper{callerInst: caller}
-	w_.fnCreateTcpSocket = host.WrapExportedFunc(callee.ExportedFunc("create-tcp-socket"))
+	w_.fnCreateTcpSocket = host.LookupExport(callee, "create-tcp-socket")
 	return w_
 }
 

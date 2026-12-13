@@ -24,8 +24,8 @@ type shapesWrapper struct {
 // handles minted by callee during those calls.
 func WrapInstance(caller *host.ComponentInstance, callee *wacogo.ComponentInstance) Shapes {
 	w_ := &shapesWrapper{callerInst: caller}
-	w_.fnCount = host.WrapExportedFunc(callee.ExportedFunc("count"))
-	w_.fnDepth = host.WrapExportedFunc(callee.ExportedFunc("depth"))
+	w_.fnCount = host.LookupExport(callee, "count")
+	w_.fnDepth = host.LookupExport(callee, "depth")
 	return w_
 }
 

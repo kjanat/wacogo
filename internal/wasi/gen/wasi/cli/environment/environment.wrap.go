@@ -25,9 +25,9 @@ type environmentWrapper struct {
 // handles minted by callee during those calls.
 func WrapInstance(caller *host.ComponentInstance, callee *wacogo.ComponentInstance) Environment {
 	w_ := &environmentWrapper{callerInst: caller}
-	w_.fnGetArguments = host.WrapExportedFunc(callee.ExportedFunc("get-arguments"))
-	w_.fnGetEnvironment = host.WrapExportedFunc(callee.ExportedFunc("get-environment"))
-	w_.fnInitialCwd = host.WrapExportedFunc(callee.ExportedFunc("initial-cwd"))
+	w_.fnGetArguments = host.LookupExport(callee, "get-arguments")
+	w_.fnGetEnvironment = host.LookupExport(callee, "get-environment")
+	w_.fnInitialCwd = host.LookupExport(callee, "initial-cwd")
 	return w_
 }
 

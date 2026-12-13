@@ -24,7 +24,7 @@ type udpCreateSocketWrapper struct {
 // handles minted by callee during those calls.
 func WrapInstance(caller *host.ComponentInstance, callee *wacogo.ComponentInstance) UdpCreateSocket {
 	w_ := &udpCreateSocketWrapper{callerInst: caller}
-	w_.fnCreateUdpSocket = host.WrapExportedFunc(callee.ExportedFunc("create-udp-socket"))
+	w_.fnCreateUdpSocket = host.LookupExport(callee, "create-udp-socket")
 	return w_
 }
 

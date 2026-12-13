@@ -368,9 +368,7 @@ func emitWrapOwnArgWrite(w *strings.Builder, argRef string, rt *TypeResource, sl
 	inner := indent + "\t"
 	fmt.Fprintf(w, "%str_ := %s.ParamType(%d).(wacogo.TypeOwn).ResourceType\n", inner, fnExpr, paramIdx)
 	emitBindOrHandleValueFor(w, "callerH_", argRef, rt, inner, callerInstExpr)
-	fmt.Fprintf(w, "%ssrcH_, err_ := caller.LookupOwn(tr_, callerH_)\n", inner)
-	fmt.Fprintf(w, "%sif err_ != nil { return err_ }\n", inner)
-	fmt.Fprintf(w, "%sdstH_, err_ := srcH_.TransferOwn(callee.TransferTarget())\n", inner)
+	fmt.Fprintf(w, "%sdstH_, err_ := caller.TransferOwnTo(callee,tr_,callerH_)\n", inner)
 	fmt.Fprintf(w, "%sif err_ != nil { return err_ }\n", inner)
 	fmt.Fprintf(w, "%s%s = uint64(dstH_.HandleID())\n", inner, slotExpr)
 	// Ownership transferred — invalidate the caller-side handle.
@@ -465,31 +463,20 @@ func emitWrapResultReadMem(w *strings.Builder, result Type, wrapExpr, callerInst
 //     (caller, rh, fns), where fns lives on instanceState (precomputed
 //     at NewInstance time).
 func emitWrapOwnResultRead(w *strings.Builder, rt *TypeResource, slotExpr, wrapExpr, callerInstExpr, fnExpr string) {
+	fmt.Fprint(w, "{\n")
+	fmt.Fprintf(w, "tr_ := %s.ResultType(0).(wacogo.TypeOwn).ResourceType\n", fnExpr)
+	fmt.Fprintf(w, "dstH_, err_ := callee.TransferOwnTo(caller,tr_,uint32(%s))\n", slotExpr)
+	fmt.Fprint(w, "if err_ != nil {return err_}\n")
 	if rt.IsImported() {
-		fmt.Fprint(w, "\t\t\t{\n")
-		fmt.Fprintf(w, "\t\t\t\ttr_ := %s.ResultType(0).(wacogo.TypeOwn).ResourceType\n", fnExpr)
-		fmt.Fprintf(w, "\t\t\t\tcalleeH_ := uint32(%s)\n", slotExpr)
-		fmt.Fprint(w, "\t\t\t\tsrcH_, srcErr_ := callee.LookupOwn(tr_, calleeH_)\n")
-		fmt.Fprint(w, "\t\t\t\tif srcErr_ != nil { return srcErr_ }\n")
-		fmt.Fprint(w, "\t\t\t\tdstH_, dstErr_ := srcH_.TransferOwn(caller.TransferTarget())\n")
-		fmt.Fprint(w, "\t\t\t\tif dstErr_ != nil { return dstErr_ }\n")
 		fmt.Fprintf(w, "\t\t\t\tstate_ := %s.UserState().(*instanceState)\n", callerInstExpr)
 		fmt.Fprintf(w, "\t\t\t\tfwd_ := &%s{caller: %s, rh: dstH_, fns: state_.%s}\n",
 			forwarderTypeFor(rt), callerInstExpr, fwdFnsFieldFor(rt))
 		fmt.Fprintf(w, "\t\t\t\tresVal_ = %s.New%sHandleFrom(dstH_, fwd_)\n",
 			rt.GoPackageQualifier, rt.WrapName)
-		fmt.Fprint(w, "\t\t\t}\n")
-		return
+	} else {
+		emitNewHandleFromLocal(w, "dstH_", "resVal_", rt, "\t\t\t\t", wrapExpr)
 	}
-	fmt.Fprint(w, "\t\t\t{\n")
-	fmt.Fprintf(w, "\t\t\t\ttr_ := %s.ResultType(0).(wacogo.TypeOwn).ResourceType\n", fnExpr)
-	fmt.Fprintf(w, "\t\t\t\tcalleeH_ := uint32(%s)\n", slotExpr)
-	fmt.Fprint(w, "\t\t\t\tsrcH_, srcErr_ := callee.LookupOwn(tr_, calleeH_)\n")
-	fmt.Fprint(w, "\t\t\t\tif srcErr_ != nil { return srcErr_ }\n")
-	fmt.Fprint(w, "\t\t\t\tdstH_, dstErr_ := srcH_.TransferOwn(caller.TransferTarget())\n")
-	fmt.Fprint(w, "\t\t\t\tif dstErr_ != nil { return dstErr_ }\n")
-	emitNewHandleFromLocal(w, "dstH_", "resVal_", rt, "\t\t\t\t", wrapExpr)
-	fmt.Fprint(w, "\t\t\t}\n")
+	fmt.Fprint(w, "}\n")
 }
 
 // forwarderTypeFor returns the local Go type name of the importer

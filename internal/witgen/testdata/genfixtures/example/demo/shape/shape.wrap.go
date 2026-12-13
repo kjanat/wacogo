@@ -23,7 +23,7 @@ type shapeWrapper struct {
 // handles minted by callee during those calls.
 func WrapInstance(caller *host.ComponentInstance, callee *wacogo.ComponentInstance) Shape {
 	w_ := &shapeWrapper{callerInst: caller}
-	w_.fnDescribe = host.WrapExportedFunc(callee.ExportedFunc("describe"))
+	w_.fnDescribe = host.LookupExport(callee, "describe")
 	return w_
 }
 

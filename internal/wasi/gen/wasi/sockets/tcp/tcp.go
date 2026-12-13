@@ -4,7 +4,6 @@ package tcp
 
 import (
 	"context"
-	"fmt"
 
 	"github.com/kjanat/wacogo"
 	"github.com/kjanat/wacogo/host"
@@ -349,19 +348,21 @@ type TcpSocket interface {
 // underlying resource is bound to the appropriate instance automatically.
 type TcpSocketHandle struct {
 	TcpSocket // embedded — dispatch wrapper
-	state     handleState
+	state     host.HandleState
 }
 
 // Drop releases the resource. Idempotent — safe to call on a never-used
 // or already-dropped handle.
-func (h *TcpSocketHandle) Drop(ctx context.Context) error { return h.state.drop(ctx) }
+func (h *TcpSocketHandle) Drop(ctx context.Context) error {
+	return h.state.Drop(ctx, h.Invalidate)
+}
 
 // Invalidate marks the handle as transferred so it cannot be reused.
 // Generated bind/wrap code calls this after passing the handle into a
 // wasm call as own; user code rarely needs it.
 func (h *TcpSocketHandle) Invalidate() {
 	h.TcpSocket = nil
-	h.state = invalidatedHandleState{}
+	h.state = host.HandleState{}
 }
 
 // LocalImpl returns the Go value originally registered as the
@@ -372,58 +373,18 @@ func (h *TcpSocketHandle) Invalidate() {
 // no extern table or no entry at the rep, and for handles that have
 // been dropped or invalidated.
 func (h *TcpSocketHandle) LocalImpl() (TcpSocket, bool) {
-	switch s_ := h.state.(type) {
-	case *unregisteredHandleState:
-		impl_, ok_ := s_.impl.(TcpSocket)
-		return impl_, ok_
-	case *boundHandleState:
-		if s_.rh == nil {
-			return nil, false
-		}
-		defining_ := s_.rh.Type().Instance()
-		if defining_ == nil {
-			return nil, false
-		}
-		obj_, ok_ := defining_.LookupExtern(s_.rh.Rep())
-		if !ok_ {
-			return nil, false
-		}
-		impl_, ok2_ := obj_.(TcpSocket)
-		if !ok2_ {
-			return nil, false
-		}
-		return impl_, true
-	case *shortcutBorrowHandleState:
-		impl_, ok_ := s_.impl.(TcpSocket)
-		return impl_, ok_
-	}
-	var zero_ TcpSocket
-	return zero_, false
+	impl, ok := h.state.LocalImpl().(TcpSocket)
+	return impl, ok
 }
 
-// bind drives the handle's state machine to obtain the canon handle
-// value on cc.Instance(). On an unregistered handle the impl is
-// registered into the appropriate ComponentInstance's extern table, an
-// own handle is issued, and the state transitions to bound.
 func (h *TcpSocketHandle) bind(cc *host.CallContext, owner *host.ComponentInstance) (uint32, error) {
-	next_, oh_, err_ := h.state.bind(cc, owner)
-	if err_ != nil {
-		return 0, err_
-	}
-	h.state = next_
-	return oh_, nil
+	return h.state.Bind(cc, owner)
 }
 
 // NewTcpSocketHandle wraps a Go implementation of TcpSocket as a
 // handle that can be passed across component boundaries.
 func NewTcpSocketHandle(impl TcpSocket) *TcpSocketHandle {
-	return &TcpSocketHandle{
-		TcpSocket: impl,
-		state: &unregisteredHandleState{
-			trGetter: trGetterTcpSocket,
-			impl:     impl,
-		},
-	}
+	return NewTcpSocketHandleIn(nil, impl)
 }
 
 // NewTcpSocketHandleIn is like NewTcpSocketHandle, but registers
@@ -433,11 +394,7 @@ func NewTcpSocketHandle(impl TcpSocket) *TcpSocketHandle {
 func NewTcpSocketHandleIn(definer *host.ComponentInstance, impl TcpSocket) *TcpSocketHandle {
 	return &TcpSocketHandle{
 		TcpSocket: impl,
-		state: &unregisteredHandleState{
-			definer:  definer,
-			trGetter: trGetterTcpSocket,
-			impl:     impl,
-		},
+		state:     host.PendingHandle(definer, impl, trGetterTcpSocket),
 	}
 }
 
@@ -456,18 +413,8 @@ func trGetterTcpSocket(s *instanceState) *wacogo.TypeResource {
 func NewTcpSocketHandleFrom(rh wacogo.ResourceHandle, impl TcpSocket) *TcpSocketHandle {
 	return &TcpSocketHandle{
 		TcpSocket: impl,
-		state:     &boundHandleState{rh: rh},
+		state:     host.BoundHandle(rh),
 	}
-}
-
-// handleState is the package-private state machine driving each
-// *<R>Handle. Four implementations (unregistered, bound, invalidated,
-// shortcut-borrow) cover the lifecycle. bind returns the next state
-// plus the canon handle to use for this call; drop releases the canon
-// entry if one was issued.
-type handleState interface {
-	bind(cc *host.CallContext, owner *host.ComponentInstance) (handleState, uint32, error)
-	drop(ctx context.Context) error
 }
 
 // handle is the package-private sealed interface implemented by every
@@ -479,102 +426,6 @@ type handle interface {
 	bind(cc *host.CallContext, owner *host.ComponentInstance) (uint32, error)
 	Invalidate()
 }
-
-// boundHandleState — handle wraps a live wacogo.ResourceHandle. All
-// instance / handle-id / drop semantics flow through rh.
-type boundHandleState struct {
-	rh wacogo.ResourceHandle
-}
-
-func (s *boundHandleState) bind(cc *host.CallContext, _ *host.ComponentInstance) (handleState, uint32, error) {
-	if s.rh == nil {
-		return nil, 0, fmt.Errorf("wacogo/witgen: handle already dropped")
-	}
-	if s.rh.Instance() != cc.Instance() {
-		return nil, 0, fmt.Errorf("wacogo/witgen: handle bound to wrong instance")
-	}
-	return s, s.rh.HandleID(), nil
-}
-
-func (s *boundHandleState) drop(ctx context.Context) error {
-	if s.rh == nil {
-		return nil
-	}
-	err_ := s.rh.Drop(ctx)
-	s.rh = nil
-	return err_
-}
-
-// unregisteredHandleState — impl held in Go memory; not yet in any
-// extTable or canon table. On first bind, the impl is registered on
-// definer (or owner, if definer was nil) and an own handle is issued
-// onto cc.Instance(); the state transitions to bound.
-//
-// trGetter resolves the per-instance *wacogo.TypeResource for the
-// resource this handle is for by reading a field on the definer's
-// *instanceState. Each New<R>Handle / New<R>HandleIn pins a getter that
-// targets the matching resource field; bind asserts the definer's
-// UserState to *instanceState and calls it.
-type unregisteredHandleState struct {
-	definer  *host.ComponentInstance // nil = same-package; resolved to owner at bind time
-	trGetter func(*instanceState) *wacogo.TypeResource
-	impl     any
-}
-
-func (s *unregisteredHandleState) bind(cc *host.CallContext, owner *host.ComponentInstance) (handleState, uint32, error) {
-	definer_ := s.definer
-	if definer_ == nil {
-		definer_ = owner
-	}
-	state_, ok_ := definer_.UserState().(*instanceState)
-	if !ok_ {
-		return nil, 0, fmt.Errorf("wacogo/witgen: resources not defined in this component must be created via NewXXXHandleIn")
-	}
-	tr_ := s.trGetter(state_)
-	eh_ := definer_.RegisterResource(s.impl)
-	rh_ := cc.IssueOwnHandle(tr_, uint32(eh_))
-	return &boundHandleState{rh: rh_}, rh_.HandleID(), nil
-}
-
-func (s *unregisteredHandleState) drop(ctx context.Context) error {
-	if d_, ok_ := s.impl.(interface{ Drop(context.Context) error }); ok_ {
-		return d_.Drop(ctx)
-	}
-	return nil
-}
-
-// invalidatedHandleState — handle was transferred out or invalidated.
-// Any further bind fails; drop is a no-op.
-type invalidatedHandleState struct{}
-
-func (invalidatedHandleState) bind(_ *host.CallContext, _ *host.ComponentInstance) (handleState, uint32, error) {
-	return nil, 0, fmt.Errorf("wacogo/witgen: handle has been invalidated")
-}
-
-func (invalidatedHandleState) drop(ctx context.Context) error { return nil }
-
-// shortcutBorrowHandleState — handle received via the canonical-ABI
-// same-component shortcut: the wire value was the rep itself, with no
-// callee-side table entry. defining is the resource's defining
-// component instance; rep indexes its extern table; impl is the value
-// resolved at lift time so LocalImpl returns it directly. Re-binding is
-// only valid when the next call targets defining (the shortcut applies
-// again); other targets error. drop is a no-op — the lent borrow is
-// scoped on the lender's side, not the callee's.
-type shortcutBorrowHandleState struct {
-	defining *host.ComponentInstance
-	rep      uint32
-	impl     any
-}
-
-func (s *shortcutBorrowHandleState) bind(cc *host.CallContext, _ *host.ComponentInstance) (handleState, uint32, error) {
-	if cc.Instance() != s.defining.Core() {
-		return nil, 0, fmt.Errorf("wacogo/witgen: shortcut-borrow handle cannot be re-passed to a non-defining instance")
-	}
-	return s, s.rep, nil
-}
-
-func (s *shortcutBorrowHandleState) drop(_ context.Context) error { return nil }
 
 // HandleValueFor is intended for generated bindings in packages that
 // import this interface. End users do not call it directly. It returns

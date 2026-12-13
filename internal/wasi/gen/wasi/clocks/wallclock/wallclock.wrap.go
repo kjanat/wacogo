@@ -24,8 +24,8 @@ type wallClockWrapper struct {
 // handles minted by callee during those calls.
 func WrapInstance(caller *host.ComponentInstance, callee *wacogo.ComponentInstance) WallClock {
 	w_ := &wallClockWrapper{callerInst: caller}
-	w_.fnNow = host.WrapExportedFunc(callee.ExportedFunc("now"))
-	w_.fnResolution = host.WrapExportedFunc(callee.ExportedFunc("resolution"))
+	w_.fnNow = host.LookupExport(callee, "now")
+	w_.fnResolution = host.LookupExport(callee, "resolution")
 	return w_
 }
 

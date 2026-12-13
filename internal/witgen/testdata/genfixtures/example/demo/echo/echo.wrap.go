@@ -23,7 +23,7 @@ type echoWrapper struct {
 // handles minted by callee during those calls.
 func WrapInstance(caller *host.ComponentInstance, callee *wacogo.ComponentInstance) Echo {
 	w_ := &echoWrapper{callerInst: caller}
-	w_.fnGreet = host.WrapExportedFunc(callee.ExportedFunc("greet"))
+	w_.fnGreet = host.LookupExport(callee, "greet")
 	return w_
 }
 

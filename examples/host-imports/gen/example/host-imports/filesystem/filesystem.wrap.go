@@ -24,7 +24,7 @@ type filesystemWrapper struct {
 // handles minted by callee during those calls.
 func WrapInstance(caller *host.ComponentInstance, callee *wacogo.ComponentInstance) Filesystem {
 	w_ := &filesystemWrapper{callerInst: caller}
-	w_.fnOpen = host.WrapExportedFunc(callee.ExportedFunc("open"))
+	w_.fnOpen = host.LookupExport(callee, "open")
 	return w_
 }
 
@@ -40,14 +40,9 @@ func (w *filesystemWrapper) Open(ctx context.Context, seed uint32) (*streams.Dat
 			func(caller, callee *host.CallContext, stack []uint64) error {
 				{
 					tr_ := w.fnOpen.ResultType(0).(wacogo.TypeOwn).ResourceType
-					calleeH_ := uint32(stack[0])
-					srcH_, srcErr_ := callee.LookupOwn(tr_, calleeH_)
-					if srcErr_ != nil {
-						return srcErr_
-					}
-					dstH_, dstErr_ := srcH_.TransferOwn(caller.TransferTarget())
-					if dstErr_ != nil {
-						return dstErr_
+					dstH_, err_ := callee.TransferOwnTo(caller, tr_, uint32(stack[0]))
+					if err_ != nil {
+						return err_
 					}
 					state_ := w.callerInst.UserState().(*instanceState)
 					fwd_ := &streamsDataStreamForwarder{caller: w.callerInst, rh: dstH_, fns: state_.streamsDataStreamFwdFns}

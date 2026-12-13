@@ -24,7 +24,7 @@ type instanceNetworkWrapper struct {
 // handles minted by callee during those calls.
 func WrapInstance(caller *host.ComponentInstance, callee *wacogo.ComponentInstance) InstanceNetwork {
 	w_ := &instanceNetworkWrapper{callerInst: caller}
-	w_.fnInstanceNetwork = host.WrapExportedFunc(callee.ExportedFunc("instance-network"))
+	w_.fnInstanceNetwork = host.LookupExport(callee, "instance-network")
 	return w_
 }
 
@@ -38,14 +38,9 @@ func (w *instanceNetworkWrapper) InstanceNetwork(ctx context.Context) (*network.
 			func(caller, callee *host.CallContext, stack []uint64) error {
 				{
 					tr_ := w.fnInstanceNetwork.ResultType(0).(wacogo.TypeOwn).ResourceType
-					calleeH_ := uint32(stack[0])
-					srcH_, srcErr_ := callee.LookupOwn(tr_, calleeH_)
-					if srcErr_ != nil {
-						return srcErr_
-					}
-					dstH_, dstErr_ := srcH_.TransferOwn(caller.TransferTarget())
-					if dstErr_ != nil {
-						return dstErr_
+					dstH_, err_ := callee.TransferOwnTo(caller, tr_, uint32(stack[0]))
+					if err_ != nil {
+						return err_
 					}
 					state_ := w.callerInst.UserState().(*instanceState)
 					fwd_ := &networkNetworkResourceForwarder{caller: w.callerInst, rh: dstH_, fns: state_.networkNetworkResourceFwdFns}

@@ -125,6 +125,9 @@ func toGoFlatListBool(ctx context.Context, cc *host.CallContext, h *host.Compone
 	_ = lstT_
 	ptr_ := uint32(stack[0])
 	ln_ := uint32(stack[1])
+	if err_ := host.CheckListRange(cc.Memory(), ptr_, ln_, 1, 1); err_ != nil {
+		return nil, err_
+	}
 	out_ := make([]bool, ln_)
 	n_ := uint64(ln_) * 1
 	if n_ > math.MaxUint32 {
@@ -139,66 +142,12 @@ func toGoFlatListBool(ctx context.Context, cc *host.CallContext, h *host.Compone
 		out_[i_] = buf_[o_] != 0
 	}
 	return out_, nil
-}
-
-func toGoMemListBool(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, ptr uint32) ([]bool, error) {
-	lstT_ := ty.(wacogo.TypeList)
-	_ = lstT_
-	var lptr_ uint32
-	if tmp_, ok_ := cc.Memory().ReadUint32Le(ptr); !ok_ {
-		return nil, fmt.Errorf("wacogo/witgen: toGoMemListBool: list ptr: bad memory read")
-	} else {
-		lptr_ = tmp_
-	}
-	var ln_ uint32
-	if tmp_, ok_ := cc.Memory().ReadUint32Le(ptr + 4); !ok_ {
-		return nil, fmt.Errorf("wacogo/witgen: toGoMemListBool: list len: bad memory read")
-	} else {
-		ln_ = tmp_
-	}
-	out_ := make([]bool, ln_)
-	n_ := uint64(ln_) * 1
-	if n_ > math.MaxUint32 {
-		return nil, fmt.Errorf("wacogo/witgen: toGoMemListBool: list elem: bad memory read")
-	}
-	buf_, ok_ := cc.Memory().Read(lptr_, uint32(n_))
-	if !ok_ {
-		return nil, fmt.Errorf("wacogo/witgen: toGoMemListBool: list elem: bad memory read")
-	}
-	for i_ := range out_ {
-		o_ := i_ * 1
-		out_[i_] = buf_[o_] != 0
-	}
-	return out_, nil
-}
-
-func fromGoFlatListBool(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, stack []uint64, v []bool) error {
-	ln_ := uint32(len(v))
-	ptr_, err_ := cc.Realloc(ctx, 0, 0, 1, ln_*1)
-	if err_ != nil {
-		return fmt.Errorf("wacogo/witgen: fromGoFlatListBool: realloc failed: %w", err_)
-	}
-	n_ := uint64(ln_) * 1
-	if n_ > math.MaxUint32 {
-		return fmt.Errorf("wacogo/witgen: fromGoFlatListBool: list elem: bad memory write")
-	}
-	buf_, ok_ := cc.Memory().Read(ptr_, uint32(n_))
-	if !ok_ {
-		return fmt.Errorf("wacogo/witgen: fromGoFlatListBool: list elem: bad memory write")
-	}
-	for i_, e_ := range v {
-		o_ := i_ * 1
-		buf_[o_] = 0
-		if e_ {
-			buf_[o_] = 1
-		}
-	}
-	stack[0] = uint64(ptr_)
-	stack[1] = uint64(ln_)
-	return nil
 }
 
 func fromGoMemListBool(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ptr uint32, v []bool) error {
+	if err_ := host.CheckListSize(uint64(len(v)), 1); err_ != nil {
+		return err_
+	}
 	ln_ := uint32(len(v))
 	lptr_, err_ := cc.Realloc(ctx, 0, 0, 1, ln_*1)
 	if err_ != nil {
@@ -228,27 +177,6 @@ func fromGoMemListBool(ctx context.Context, cc *host.CallContext, h *host.Compon
 	return nil
 }
 
-func liftFlatListBool(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, w_ *primlistsWrapper, ty wacogo.Type, stack []uint64) ([]bool, error) {
-	lstT_ := ty.(wacogo.TypeList)
-	_ = lstT_
-	ptr_ := uint32(stack[0])
-	ln_ := uint32(stack[1])
-	out_ := make([]bool, ln_)
-	n_ := uint64(ln_) * 1
-	if n_ > math.MaxUint32 {
-		return nil, fmt.Errorf("wacogo/witgen: liftFlatListBool: elem: bad memory read")
-	}
-	buf_, ok_ := callee.Memory().Read(ptr_, uint32(n_))
-	if !ok_ {
-		return nil, fmt.Errorf("wacogo/witgen: liftFlatListBool: elem: bad memory read")
-	}
-	for i_ := range out_ {
-		o_ := i_ * 1
-		out_[i_] = buf_[o_] != 0
-	}
-	return out_, nil
-}
-
 func liftMemListBool(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, w_ *primlistsWrapper, ty wacogo.Type, ptr uint32) ([]bool, error) {
 	lstT_ := ty.(wacogo.TypeList)
 	_ = lstT_
@@ -263,6 +191,9 @@ func liftMemListBool(ctx context.Context, caller, callee *host.CallContext, h *h
 		return nil, fmt.Errorf("wacogo/witgen: liftMemListBool: list len: bad memory read")
 	} else {
 		ln_ = tmp_
+	}
+	if err_ := host.CheckListRange(callee.Memory(), lptr_, ln_, 1, 1); err_ != nil {
+		return nil, err_
 	}
 	out_ := make([]bool, ln_)
 	n_ := uint64(ln_) * 1
@@ -283,6 +214,9 @@ func liftMemListBool(ctx context.Context, caller, callee *host.CallContext, h *h
 func lowerFlatListBool(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, stack []uint64, v []bool) error {
 	lstT_ := ty.(wacogo.TypeList)
 	_ = lstT_
+	if err_ := host.CheckListSize(uint64(len(v)), 1); err_ != nil {
+		return err_
+	}
 	ln_ := uint32(len(v))
 	ptr_, err_ := callee.Realloc(ctx, 0, 0, 1, ln_*1)
 	if err_ != nil {
@@ -308,43 +242,14 @@ func lowerFlatListBool(ctx context.Context, caller, callee *host.CallContext, h 
 	return nil
 }
 
-func lowerMemListBool(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, ptr uint32, v []bool) error {
-	lstT_ := ty.(wacogo.TypeList)
-	_ = lstT_
-	ln_ := uint32(len(v))
-	lptr_, err_ := callee.Realloc(ctx, 0, 0, 1, ln_*1)
-	if err_ != nil {
-		return fmt.Errorf("wacogo/witgen: lowerMemListBool: realloc failed: %w", err_)
-	}
-	n_ := uint64(ln_) * 1
-	if n_ > math.MaxUint32 {
-		return fmt.Errorf("wacogo/witgen: lowerMemListBool: list elem: bad memory write")
-	}
-	buf_, ok_ := callee.Memory().Read(lptr_, uint32(n_))
-	if !ok_ {
-		return fmt.Errorf("wacogo/witgen: lowerMemListBool: list elem: bad memory write")
-	}
-	for i_, e_ := range v {
-		o_ := i_ * 1
-		buf_[o_] = 0
-		if e_ {
-			buf_[o_] = 1
-		}
-	}
-	if ok_ := callee.Memory().WriteUint32Le(ptr, lptr_); !ok_ {
-		return fmt.Errorf("wacogo/witgen: lowerMemListBool: list ptr: bad memory write")
-	}
-	if ok_ := callee.Memory().WriteUint32Le(ptr+4, ln_); !ok_ {
-		return fmt.Errorf("wacogo/witgen: lowerMemListBool: list len: bad memory write")
-	}
-	return nil
-}
-
 func toGoFlatListChar(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, stack []uint64) ([]rune, error) {
 	lstT_ := ty.(wacogo.TypeList)
 	_ = lstT_
 	ptr_ := uint32(stack[0])
 	ln_ := uint32(stack[1])
+	if err_ := host.CheckListRange(cc.Memory(), ptr_, ln_, 4, 4); err_ != nil {
+		return nil, err_
+	}
 	out_ := make([]rune, ln_)
 	n_ := uint64(ln_) * 4
 	if n_ > math.MaxUint32 {
@@ -359,63 +264,12 @@ func toGoFlatListChar(ctx context.Context, cc *host.CallContext, h *host.Compone
 		out_[i_] = rune(binary.LittleEndian.Uint32(buf_[o_:]))
 	}
 	return out_, nil
-}
-
-func toGoMemListChar(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, ptr uint32) ([]rune, error) {
-	lstT_ := ty.(wacogo.TypeList)
-	_ = lstT_
-	var lptr_ uint32
-	if tmp_, ok_ := cc.Memory().ReadUint32Le(ptr); !ok_ {
-		return nil, fmt.Errorf("wacogo/witgen: toGoMemListChar: list ptr: bad memory read")
-	} else {
-		lptr_ = tmp_
-	}
-	var ln_ uint32
-	if tmp_, ok_ := cc.Memory().ReadUint32Le(ptr + 4); !ok_ {
-		return nil, fmt.Errorf("wacogo/witgen: toGoMemListChar: list len: bad memory read")
-	} else {
-		ln_ = tmp_
-	}
-	out_ := make([]rune, ln_)
-	n_ := uint64(ln_) * 4
-	if n_ > math.MaxUint32 {
-		return nil, fmt.Errorf("wacogo/witgen: toGoMemListChar: list elem: bad memory read")
-	}
-	buf_, ok_ := cc.Memory().Read(lptr_, uint32(n_))
-	if !ok_ {
-		return nil, fmt.Errorf("wacogo/witgen: toGoMemListChar: list elem: bad memory read")
-	}
-	for i_ := range out_ {
-		o_ := i_ * 4
-		out_[i_] = rune(binary.LittleEndian.Uint32(buf_[o_:]))
-	}
-	return out_, nil
-}
-
-func fromGoFlatListChar(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, stack []uint64, v []rune) error {
-	ln_ := uint32(len(v))
-	ptr_, err_ := cc.Realloc(ctx, 0, 0, 4, ln_*4)
-	if err_ != nil {
-		return fmt.Errorf("wacogo/witgen: fromGoFlatListChar: realloc failed: %w", err_)
-	}
-	n_ := uint64(ln_) * 4
-	if n_ > math.MaxUint32 {
-		return fmt.Errorf("wacogo/witgen: fromGoFlatListChar: list elem: bad memory write")
-	}
-	buf_, ok_ := cc.Memory().Read(ptr_, uint32(n_))
-	if !ok_ {
-		return fmt.Errorf("wacogo/witgen: fromGoFlatListChar: list elem: bad memory write")
-	}
-	for i_, e_ := range v {
-		o_ := i_ * 4
-		binary.LittleEndian.PutUint32(buf_[o_:], uint32(e_))
-	}
-	stack[0] = uint64(ptr_)
-	stack[1] = uint64(ln_)
-	return nil
 }
 
 func fromGoMemListChar(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ptr uint32, v []rune) error {
+	if err_ := host.CheckListSize(uint64(len(v)), 4); err_ != nil {
+		return err_
+	}
 	ln_ := uint32(len(v))
 	lptr_, err_ := cc.Realloc(ctx, 0, 0, 4, ln_*4)
 	if err_ != nil {
@@ -442,27 +296,6 @@ func fromGoMemListChar(ctx context.Context, cc *host.CallContext, h *host.Compon
 	return nil
 }
 
-func liftFlatListChar(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, w_ *primlistsWrapper, ty wacogo.Type, stack []uint64) ([]rune, error) {
-	lstT_ := ty.(wacogo.TypeList)
-	_ = lstT_
-	ptr_ := uint32(stack[0])
-	ln_ := uint32(stack[1])
-	out_ := make([]rune, ln_)
-	n_ := uint64(ln_) * 4
-	if n_ > math.MaxUint32 {
-		return nil, fmt.Errorf("wacogo/witgen: liftFlatListChar: elem: bad memory read")
-	}
-	buf_, ok_ := callee.Memory().Read(ptr_, uint32(n_))
-	if !ok_ {
-		return nil, fmt.Errorf("wacogo/witgen: liftFlatListChar: elem: bad memory read")
-	}
-	for i_ := range out_ {
-		o_ := i_ * 4
-		out_[i_] = rune(binary.LittleEndian.Uint32(buf_[o_:]))
-	}
-	return out_, nil
-}
-
 func liftMemListChar(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, w_ *primlistsWrapper, ty wacogo.Type, ptr uint32) ([]rune, error) {
 	lstT_ := ty.(wacogo.TypeList)
 	_ = lstT_
@@ -477,6 +310,9 @@ func liftMemListChar(ctx context.Context, caller, callee *host.CallContext, h *h
 		return nil, fmt.Errorf("wacogo/witgen: liftMemListChar: list len: bad memory read")
 	} else {
 		ln_ = tmp_
+	}
+	if err_ := host.CheckListRange(callee.Memory(), lptr_, ln_, 4, 4); err_ != nil {
+		return nil, err_
 	}
 	out_ := make([]rune, ln_)
 	n_ := uint64(ln_) * 4
@@ -497,6 +333,9 @@ func liftMemListChar(ctx context.Context, caller, callee *host.CallContext, h *h
 func lowerFlatListChar(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, stack []uint64, v []rune) error {
 	lstT_ := ty.(wacogo.TypeList)
 	_ = lstT_
+	if err_ := host.CheckListSize(uint64(len(v)), 4); err_ != nil {
+		return err_
+	}
 	ln_ := uint32(len(v))
 	ptr_, err_ := callee.Realloc(ctx, 0, 0, 4, ln_*4)
 	if err_ != nil {
@@ -519,40 +358,14 @@ func lowerFlatListChar(ctx context.Context, caller, callee *host.CallContext, h 
 	return nil
 }
 
-func lowerMemListChar(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, ptr uint32, v []rune) error {
-	lstT_ := ty.(wacogo.TypeList)
-	_ = lstT_
-	ln_ := uint32(len(v))
-	lptr_, err_ := callee.Realloc(ctx, 0, 0, 4, ln_*4)
-	if err_ != nil {
-		return fmt.Errorf("wacogo/witgen: lowerMemListChar: realloc failed: %w", err_)
-	}
-	n_ := uint64(ln_) * 4
-	if n_ > math.MaxUint32 {
-		return fmt.Errorf("wacogo/witgen: lowerMemListChar: list elem: bad memory write")
-	}
-	buf_, ok_ := callee.Memory().Read(lptr_, uint32(n_))
-	if !ok_ {
-		return fmt.Errorf("wacogo/witgen: lowerMemListChar: list elem: bad memory write")
-	}
-	for i_, e_ := range v {
-		o_ := i_ * 4
-		binary.LittleEndian.PutUint32(buf_[o_:], uint32(e_))
-	}
-	if ok_ := callee.Memory().WriteUint32Le(ptr, lptr_); !ok_ {
-		return fmt.Errorf("wacogo/witgen: lowerMemListChar: list ptr: bad memory write")
-	}
-	if ok_ := callee.Memory().WriteUint32Le(ptr+4, ln_); !ok_ {
-		return fmt.Errorf("wacogo/witgen: lowerMemListChar: list len: bad memory write")
-	}
-	return nil
-}
-
 func toGoFlatListF32(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, stack []uint64) ([]float32, error) {
 	lstT_ := ty.(wacogo.TypeList)
 	_ = lstT_
 	ptr_ := uint32(stack[0])
 	ln_ := uint32(stack[1])
+	if err_ := host.CheckListRange(cc.Memory(), ptr_, ln_, 4, 4); err_ != nil {
+		return nil, err_
+	}
 	out_ := make([]float32, ln_)
 	n_ := uint64(ln_) * 4
 	if n_ > math.MaxUint32 {
@@ -567,63 +380,12 @@ func toGoFlatListF32(ctx context.Context, cc *host.CallContext, h *host.Componen
 		out_[i_] = math.Float32frombits(binary.LittleEndian.Uint32(buf_[o_:]))
 	}
 	return out_, nil
-}
-
-func toGoMemListF32(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, ptr uint32) ([]float32, error) {
-	lstT_ := ty.(wacogo.TypeList)
-	_ = lstT_
-	var lptr_ uint32
-	if tmp_, ok_ := cc.Memory().ReadUint32Le(ptr); !ok_ {
-		return nil, fmt.Errorf("wacogo/witgen: toGoMemListF32: list ptr: bad memory read")
-	} else {
-		lptr_ = tmp_
-	}
-	var ln_ uint32
-	if tmp_, ok_ := cc.Memory().ReadUint32Le(ptr + 4); !ok_ {
-		return nil, fmt.Errorf("wacogo/witgen: toGoMemListF32: list len: bad memory read")
-	} else {
-		ln_ = tmp_
-	}
-	out_ := make([]float32, ln_)
-	n_ := uint64(ln_) * 4
-	if n_ > math.MaxUint32 {
-		return nil, fmt.Errorf("wacogo/witgen: toGoMemListF32: list elem: bad memory read")
-	}
-	buf_, ok_ := cc.Memory().Read(lptr_, uint32(n_))
-	if !ok_ {
-		return nil, fmt.Errorf("wacogo/witgen: toGoMemListF32: list elem: bad memory read")
-	}
-	for i_ := range out_ {
-		o_ := i_ * 4
-		out_[i_] = math.Float32frombits(binary.LittleEndian.Uint32(buf_[o_:]))
-	}
-	return out_, nil
-}
-
-func fromGoFlatListF32(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, stack []uint64, v []float32) error {
-	ln_ := uint32(len(v))
-	ptr_, err_ := cc.Realloc(ctx, 0, 0, 4, ln_*4)
-	if err_ != nil {
-		return fmt.Errorf("wacogo/witgen: fromGoFlatListF32: realloc failed: %w", err_)
-	}
-	n_ := uint64(ln_) * 4
-	if n_ > math.MaxUint32 {
-		return fmt.Errorf("wacogo/witgen: fromGoFlatListF32: list elem: bad memory write")
-	}
-	buf_, ok_ := cc.Memory().Read(ptr_, uint32(n_))
-	if !ok_ {
-		return fmt.Errorf("wacogo/witgen: fromGoFlatListF32: list elem: bad memory write")
-	}
-	for i_, e_ := range v {
-		o_ := i_ * 4
-		binary.LittleEndian.PutUint32(buf_[o_:], math.Float32bits(e_))
-	}
-	stack[0] = uint64(ptr_)
-	stack[1] = uint64(ln_)
-	return nil
 }
 
 func fromGoMemListF32(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ptr uint32, v []float32) error {
+	if err_ := host.CheckListSize(uint64(len(v)), 4); err_ != nil {
+		return err_
+	}
 	ln_ := uint32(len(v))
 	lptr_, err_ := cc.Realloc(ctx, 0, 0, 4, ln_*4)
 	if err_ != nil {
@@ -650,27 +412,6 @@ func fromGoMemListF32(ctx context.Context, cc *host.CallContext, h *host.Compone
 	return nil
 }
 
-func liftFlatListF32(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, w_ *primlistsWrapper, ty wacogo.Type, stack []uint64) ([]float32, error) {
-	lstT_ := ty.(wacogo.TypeList)
-	_ = lstT_
-	ptr_ := uint32(stack[0])
-	ln_ := uint32(stack[1])
-	out_ := make([]float32, ln_)
-	n_ := uint64(ln_) * 4
-	if n_ > math.MaxUint32 {
-		return nil, fmt.Errorf("wacogo/witgen: liftFlatListF32: elem: bad memory read")
-	}
-	buf_, ok_ := callee.Memory().Read(ptr_, uint32(n_))
-	if !ok_ {
-		return nil, fmt.Errorf("wacogo/witgen: liftFlatListF32: elem: bad memory read")
-	}
-	for i_ := range out_ {
-		o_ := i_ * 4
-		out_[i_] = math.Float32frombits(binary.LittleEndian.Uint32(buf_[o_:]))
-	}
-	return out_, nil
-}
-
 func liftMemListF32(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, w_ *primlistsWrapper, ty wacogo.Type, ptr uint32) ([]float32, error) {
 	lstT_ := ty.(wacogo.TypeList)
 	_ = lstT_
@@ -685,6 +426,9 @@ func liftMemListF32(ctx context.Context, caller, callee *host.CallContext, h *ho
 		return nil, fmt.Errorf("wacogo/witgen: liftMemListF32: list len: bad memory read")
 	} else {
 		ln_ = tmp_
+	}
+	if err_ := host.CheckListRange(callee.Memory(), lptr_, ln_, 4, 4); err_ != nil {
+		return nil, err_
 	}
 	out_ := make([]float32, ln_)
 	n_ := uint64(ln_) * 4
@@ -705,6 +449,9 @@ func liftMemListF32(ctx context.Context, caller, callee *host.CallContext, h *ho
 func lowerFlatListF32(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, stack []uint64, v []float32) error {
 	lstT_ := ty.(wacogo.TypeList)
 	_ = lstT_
+	if err_ := host.CheckListSize(uint64(len(v)), 4); err_ != nil {
+		return err_
+	}
 	ln_ := uint32(len(v))
 	ptr_, err_ := callee.Realloc(ctx, 0, 0, 4, ln_*4)
 	if err_ != nil {
@@ -727,40 +474,14 @@ func lowerFlatListF32(ctx context.Context, caller, callee *host.CallContext, h *
 	return nil
 }
 
-func lowerMemListF32(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, ptr uint32, v []float32) error {
-	lstT_ := ty.(wacogo.TypeList)
-	_ = lstT_
-	ln_ := uint32(len(v))
-	lptr_, err_ := callee.Realloc(ctx, 0, 0, 4, ln_*4)
-	if err_ != nil {
-		return fmt.Errorf("wacogo/witgen: lowerMemListF32: realloc failed: %w", err_)
-	}
-	n_ := uint64(ln_) * 4
-	if n_ > math.MaxUint32 {
-		return fmt.Errorf("wacogo/witgen: lowerMemListF32: list elem: bad memory write")
-	}
-	buf_, ok_ := callee.Memory().Read(lptr_, uint32(n_))
-	if !ok_ {
-		return fmt.Errorf("wacogo/witgen: lowerMemListF32: list elem: bad memory write")
-	}
-	for i_, e_ := range v {
-		o_ := i_ * 4
-		binary.LittleEndian.PutUint32(buf_[o_:], math.Float32bits(e_))
-	}
-	if ok_ := callee.Memory().WriteUint32Le(ptr, lptr_); !ok_ {
-		return fmt.Errorf("wacogo/witgen: lowerMemListF32: list ptr: bad memory write")
-	}
-	if ok_ := callee.Memory().WriteUint32Le(ptr+4, ln_); !ok_ {
-		return fmt.Errorf("wacogo/witgen: lowerMemListF32: list len: bad memory write")
-	}
-	return nil
-}
-
 func toGoFlatListF64(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, stack []uint64) ([]float64, error) {
 	lstT_ := ty.(wacogo.TypeList)
 	_ = lstT_
 	ptr_ := uint32(stack[0])
 	ln_ := uint32(stack[1])
+	if err_ := host.CheckListRange(cc.Memory(), ptr_, ln_, 8, 8); err_ != nil {
+		return nil, err_
+	}
 	out_ := make([]float64, ln_)
 	n_ := uint64(ln_) * 8
 	if n_ > math.MaxUint32 {
@@ -775,63 +496,12 @@ func toGoFlatListF64(ctx context.Context, cc *host.CallContext, h *host.Componen
 		out_[i_] = math.Float64frombits(binary.LittleEndian.Uint64(buf_[o_:]))
 	}
 	return out_, nil
-}
-
-func toGoMemListF64(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, ptr uint32) ([]float64, error) {
-	lstT_ := ty.(wacogo.TypeList)
-	_ = lstT_
-	var lptr_ uint32
-	if tmp_, ok_ := cc.Memory().ReadUint32Le(ptr); !ok_ {
-		return nil, fmt.Errorf("wacogo/witgen: toGoMemListF64: list ptr: bad memory read")
-	} else {
-		lptr_ = tmp_
-	}
-	var ln_ uint32
-	if tmp_, ok_ := cc.Memory().ReadUint32Le(ptr + 4); !ok_ {
-		return nil, fmt.Errorf("wacogo/witgen: toGoMemListF64: list len: bad memory read")
-	} else {
-		ln_ = tmp_
-	}
-	out_ := make([]float64, ln_)
-	n_ := uint64(ln_) * 8
-	if n_ > math.MaxUint32 {
-		return nil, fmt.Errorf("wacogo/witgen: toGoMemListF64: list elem: bad memory read")
-	}
-	buf_, ok_ := cc.Memory().Read(lptr_, uint32(n_))
-	if !ok_ {
-		return nil, fmt.Errorf("wacogo/witgen: toGoMemListF64: list elem: bad memory read")
-	}
-	for i_ := range out_ {
-		o_ := i_ * 8
-		out_[i_] = math.Float64frombits(binary.LittleEndian.Uint64(buf_[o_:]))
-	}
-	return out_, nil
-}
-
-func fromGoFlatListF64(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, stack []uint64, v []float64) error {
-	ln_ := uint32(len(v))
-	ptr_, err_ := cc.Realloc(ctx, 0, 0, 8, ln_*8)
-	if err_ != nil {
-		return fmt.Errorf("wacogo/witgen: fromGoFlatListF64: realloc failed: %w", err_)
-	}
-	n_ := uint64(ln_) * 8
-	if n_ > math.MaxUint32 {
-		return fmt.Errorf("wacogo/witgen: fromGoFlatListF64: list elem: bad memory write")
-	}
-	buf_, ok_ := cc.Memory().Read(ptr_, uint32(n_))
-	if !ok_ {
-		return fmt.Errorf("wacogo/witgen: fromGoFlatListF64: list elem: bad memory write")
-	}
-	for i_, e_ := range v {
-		o_ := i_ * 8
-		binary.LittleEndian.PutUint64(buf_[o_:], math.Float64bits(e_))
-	}
-	stack[0] = uint64(ptr_)
-	stack[1] = uint64(ln_)
-	return nil
 }
 
 func fromGoMemListF64(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ptr uint32, v []float64) error {
+	if err_ := host.CheckListSize(uint64(len(v)), 8); err_ != nil {
+		return err_
+	}
 	ln_ := uint32(len(v))
 	lptr_, err_ := cc.Realloc(ctx, 0, 0, 8, ln_*8)
 	if err_ != nil {
@@ -858,27 +528,6 @@ func fromGoMemListF64(ctx context.Context, cc *host.CallContext, h *host.Compone
 	return nil
 }
 
-func liftFlatListF64(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, w_ *primlistsWrapper, ty wacogo.Type, stack []uint64) ([]float64, error) {
-	lstT_ := ty.(wacogo.TypeList)
-	_ = lstT_
-	ptr_ := uint32(stack[0])
-	ln_ := uint32(stack[1])
-	out_ := make([]float64, ln_)
-	n_ := uint64(ln_) * 8
-	if n_ > math.MaxUint32 {
-		return nil, fmt.Errorf("wacogo/witgen: liftFlatListF64: elem: bad memory read")
-	}
-	buf_, ok_ := callee.Memory().Read(ptr_, uint32(n_))
-	if !ok_ {
-		return nil, fmt.Errorf("wacogo/witgen: liftFlatListF64: elem: bad memory read")
-	}
-	for i_ := range out_ {
-		o_ := i_ * 8
-		out_[i_] = math.Float64frombits(binary.LittleEndian.Uint64(buf_[o_:]))
-	}
-	return out_, nil
-}
-
 func liftMemListF64(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, w_ *primlistsWrapper, ty wacogo.Type, ptr uint32) ([]float64, error) {
 	lstT_ := ty.(wacogo.TypeList)
 	_ = lstT_
@@ -893,6 +542,9 @@ func liftMemListF64(ctx context.Context, caller, callee *host.CallContext, h *ho
 		return nil, fmt.Errorf("wacogo/witgen: liftMemListF64: list len: bad memory read")
 	} else {
 		ln_ = tmp_
+	}
+	if err_ := host.CheckListRange(callee.Memory(), lptr_, ln_, 8, 8); err_ != nil {
+		return nil, err_
 	}
 	out_ := make([]float64, ln_)
 	n_ := uint64(ln_) * 8
@@ -913,6 +565,9 @@ func liftMemListF64(ctx context.Context, caller, callee *host.CallContext, h *ho
 func lowerFlatListF64(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, stack []uint64, v []float64) error {
 	lstT_ := ty.(wacogo.TypeList)
 	_ = lstT_
+	if err_ := host.CheckListSize(uint64(len(v)), 8); err_ != nil {
+		return err_
+	}
 	ln_ := uint32(len(v))
 	ptr_, err_ := callee.Realloc(ctx, 0, 0, 8, ln_*8)
 	if err_ != nil {
@@ -935,40 +590,14 @@ func lowerFlatListF64(ctx context.Context, caller, callee *host.CallContext, h *
 	return nil
 }
 
-func lowerMemListF64(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, ptr uint32, v []float64) error {
-	lstT_ := ty.(wacogo.TypeList)
-	_ = lstT_
-	ln_ := uint32(len(v))
-	lptr_, err_ := callee.Realloc(ctx, 0, 0, 8, ln_*8)
-	if err_ != nil {
-		return fmt.Errorf("wacogo/witgen: lowerMemListF64: realloc failed: %w", err_)
-	}
-	n_ := uint64(ln_) * 8
-	if n_ > math.MaxUint32 {
-		return fmt.Errorf("wacogo/witgen: lowerMemListF64: list elem: bad memory write")
-	}
-	buf_, ok_ := callee.Memory().Read(lptr_, uint32(n_))
-	if !ok_ {
-		return fmt.Errorf("wacogo/witgen: lowerMemListF64: list elem: bad memory write")
-	}
-	for i_, e_ := range v {
-		o_ := i_ * 8
-		binary.LittleEndian.PutUint64(buf_[o_:], math.Float64bits(e_))
-	}
-	if ok_ := callee.Memory().WriteUint32Le(ptr, lptr_); !ok_ {
-		return fmt.Errorf("wacogo/witgen: lowerMemListF64: list ptr: bad memory write")
-	}
-	if ok_ := callee.Memory().WriteUint32Le(ptr+4, ln_); !ok_ {
-		return fmt.Errorf("wacogo/witgen: lowerMemListF64: list len: bad memory write")
-	}
-	return nil
-}
-
 func toGoFlatListS16(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, stack []uint64) ([]int16, error) {
 	lstT_ := ty.(wacogo.TypeList)
 	_ = lstT_
 	ptr_ := uint32(stack[0])
 	ln_ := uint32(stack[1])
+	if err_ := host.CheckListRange(cc.Memory(), ptr_, ln_, 2, 2); err_ != nil {
+		return nil, err_
+	}
 	out_ := make([]int16, ln_)
 	n_ := uint64(ln_) * 2
 	if n_ > math.MaxUint32 {
@@ -983,63 +612,12 @@ func toGoFlatListS16(ctx context.Context, cc *host.CallContext, h *host.Componen
 		out_[i_] = int16(binary.LittleEndian.Uint16(buf_[o_:]))
 	}
 	return out_, nil
-}
-
-func toGoMemListS16(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, ptr uint32) ([]int16, error) {
-	lstT_ := ty.(wacogo.TypeList)
-	_ = lstT_
-	var lptr_ uint32
-	if tmp_, ok_ := cc.Memory().ReadUint32Le(ptr); !ok_ {
-		return nil, fmt.Errorf("wacogo/witgen: toGoMemListS16: list ptr: bad memory read")
-	} else {
-		lptr_ = tmp_
-	}
-	var ln_ uint32
-	if tmp_, ok_ := cc.Memory().ReadUint32Le(ptr + 4); !ok_ {
-		return nil, fmt.Errorf("wacogo/witgen: toGoMemListS16: list len: bad memory read")
-	} else {
-		ln_ = tmp_
-	}
-	out_ := make([]int16, ln_)
-	n_ := uint64(ln_) * 2
-	if n_ > math.MaxUint32 {
-		return nil, fmt.Errorf("wacogo/witgen: toGoMemListS16: list elem: bad memory read")
-	}
-	buf_, ok_ := cc.Memory().Read(lptr_, uint32(n_))
-	if !ok_ {
-		return nil, fmt.Errorf("wacogo/witgen: toGoMemListS16: list elem: bad memory read")
-	}
-	for i_ := range out_ {
-		o_ := i_ * 2
-		out_[i_] = int16(binary.LittleEndian.Uint16(buf_[o_:]))
-	}
-	return out_, nil
-}
-
-func fromGoFlatListS16(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, stack []uint64, v []int16) error {
-	ln_ := uint32(len(v))
-	ptr_, err_ := cc.Realloc(ctx, 0, 0, 2, ln_*2)
-	if err_ != nil {
-		return fmt.Errorf("wacogo/witgen: fromGoFlatListS16: realloc failed: %w", err_)
-	}
-	n_ := uint64(ln_) * 2
-	if n_ > math.MaxUint32 {
-		return fmt.Errorf("wacogo/witgen: fromGoFlatListS16: list elem: bad memory write")
-	}
-	buf_, ok_ := cc.Memory().Read(ptr_, uint32(n_))
-	if !ok_ {
-		return fmt.Errorf("wacogo/witgen: fromGoFlatListS16: list elem: bad memory write")
-	}
-	for i_, e_ := range v {
-		o_ := i_ * 2
-		binary.LittleEndian.PutUint16(buf_[o_:], uint16(e_))
-	}
-	stack[0] = uint64(ptr_)
-	stack[1] = uint64(ln_)
-	return nil
 }
 
 func fromGoMemListS16(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ptr uint32, v []int16) error {
+	if err_ := host.CheckListSize(uint64(len(v)), 2); err_ != nil {
+		return err_
+	}
 	ln_ := uint32(len(v))
 	lptr_, err_ := cc.Realloc(ctx, 0, 0, 2, ln_*2)
 	if err_ != nil {
@@ -1066,27 +644,6 @@ func fromGoMemListS16(ctx context.Context, cc *host.CallContext, h *host.Compone
 	return nil
 }
 
-func liftFlatListS16(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, w_ *primlistsWrapper, ty wacogo.Type, stack []uint64) ([]int16, error) {
-	lstT_ := ty.(wacogo.TypeList)
-	_ = lstT_
-	ptr_ := uint32(stack[0])
-	ln_ := uint32(stack[1])
-	out_ := make([]int16, ln_)
-	n_ := uint64(ln_) * 2
-	if n_ > math.MaxUint32 {
-		return nil, fmt.Errorf("wacogo/witgen: liftFlatListS16: elem: bad memory read")
-	}
-	buf_, ok_ := callee.Memory().Read(ptr_, uint32(n_))
-	if !ok_ {
-		return nil, fmt.Errorf("wacogo/witgen: liftFlatListS16: elem: bad memory read")
-	}
-	for i_ := range out_ {
-		o_ := i_ * 2
-		out_[i_] = int16(binary.LittleEndian.Uint16(buf_[o_:]))
-	}
-	return out_, nil
-}
-
 func liftMemListS16(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, w_ *primlistsWrapper, ty wacogo.Type, ptr uint32) ([]int16, error) {
 	lstT_ := ty.(wacogo.TypeList)
 	_ = lstT_
@@ -1101,6 +658,9 @@ func liftMemListS16(ctx context.Context, caller, callee *host.CallContext, h *ho
 		return nil, fmt.Errorf("wacogo/witgen: liftMemListS16: list len: bad memory read")
 	} else {
 		ln_ = tmp_
+	}
+	if err_ := host.CheckListRange(callee.Memory(), lptr_, ln_, 2, 2); err_ != nil {
+		return nil, err_
 	}
 	out_ := make([]int16, ln_)
 	n_ := uint64(ln_) * 2
@@ -1121,6 +681,9 @@ func liftMemListS16(ctx context.Context, caller, callee *host.CallContext, h *ho
 func lowerFlatListS16(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, stack []uint64, v []int16) error {
 	lstT_ := ty.(wacogo.TypeList)
 	_ = lstT_
+	if err_ := host.CheckListSize(uint64(len(v)), 2); err_ != nil {
+		return err_
+	}
 	ln_ := uint32(len(v))
 	ptr_, err_ := callee.Realloc(ctx, 0, 0, 2, ln_*2)
 	if err_ != nil {
@@ -1143,40 +706,14 @@ func lowerFlatListS16(ctx context.Context, caller, callee *host.CallContext, h *
 	return nil
 }
 
-func lowerMemListS16(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, ptr uint32, v []int16) error {
-	lstT_ := ty.(wacogo.TypeList)
-	_ = lstT_
-	ln_ := uint32(len(v))
-	lptr_, err_ := callee.Realloc(ctx, 0, 0, 2, ln_*2)
-	if err_ != nil {
-		return fmt.Errorf("wacogo/witgen: lowerMemListS16: realloc failed: %w", err_)
-	}
-	n_ := uint64(ln_) * 2
-	if n_ > math.MaxUint32 {
-		return fmt.Errorf("wacogo/witgen: lowerMemListS16: list elem: bad memory write")
-	}
-	buf_, ok_ := callee.Memory().Read(lptr_, uint32(n_))
-	if !ok_ {
-		return fmt.Errorf("wacogo/witgen: lowerMemListS16: list elem: bad memory write")
-	}
-	for i_, e_ := range v {
-		o_ := i_ * 2
-		binary.LittleEndian.PutUint16(buf_[o_:], uint16(e_))
-	}
-	if ok_ := callee.Memory().WriteUint32Le(ptr, lptr_); !ok_ {
-		return fmt.Errorf("wacogo/witgen: lowerMemListS16: list ptr: bad memory write")
-	}
-	if ok_ := callee.Memory().WriteUint32Le(ptr+4, ln_); !ok_ {
-		return fmt.Errorf("wacogo/witgen: lowerMemListS16: list len: bad memory write")
-	}
-	return nil
-}
-
 func toGoFlatListS32(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, stack []uint64) ([]int32, error) {
 	lstT_ := ty.(wacogo.TypeList)
 	_ = lstT_
 	ptr_ := uint32(stack[0])
 	ln_ := uint32(stack[1])
+	if err_ := host.CheckListRange(cc.Memory(), ptr_, ln_, 4, 4); err_ != nil {
+		return nil, err_
+	}
 	out_ := make([]int32, ln_)
 	n_ := uint64(ln_) * 4
 	if n_ > math.MaxUint32 {
@@ -1191,63 +728,12 @@ func toGoFlatListS32(ctx context.Context, cc *host.CallContext, h *host.Componen
 		out_[i_] = int32(binary.LittleEndian.Uint32(buf_[o_:]))
 	}
 	return out_, nil
-}
-
-func toGoMemListS32(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, ptr uint32) ([]int32, error) {
-	lstT_ := ty.(wacogo.TypeList)
-	_ = lstT_
-	var lptr_ uint32
-	if tmp_, ok_ := cc.Memory().ReadUint32Le(ptr); !ok_ {
-		return nil, fmt.Errorf("wacogo/witgen: toGoMemListS32: list ptr: bad memory read")
-	} else {
-		lptr_ = tmp_
-	}
-	var ln_ uint32
-	if tmp_, ok_ := cc.Memory().ReadUint32Le(ptr + 4); !ok_ {
-		return nil, fmt.Errorf("wacogo/witgen: toGoMemListS32: list len: bad memory read")
-	} else {
-		ln_ = tmp_
-	}
-	out_ := make([]int32, ln_)
-	n_ := uint64(ln_) * 4
-	if n_ > math.MaxUint32 {
-		return nil, fmt.Errorf("wacogo/witgen: toGoMemListS32: list elem: bad memory read")
-	}
-	buf_, ok_ := cc.Memory().Read(lptr_, uint32(n_))
-	if !ok_ {
-		return nil, fmt.Errorf("wacogo/witgen: toGoMemListS32: list elem: bad memory read")
-	}
-	for i_ := range out_ {
-		o_ := i_ * 4
-		out_[i_] = int32(binary.LittleEndian.Uint32(buf_[o_:]))
-	}
-	return out_, nil
-}
-
-func fromGoFlatListS32(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, stack []uint64, v []int32) error {
-	ln_ := uint32(len(v))
-	ptr_, err_ := cc.Realloc(ctx, 0, 0, 4, ln_*4)
-	if err_ != nil {
-		return fmt.Errorf("wacogo/witgen: fromGoFlatListS32: realloc failed: %w", err_)
-	}
-	n_ := uint64(ln_) * 4
-	if n_ > math.MaxUint32 {
-		return fmt.Errorf("wacogo/witgen: fromGoFlatListS32: list elem: bad memory write")
-	}
-	buf_, ok_ := cc.Memory().Read(ptr_, uint32(n_))
-	if !ok_ {
-		return fmt.Errorf("wacogo/witgen: fromGoFlatListS32: list elem: bad memory write")
-	}
-	for i_, e_ := range v {
-		o_ := i_ * 4
-		binary.LittleEndian.PutUint32(buf_[o_:], uint32(e_))
-	}
-	stack[0] = uint64(ptr_)
-	stack[1] = uint64(ln_)
-	return nil
 }
 
 func fromGoMemListS32(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ptr uint32, v []int32) error {
+	if err_ := host.CheckListSize(uint64(len(v)), 4); err_ != nil {
+		return err_
+	}
 	ln_ := uint32(len(v))
 	lptr_, err_ := cc.Realloc(ctx, 0, 0, 4, ln_*4)
 	if err_ != nil {
@@ -1274,27 +760,6 @@ func fromGoMemListS32(ctx context.Context, cc *host.CallContext, h *host.Compone
 	return nil
 }
 
-func liftFlatListS32(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, w_ *primlistsWrapper, ty wacogo.Type, stack []uint64) ([]int32, error) {
-	lstT_ := ty.(wacogo.TypeList)
-	_ = lstT_
-	ptr_ := uint32(stack[0])
-	ln_ := uint32(stack[1])
-	out_ := make([]int32, ln_)
-	n_ := uint64(ln_) * 4
-	if n_ > math.MaxUint32 {
-		return nil, fmt.Errorf("wacogo/witgen: liftFlatListS32: elem: bad memory read")
-	}
-	buf_, ok_ := callee.Memory().Read(ptr_, uint32(n_))
-	if !ok_ {
-		return nil, fmt.Errorf("wacogo/witgen: liftFlatListS32: elem: bad memory read")
-	}
-	for i_ := range out_ {
-		o_ := i_ * 4
-		out_[i_] = int32(binary.LittleEndian.Uint32(buf_[o_:]))
-	}
-	return out_, nil
-}
-
 func liftMemListS32(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, w_ *primlistsWrapper, ty wacogo.Type, ptr uint32) ([]int32, error) {
 	lstT_ := ty.(wacogo.TypeList)
 	_ = lstT_
@@ -1309,6 +774,9 @@ func liftMemListS32(ctx context.Context, caller, callee *host.CallContext, h *ho
 		return nil, fmt.Errorf("wacogo/witgen: liftMemListS32: list len: bad memory read")
 	} else {
 		ln_ = tmp_
+	}
+	if err_ := host.CheckListRange(callee.Memory(), lptr_, ln_, 4, 4); err_ != nil {
+		return nil, err_
 	}
 	out_ := make([]int32, ln_)
 	n_ := uint64(ln_) * 4
@@ -1329,6 +797,9 @@ func liftMemListS32(ctx context.Context, caller, callee *host.CallContext, h *ho
 func lowerFlatListS32(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, stack []uint64, v []int32) error {
 	lstT_ := ty.(wacogo.TypeList)
 	_ = lstT_
+	if err_ := host.CheckListSize(uint64(len(v)), 4); err_ != nil {
+		return err_
+	}
 	ln_ := uint32(len(v))
 	ptr_, err_ := callee.Realloc(ctx, 0, 0, 4, ln_*4)
 	if err_ != nil {
@@ -1351,40 +822,14 @@ func lowerFlatListS32(ctx context.Context, caller, callee *host.CallContext, h *
 	return nil
 }
 
-func lowerMemListS32(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, ptr uint32, v []int32) error {
-	lstT_ := ty.(wacogo.TypeList)
-	_ = lstT_
-	ln_ := uint32(len(v))
-	lptr_, err_ := callee.Realloc(ctx, 0, 0, 4, ln_*4)
-	if err_ != nil {
-		return fmt.Errorf("wacogo/witgen: lowerMemListS32: realloc failed: %w", err_)
-	}
-	n_ := uint64(ln_) * 4
-	if n_ > math.MaxUint32 {
-		return fmt.Errorf("wacogo/witgen: lowerMemListS32: list elem: bad memory write")
-	}
-	buf_, ok_ := callee.Memory().Read(lptr_, uint32(n_))
-	if !ok_ {
-		return fmt.Errorf("wacogo/witgen: lowerMemListS32: list elem: bad memory write")
-	}
-	for i_, e_ := range v {
-		o_ := i_ * 4
-		binary.LittleEndian.PutUint32(buf_[o_:], uint32(e_))
-	}
-	if ok_ := callee.Memory().WriteUint32Le(ptr, lptr_); !ok_ {
-		return fmt.Errorf("wacogo/witgen: lowerMemListS32: list ptr: bad memory write")
-	}
-	if ok_ := callee.Memory().WriteUint32Le(ptr+4, ln_); !ok_ {
-		return fmt.Errorf("wacogo/witgen: lowerMemListS32: list len: bad memory write")
-	}
-	return nil
-}
-
 func toGoFlatListS64(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, stack []uint64) ([]int64, error) {
 	lstT_ := ty.(wacogo.TypeList)
 	_ = lstT_
 	ptr_ := uint32(stack[0])
 	ln_ := uint32(stack[1])
+	if err_ := host.CheckListRange(cc.Memory(), ptr_, ln_, 8, 8); err_ != nil {
+		return nil, err_
+	}
 	out_ := make([]int64, ln_)
 	n_ := uint64(ln_) * 8
 	if n_ > math.MaxUint32 {
@@ -1399,63 +844,12 @@ func toGoFlatListS64(ctx context.Context, cc *host.CallContext, h *host.Componen
 		out_[i_] = int64(binary.LittleEndian.Uint64(buf_[o_:]))
 	}
 	return out_, nil
-}
-
-func toGoMemListS64(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, ptr uint32) ([]int64, error) {
-	lstT_ := ty.(wacogo.TypeList)
-	_ = lstT_
-	var lptr_ uint32
-	if tmp_, ok_ := cc.Memory().ReadUint32Le(ptr); !ok_ {
-		return nil, fmt.Errorf("wacogo/witgen: toGoMemListS64: list ptr: bad memory read")
-	} else {
-		lptr_ = tmp_
-	}
-	var ln_ uint32
-	if tmp_, ok_ := cc.Memory().ReadUint32Le(ptr + 4); !ok_ {
-		return nil, fmt.Errorf("wacogo/witgen: toGoMemListS64: list len: bad memory read")
-	} else {
-		ln_ = tmp_
-	}
-	out_ := make([]int64, ln_)
-	n_ := uint64(ln_) * 8
-	if n_ > math.MaxUint32 {
-		return nil, fmt.Errorf("wacogo/witgen: toGoMemListS64: list elem: bad memory read")
-	}
-	buf_, ok_ := cc.Memory().Read(lptr_, uint32(n_))
-	if !ok_ {
-		return nil, fmt.Errorf("wacogo/witgen: toGoMemListS64: list elem: bad memory read")
-	}
-	for i_ := range out_ {
-		o_ := i_ * 8
-		out_[i_] = int64(binary.LittleEndian.Uint64(buf_[o_:]))
-	}
-	return out_, nil
-}
-
-func fromGoFlatListS64(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, stack []uint64, v []int64) error {
-	ln_ := uint32(len(v))
-	ptr_, err_ := cc.Realloc(ctx, 0, 0, 8, ln_*8)
-	if err_ != nil {
-		return fmt.Errorf("wacogo/witgen: fromGoFlatListS64: realloc failed: %w", err_)
-	}
-	n_ := uint64(ln_) * 8
-	if n_ > math.MaxUint32 {
-		return fmt.Errorf("wacogo/witgen: fromGoFlatListS64: list elem: bad memory write")
-	}
-	buf_, ok_ := cc.Memory().Read(ptr_, uint32(n_))
-	if !ok_ {
-		return fmt.Errorf("wacogo/witgen: fromGoFlatListS64: list elem: bad memory write")
-	}
-	for i_, e_ := range v {
-		o_ := i_ * 8
-		binary.LittleEndian.PutUint64(buf_[o_:], uint64(e_))
-	}
-	stack[0] = uint64(ptr_)
-	stack[1] = uint64(ln_)
-	return nil
 }
 
 func fromGoMemListS64(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ptr uint32, v []int64) error {
+	if err_ := host.CheckListSize(uint64(len(v)), 8); err_ != nil {
+		return err_
+	}
 	ln_ := uint32(len(v))
 	lptr_, err_ := cc.Realloc(ctx, 0, 0, 8, ln_*8)
 	if err_ != nil {
@@ -1482,27 +876,6 @@ func fromGoMemListS64(ctx context.Context, cc *host.CallContext, h *host.Compone
 	return nil
 }
 
-func liftFlatListS64(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, w_ *primlistsWrapper, ty wacogo.Type, stack []uint64) ([]int64, error) {
-	lstT_ := ty.(wacogo.TypeList)
-	_ = lstT_
-	ptr_ := uint32(stack[0])
-	ln_ := uint32(stack[1])
-	out_ := make([]int64, ln_)
-	n_ := uint64(ln_) * 8
-	if n_ > math.MaxUint32 {
-		return nil, fmt.Errorf("wacogo/witgen: liftFlatListS64: elem: bad memory read")
-	}
-	buf_, ok_ := callee.Memory().Read(ptr_, uint32(n_))
-	if !ok_ {
-		return nil, fmt.Errorf("wacogo/witgen: liftFlatListS64: elem: bad memory read")
-	}
-	for i_ := range out_ {
-		o_ := i_ * 8
-		out_[i_] = int64(binary.LittleEndian.Uint64(buf_[o_:]))
-	}
-	return out_, nil
-}
-
 func liftMemListS64(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, w_ *primlistsWrapper, ty wacogo.Type, ptr uint32) ([]int64, error) {
 	lstT_ := ty.(wacogo.TypeList)
 	_ = lstT_
@@ -1517,6 +890,9 @@ func liftMemListS64(ctx context.Context, caller, callee *host.CallContext, h *ho
 		return nil, fmt.Errorf("wacogo/witgen: liftMemListS64: list len: bad memory read")
 	} else {
 		ln_ = tmp_
+	}
+	if err_ := host.CheckListRange(callee.Memory(), lptr_, ln_, 8, 8); err_ != nil {
+		return nil, err_
 	}
 	out_ := make([]int64, ln_)
 	n_ := uint64(ln_) * 8
@@ -1537,6 +913,9 @@ func liftMemListS64(ctx context.Context, caller, callee *host.CallContext, h *ho
 func lowerFlatListS64(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, stack []uint64, v []int64) error {
 	lstT_ := ty.(wacogo.TypeList)
 	_ = lstT_
+	if err_ := host.CheckListSize(uint64(len(v)), 8); err_ != nil {
+		return err_
+	}
 	ln_ := uint32(len(v))
 	ptr_, err_ := callee.Realloc(ctx, 0, 0, 8, ln_*8)
 	if err_ != nil {
@@ -1559,40 +938,14 @@ func lowerFlatListS64(ctx context.Context, caller, callee *host.CallContext, h *
 	return nil
 }
 
-func lowerMemListS64(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, ptr uint32, v []int64) error {
-	lstT_ := ty.(wacogo.TypeList)
-	_ = lstT_
-	ln_ := uint32(len(v))
-	lptr_, err_ := callee.Realloc(ctx, 0, 0, 8, ln_*8)
-	if err_ != nil {
-		return fmt.Errorf("wacogo/witgen: lowerMemListS64: realloc failed: %w", err_)
-	}
-	n_ := uint64(ln_) * 8
-	if n_ > math.MaxUint32 {
-		return fmt.Errorf("wacogo/witgen: lowerMemListS64: list elem: bad memory write")
-	}
-	buf_, ok_ := callee.Memory().Read(lptr_, uint32(n_))
-	if !ok_ {
-		return fmt.Errorf("wacogo/witgen: lowerMemListS64: list elem: bad memory write")
-	}
-	for i_, e_ := range v {
-		o_ := i_ * 8
-		binary.LittleEndian.PutUint64(buf_[o_:], uint64(e_))
-	}
-	if ok_ := callee.Memory().WriteUint32Le(ptr, lptr_); !ok_ {
-		return fmt.Errorf("wacogo/witgen: lowerMemListS64: list ptr: bad memory write")
-	}
-	if ok_ := callee.Memory().WriteUint32Le(ptr+4, ln_); !ok_ {
-		return fmt.Errorf("wacogo/witgen: lowerMemListS64: list len: bad memory write")
-	}
-	return nil
-}
-
 func toGoFlatListS8(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, stack []uint64) ([]int8, error) {
 	lstT_ := ty.(wacogo.TypeList)
 	_ = lstT_
 	ptr_ := uint32(stack[0])
 	ln_ := uint32(stack[1])
+	if err_ := host.CheckListRange(cc.Memory(), ptr_, ln_, 1, 1); err_ != nil {
+		return nil, err_
+	}
 	out_ := make([]int8, ln_)
 	n_ := uint64(ln_) * 1
 	if n_ > math.MaxUint32 {
@@ -1607,63 +960,12 @@ func toGoFlatListS8(ctx context.Context, cc *host.CallContext, h *host.Component
 		out_[i_] = int8(buf_[o_])
 	}
 	return out_, nil
-}
-
-func toGoMemListS8(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, ptr uint32) ([]int8, error) {
-	lstT_ := ty.(wacogo.TypeList)
-	_ = lstT_
-	var lptr_ uint32
-	if tmp_, ok_ := cc.Memory().ReadUint32Le(ptr); !ok_ {
-		return nil, fmt.Errorf("wacogo/witgen: toGoMemListS8: list ptr: bad memory read")
-	} else {
-		lptr_ = tmp_
-	}
-	var ln_ uint32
-	if tmp_, ok_ := cc.Memory().ReadUint32Le(ptr + 4); !ok_ {
-		return nil, fmt.Errorf("wacogo/witgen: toGoMemListS8: list len: bad memory read")
-	} else {
-		ln_ = tmp_
-	}
-	out_ := make([]int8, ln_)
-	n_ := uint64(ln_) * 1
-	if n_ > math.MaxUint32 {
-		return nil, fmt.Errorf("wacogo/witgen: toGoMemListS8: list elem: bad memory read")
-	}
-	buf_, ok_ := cc.Memory().Read(lptr_, uint32(n_))
-	if !ok_ {
-		return nil, fmt.Errorf("wacogo/witgen: toGoMemListS8: list elem: bad memory read")
-	}
-	for i_ := range out_ {
-		o_ := i_ * 1
-		out_[i_] = int8(buf_[o_])
-	}
-	return out_, nil
-}
-
-func fromGoFlatListS8(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, stack []uint64, v []int8) error {
-	ln_ := uint32(len(v))
-	ptr_, err_ := cc.Realloc(ctx, 0, 0, 1, ln_*1)
-	if err_ != nil {
-		return fmt.Errorf("wacogo/witgen: fromGoFlatListS8: realloc failed: %w", err_)
-	}
-	n_ := uint64(ln_) * 1
-	if n_ > math.MaxUint32 {
-		return fmt.Errorf("wacogo/witgen: fromGoFlatListS8: list elem: bad memory write")
-	}
-	buf_, ok_ := cc.Memory().Read(ptr_, uint32(n_))
-	if !ok_ {
-		return fmt.Errorf("wacogo/witgen: fromGoFlatListS8: list elem: bad memory write")
-	}
-	for i_, e_ := range v {
-		o_ := i_ * 1
-		buf_[o_] = byte(e_)
-	}
-	stack[0] = uint64(ptr_)
-	stack[1] = uint64(ln_)
-	return nil
 }
 
 func fromGoMemListS8(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ptr uint32, v []int8) error {
+	if err_ := host.CheckListSize(uint64(len(v)), 1); err_ != nil {
+		return err_
+	}
 	ln_ := uint32(len(v))
 	lptr_, err_ := cc.Realloc(ctx, 0, 0, 1, ln_*1)
 	if err_ != nil {
@@ -1690,27 +992,6 @@ func fromGoMemListS8(ctx context.Context, cc *host.CallContext, h *host.Componen
 	return nil
 }
 
-func liftFlatListS8(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, w_ *primlistsWrapper, ty wacogo.Type, stack []uint64) ([]int8, error) {
-	lstT_ := ty.(wacogo.TypeList)
-	_ = lstT_
-	ptr_ := uint32(stack[0])
-	ln_ := uint32(stack[1])
-	out_ := make([]int8, ln_)
-	n_ := uint64(ln_) * 1
-	if n_ > math.MaxUint32 {
-		return nil, fmt.Errorf("wacogo/witgen: liftFlatListS8: elem: bad memory read")
-	}
-	buf_, ok_ := callee.Memory().Read(ptr_, uint32(n_))
-	if !ok_ {
-		return nil, fmt.Errorf("wacogo/witgen: liftFlatListS8: elem: bad memory read")
-	}
-	for i_ := range out_ {
-		o_ := i_ * 1
-		out_[i_] = int8(buf_[o_])
-	}
-	return out_, nil
-}
-
 func liftMemListS8(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, w_ *primlistsWrapper, ty wacogo.Type, ptr uint32) ([]int8, error) {
 	lstT_ := ty.(wacogo.TypeList)
 	_ = lstT_
@@ -1725,6 +1006,9 @@ func liftMemListS8(ctx context.Context, caller, callee *host.CallContext, h *hos
 		return nil, fmt.Errorf("wacogo/witgen: liftMemListS8: list len: bad memory read")
 	} else {
 		ln_ = tmp_
+	}
+	if err_ := host.CheckListRange(callee.Memory(), lptr_, ln_, 1, 1); err_ != nil {
+		return nil, err_
 	}
 	out_ := make([]int8, ln_)
 	n_ := uint64(ln_) * 1
@@ -1745,6 +1029,9 @@ func liftMemListS8(ctx context.Context, caller, callee *host.CallContext, h *hos
 func lowerFlatListS8(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, stack []uint64, v []int8) error {
 	lstT_ := ty.(wacogo.TypeList)
 	_ = lstT_
+	if err_ := host.CheckListSize(uint64(len(v)), 1); err_ != nil {
+		return err_
+	}
 	ln_ := uint32(len(v))
 	ptr_, err_ := callee.Realloc(ctx, 0, 0, 1, ln_*1)
 	if err_ != nil {
@@ -1767,40 +1054,14 @@ func lowerFlatListS8(ctx context.Context, caller, callee *host.CallContext, h *h
 	return nil
 }
 
-func lowerMemListS8(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, ptr uint32, v []int8) error {
-	lstT_ := ty.(wacogo.TypeList)
-	_ = lstT_
-	ln_ := uint32(len(v))
-	lptr_, err_ := callee.Realloc(ctx, 0, 0, 1, ln_*1)
-	if err_ != nil {
-		return fmt.Errorf("wacogo/witgen: lowerMemListS8: realloc failed: %w", err_)
-	}
-	n_ := uint64(ln_) * 1
-	if n_ > math.MaxUint32 {
-		return fmt.Errorf("wacogo/witgen: lowerMemListS8: list elem: bad memory write")
-	}
-	buf_, ok_ := callee.Memory().Read(lptr_, uint32(n_))
-	if !ok_ {
-		return fmt.Errorf("wacogo/witgen: lowerMemListS8: list elem: bad memory write")
-	}
-	for i_, e_ := range v {
-		o_ := i_ * 1
-		buf_[o_] = byte(e_)
-	}
-	if ok_ := callee.Memory().WriteUint32Le(ptr, lptr_); !ok_ {
-		return fmt.Errorf("wacogo/witgen: lowerMemListS8: list ptr: bad memory write")
-	}
-	if ok_ := callee.Memory().WriteUint32Le(ptr+4, ln_); !ok_ {
-		return fmt.Errorf("wacogo/witgen: lowerMemListS8: list len: bad memory write")
-	}
-	return nil
-}
-
 func toGoFlatListU16(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, stack []uint64) ([]uint16, error) {
 	lstT_ := ty.(wacogo.TypeList)
 	_ = lstT_
 	ptr_ := uint32(stack[0])
 	ln_ := uint32(stack[1])
+	if err_ := host.CheckListRange(cc.Memory(), ptr_, ln_, 2, 2); err_ != nil {
+		return nil, err_
+	}
 	out_ := make([]uint16, ln_)
 	n_ := uint64(ln_) * 2
 	if n_ > math.MaxUint32 {
@@ -1815,63 +1076,12 @@ func toGoFlatListU16(ctx context.Context, cc *host.CallContext, h *host.Componen
 		out_[i_] = binary.LittleEndian.Uint16(buf_[o_:])
 	}
 	return out_, nil
-}
-
-func toGoMemListU16(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, ptr uint32) ([]uint16, error) {
-	lstT_ := ty.(wacogo.TypeList)
-	_ = lstT_
-	var lptr_ uint32
-	if tmp_, ok_ := cc.Memory().ReadUint32Le(ptr); !ok_ {
-		return nil, fmt.Errorf("wacogo/witgen: toGoMemListU16: list ptr: bad memory read")
-	} else {
-		lptr_ = tmp_
-	}
-	var ln_ uint32
-	if tmp_, ok_ := cc.Memory().ReadUint32Le(ptr + 4); !ok_ {
-		return nil, fmt.Errorf("wacogo/witgen: toGoMemListU16: list len: bad memory read")
-	} else {
-		ln_ = tmp_
-	}
-	out_ := make([]uint16, ln_)
-	n_ := uint64(ln_) * 2
-	if n_ > math.MaxUint32 {
-		return nil, fmt.Errorf("wacogo/witgen: toGoMemListU16: list elem: bad memory read")
-	}
-	buf_, ok_ := cc.Memory().Read(lptr_, uint32(n_))
-	if !ok_ {
-		return nil, fmt.Errorf("wacogo/witgen: toGoMemListU16: list elem: bad memory read")
-	}
-	for i_ := range out_ {
-		o_ := i_ * 2
-		out_[i_] = binary.LittleEndian.Uint16(buf_[o_:])
-	}
-	return out_, nil
-}
-
-func fromGoFlatListU16(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, stack []uint64, v []uint16) error {
-	ln_ := uint32(len(v))
-	ptr_, err_ := cc.Realloc(ctx, 0, 0, 2, ln_*2)
-	if err_ != nil {
-		return fmt.Errorf("wacogo/witgen: fromGoFlatListU16: realloc failed: %w", err_)
-	}
-	n_ := uint64(ln_) * 2
-	if n_ > math.MaxUint32 {
-		return fmt.Errorf("wacogo/witgen: fromGoFlatListU16: list elem: bad memory write")
-	}
-	buf_, ok_ := cc.Memory().Read(ptr_, uint32(n_))
-	if !ok_ {
-		return fmt.Errorf("wacogo/witgen: fromGoFlatListU16: list elem: bad memory write")
-	}
-	for i_, e_ := range v {
-		o_ := i_ * 2
-		binary.LittleEndian.PutUint16(buf_[o_:], e_)
-	}
-	stack[0] = uint64(ptr_)
-	stack[1] = uint64(ln_)
-	return nil
 }
 
 func fromGoMemListU16(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ptr uint32, v []uint16) error {
+	if err_ := host.CheckListSize(uint64(len(v)), 2); err_ != nil {
+		return err_
+	}
 	ln_ := uint32(len(v))
 	lptr_, err_ := cc.Realloc(ctx, 0, 0, 2, ln_*2)
 	if err_ != nil {
@@ -1898,27 +1108,6 @@ func fromGoMemListU16(ctx context.Context, cc *host.CallContext, h *host.Compone
 	return nil
 }
 
-func liftFlatListU16(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, w_ *primlistsWrapper, ty wacogo.Type, stack []uint64) ([]uint16, error) {
-	lstT_ := ty.(wacogo.TypeList)
-	_ = lstT_
-	ptr_ := uint32(stack[0])
-	ln_ := uint32(stack[1])
-	out_ := make([]uint16, ln_)
-	n_ := uint64(ln_) * 2
-	if n_ > math.MaxUint32 {
-		return nil, fmt.Errorf("wacogo/witgen: liftFlatListU16: elem: bad memory read")
-	}
-	buf_, ok_ := callee.Memory().Read(ptr_, uint32(n_))
-	if !ok_ {
-		return nil, fmt.Errorf("wacogo/witgen: liftFlatListU16: elem: bad memory read")
-	}
-	for i_ := range out_ {
-		o_ := i_ * 2
-		out_[i_] = binary.LittleEndian.Uint16(buf_[o_:])
-	}
-	return out_, nil
-}
-
 func liftMemListU16(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, w_ *primlistsWrapper, ty wacogo.Type, ptr uint32) ([]uint16, error) {
 	lstT_ := ty.(wacogo.TypeList)
 	_ = lstT_
@@ -1933,6 +1122,9 @@ func liftMemListU16(ctx context.Context, caller, callee *host.CallContext, h *ho
 		return nil, fmt.Errorf("wacogo/witgen: liftMemListU16: list len: bad memory read")
 	} else {
 		ln_ = tmp_
+	}
+	if err_ := host.CheckListRange(callee.Memory(), lptr_, ln_, 2, 2); err_ != nil {
+		return nil, err_
 	}
 	out_ := make([]uint16, ln_)
 	n_ := uint64(ln_) * 2
@@ -1953,6 +1145,9 @@ func liftMemListU16(ctx context.Context, caller, callee *host.CallContext, h *ho
 func lowerFlatListU16(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, stack []uint64, v []uint16) error {
 	lstT_ := ty.(wacogo.TypeList)
 	_ = lstT_
+	if err_ := host.CheckListSize(uint64(len(v)), 2); err_ != nil {
+		return err_
+	}
 	ln_ := uint32(len(v))
 	ptr_, err_ := callee.Realloc(ctx, 0, 0, 2, ln_*2)
 	if err_ != nil {
@@ -1975,40 +1170,14 @@ func lowerFlatListU16(ctx context.Context, caller, callee *host.CallContext, h *
 	return nil
 }
 
-func lowerMemListU16(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, ptr uint32, v []uint16) error {
-	lstT_ := ty.(wacogo.TypeList)
-	_ = lstT_
-	ln_ := uint32(len(v))
-	lptr_, err_ := callee.Realloc(ctx, 0, 0, 2, ln_*2)
-	if err_ != nil {
-		return fmt.Errorf("wacogo/witgen: lowerMemListU16: realloc failed: %w", err_)
-	}
-	n_ := uint64(ln_) * 2
-	if n_ > math.MaxUint32 {
-		return fmt.Errorf("wacogo/witgen: lowerMemListU16: list elem: bad memory write")
-	}
-	buf_, ok_ := callee.Memory().Read(lptr_, uint32(n_))
-	if !ok_ {
-		return fmt.Errorf("wacogo/witgen: lowerMemListU16: list elem: bad memory write")
-	}
-	for i_, e_ := range v {
-		o_ := i_ * 2
-		binary.LittleEndian.PutUint16(buf_[o_:], e_)
-	}
-	if ok_ := callee.Memory().WriteUint32Le(ptr, lptr_); !ok_ {
-		return fmt.Errorf("wacogo/witgen: lowerMemListU16: list ptr: bad memory write")
-	}
-	if ok_ := callee.Memory().WriteUint32Le(ptr+4, ln_); !ok_ {
-		return fmt.Errorf("wacogo/witgen: lowerMemListU16: list len: bad memory write")
-	}
-	return nil
-}
-
 func toGoFlatListU32(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, stack []uint64) ([]uint32, error) {
 	lstT_ := ty.(wacogo.TypeList)
 	_ = lstT_
 	ptr_ := uint32(stack[0])
 	ln_ := uint32(stack[1])
+	if err_ := host.CheckListRange(cc.Memory(), ptr_, ln_, 4, 4); err_ != nil {
+		return nil, err_
+	}
 	out_ := make([]uint32, ln_)
 	n_ := uint64(ln_) * 4
 	if n_ > math.MaxUint32 {
@@ -2023,63 +1192,12 @@ func toGoFlatListU32(ctx context.Context, cc *host.CallContext, h *host.Componen
 		out_[i_] = binary.LittleEndian.Uint32(buf_[o_:])
 	}
 	return out_, nil
-}
-
-func toGoMemListU32(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, ptr uint32) ([]uint32, error) {
-	lstT_ := ty.(wacogo.TypeList)
-	_ = lstT_
-	var lptr_ uint32
-	if tmp_, ok_ := cc.Memory().ReadUint32Le(ptr); !ok_ {
-		return nil, fmt.Errorf("wacogo/witgen: toGoMemListU32: list ptr: bad memory read")
-	} else {
-		lptr_ = tmp_
-	}
-	var ln_ uint32
-	if tmp_, ok_ := cc.Memory().ReadUint32Le(ptr + 4); !ok_ {
-		return nil, fmt.Errorf("wacogo/witgen: toGoMemListU32: list len: bad memory read")
-	} else {
-		ln_ = tmp_
-	}
-	out_ := make([]uint32, ln_)
-	n_ := uint64(ln_) * 4
-	if n_ > math.MaxUint32 {
-		return nil, fmt.Errorf("wacogo/witgen: toGoMemListU32: list elem: bad memory read")
-	}
-	buf_, ok_ := cc.Memory().Read(lptr_, uint32(n_))
-	if !ok_ {
-		return nil, fmt.Errorf("wacogo/witgen: toGoMemListU32: list elem: bad memory read")
-	}
-	for i_ := range out_ {
-		o_ := i_ * 4
-		out_[i_] = binary.LittleEndian.Uint32(buf_[o_:])
-	}
-	return out_, nil
-}
-
-func fromGoFlatListU32(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, stack []uint64, v []uint32) error {
-	ln_ := uint32(len(v))
-	ptr_, err_ := cc.Realloc(ctx, 0, 0, 4, ln_*4)
-	if err_ != nil {
-		return fmt.Errorf("wacogo/witgen: fromGoFlatListU32: realloc failed: %w", err_)
-	}
-	n_ := uint64(ln_) * 4
-	if n_ > math.MaxUint32 {
-		return fmt.Errorf("wacogo/witgen: fromGoFlatListU32: list elem: bad memory write")
-	}
-	buf_, ok_ := cc.Memory().Read(ptr_, uint32(n_))
-	if !ok_ {
-		return fmt.Errorf("wacogo/witgen: fromGoFlatListU32: list elem: bad memory write")
-	}
-	for i_, e_ := range v {
-		o_ := i_ * 4
-		binary.LittleEndian.PutUint32(buf_[o_:], e_)
-	}
-	stack[0] = uint64(ptr_)
-	stack[1] = uint64(ln_)
-	return nil
 }
 
 func fromGoMemListU32(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ptr uint32, v []uint32) error {
+	if err_ := host.CheckListSize(uint64(len(v)), 4); err_ != nil {
+		return err_
+	}
 	ln_ := uint32(len(v))
 	lptr_, err_ := cc.Realloc(ctx, 0, 0, 4, ln_*4)
 	if err_ != nil {
@@ -2106,27 +1224,6 @@ func fromGoMemListU32(ctx context.Context, cc *host.CallContext, h *host.Compone
 	return nil
 }
 
-func liftFlatListU32(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, w_ *primlistsWrapper, ty wacogo.Type, stack []uint64) ([]uint32, error) {
-	lstT_ := ty.(wacogo.TypeList)
-	_ = lstT_
-	ptr_ := uint32(stack[0])
-	ln_ := uint32(stack[1])
-	out_ := make([]uint32, ln_)
-	n_ := uint64(ln_) * 4
-	if n_ > math.MaxUint32 {
-		return nil, fmt.Errorf("wacogo/witgen: liftFlatListU32: elem: bad memory read")
-	}
-	buf_, ok_ := callee.Memory().Read(ptr_, uint32(n_))
-	if !ok_ {
-		return nil, fmt.Errorf("wacogo/witgen: liftFlatListU32: elem: bad memory read")
-	}
-	for i_ := range out_ {
-		o_ := i_ * 4
-		out_[i_] = binary.LittleEndian.Uint32(buf_[o_:])
-	}
-	return out_, nil
-}
-
 func liftMemListU32(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, w_ *primlistsWrapper, ty wacogo.Type, ptr uint32) ([]uint32, error) {
 	lstT_ := ty.(wacogo.TypeList)
 	_ = lstT_
@@ -2141,6 +1238,9 @@ func liftMemListU32(ctx context.Context, caller, callee *host.CallContext, h *ho
 		return nil, fmt.Errorf("wacogo/witgen: liftMemListU32: list len: bad memory read")
 	} else {
 		ln_ = tmp_
+	}
+	if err_ := host.CheckListRange(callee.Memory(), lptr_, ln_, 4, 4); err_ != nil {
+		return nil, err_
 	}
 	out_ := make([]uint32, ln_)
 	n_ := uint64(ln_) * 4
@@ -2161,6 +1261,9 @@ func liftMemListU32(ctx context.Context, caller, callee *host.CallContext, h *ho
 func lowerFlatListU32(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, stack []uint64, v []uint32) error {
 	lstT_ := ty.(wacogo.TypeList)
 	_ = lstT_
+	if err_ := host.CheckListSize(uint64(len(v)), 4); err_ != nil {
+		return err_
+	}
 	ln_ := uint32(len(v))
 	ptr_, err_ := callee.Realloc(ctx, 0, 0, 4, ln_*4)
 	if err_ != nil {
@@ -2183,40 +1286,14 @@ func lowerFlatListU32(ctx context.Context, caller, callee *host.CallContext, h *
 	return nil
 }
 
-func lowerMemListU32(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, ptr uint32, v []uint32) error {
-	lstT_ := ty.(wacogo.TypeList)
-	_ = lstT_
-	ln_ := uint32(len(v))
-	lptr_, err_ := callee.Realloc(ctx, 0, 0, 4, ln_*4)
-	if err_ != nil {
-		return fmt.Errorf("wacogo/witgen: lowerMemListU32: realloc failed: %w", err_)
-	}
-	n_ := uint64(ln_) * 4
-	if n_ > math.MaxUint32 {
-		return fmt.Errorf("wacogo/witgen: lowerMemListU32: list elem: bad memory write")
-	}
-	buf_, ok_ := callee.Memory().Read(lptr_, uint32(n_))
-	if !ok_ {
-		return fmt.Errorf("wacogo/witgen: lowerMemListU32: list elem: bad memory write")
-	}
-	for i_, e_ := range v {
-		o_ := i_ * 4
-		binary.LittleEndian.PutUint32(buf_[o_:], e_)
-	}
-	if ok_ := callee.Memory().WriteUint32Le(ptr, lptr_); !ok_ {
-		return fmt.Errorf("wacogo/witgen: lowerMemListU32: list ptr: bad memory write")
-	}
-	if ok_ := callee.Memory().WriteUint32Le(ptr+4, ln_); !ok_ {
-		return fmt.Errorf("wacogo/witgen: lowerMemListU32: list len: bad memory write")
-	}
-	return nil
-}
-
 func toGoFlatListU64(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, stack []uint64) ([]uint64, error) {
 	lstT_ := ty.(wacogo.TypeList)
 	_ = lstT_
 	ptr_ := uint32(stack[0])
 	ln_ := uint32(stack[1])
+	if err_ := host.CheckListRange(cc.Memory(), ptr_, ln_, 8, 8); err_ != nil {
+		return nil, err_
+	}
 	out_ := make([]uint64, ln_)
 	n_ := uint64(ln_) * 8
 	if n_ > math.MaxUint32 {
@@ -2231,63 +1308,12 @@ func toGoFlatListU64(ctx context.Context, cc *host.CallContext, h *host.Componen
 		out_[i_] = binary.LittleEndian.Uint64(buf_[o_:])
 	}
 	return out_, nil
-}
-
-func toGoMemListU64(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, ptr uint32) ([]uint64, error) {
-	lstT_ := ty.(wacogo.TypeList)
-	_ = lstT_
-	var lptr_ uint32
-	if tmp_, ok_ := cc.Memory().ReadUint32Le(ptr); !ok_ {
-		return nil, fmt.Errorf("wacogo/witgen: toGoMemListU64: list ptr: bad memory read")
-	} else {
-		lptr_ = tmp_
-	}
-	var ln_ uint32
-	if tmp_, ok_ := cc.Memory().ReadUint32Le(ptr + 4); !ok_ {
-		return nil, fmt.Errorf("wacogo/witgen: toGoMemListU64: list len: bad memory read")
-	} else {
-		ln_ = tmp_
-	}
-	out_ := make([]uint64, ln_)
-	n_ := uint64(ln_) * 8
-	if n_ > math.MaxUint32 {
-		return nil, fmt.Errorf("wacogo/witgen: toGoMemListU64: list elem: bad memory read")
-	}
-	buf_, ok_ := cc.Memory().Read(lptr_, uint32(n_))
-	if !ok_ {
-		return nil, fmt.Errorf("wacogo/witgen: toGoMemListU64: list elem: bad memory read")
-	}
-	for i_ := range out_ {
-		o_ := i_ * 8
-		out_[i_] = binary.LittleEndian.Uint64(buf_[o_:])
-	}
-	return out_, nil
-}
-
-func fromGoFlatListU64(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, stack, v []uint64) error {
-	ln_ := uint32(len(v))
-	ptr_, err_ := cc.Realloc(ctx, 0, 0, 8, ln_*8)
-	if err_ != nil {
-		return fmt.Errorf("wacogo/witgen: fromGoFlatListU64: realloc failed: %w", err_)
-	}
-	n_ := uint64(ln_) * 8
-	if n_ > math.MaxUint32 {
-		return fmt.Errorf("wacogo/witgen: fromGoFlatListU64: list elem: bad memory write")
-	}
-	buf_, ok_ := cc.Memory().Read(ptr_, uint32(n_))
-	if !ok_ {
-		return fmt.Errorf("wacogo/witgen: fromGoFlatListU64: list elem: bad memory write")
-	}
-	for i_, e_ := range v {
-		o_ := i_ * 8
-		binary.LittleEndian.PutUint64(buf_[o_:], e_)
-	}
-	stack[0] = uint64(ptr_)
-	stack[1] = uint64(ln_)
-	return nil
 }
 
 func fromGoMemListU64(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ptr uint32, v []uint64) error {
+	if err_ := host.CheckListSize(uint64(len(v)), 8); err_ != nil {
+		return err_
+	}
 	ln_ := uint32(len(v))
 	lptr_, err_ := cc.Realloc(ctx, 0, 0, 8, ln_*8)
 	if err_ != nil {
@@ -2314,27 +1340,6 @@ func fromGoMemListU64(ctx context.Context, cc *host.CallContext, h *host.Compone
 	return nil
 }
 
-func liftFlatListU64(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, w_ *primlistsWrapper, ty wacogo.Type, stack []uint64) ([]uint64, error) {
-	lstT_ := ty.(wacogo.TypeList)
-	_ = lstT_
-	ptr_ := uint32(stack[0])
-	ln_ := uint32(stack[1])
-	out_ := make([]uint64, ln_)
-	n_ := uint64(ln_) * 8
-	if n_ > math.MaxUint32 {
-		return nil, fmt.Errorf("wacogo/witgen: liftFlatListU64: elem: bad memory read")
-	}
-	buf_, ok_ := callee.Memory().Read(ptr_, uint32(n_))
-	if !ok_ {
-		return nil, fmt.Errorf("wacogo/witgen: liftFlatListU64: elem: bad memory read")
-	}
-	for i_ := range out_ {
-		o_ := i_ * 8
-		out_[i_] = binary.LittleEndian.Uint64(buf_[o_:])
-	}
-	return out_, nil
-}
-
 func liftMemListU64(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, w_ *primlistsWrapper, ty wacogo.Type, ptr uint32) ([]uint64, error) {
 	lstT_ := ty.(wacogo.TypeList)
 	_ = lstT_
@@ -2349,6 +1354,9 @@ func liftMemListU64(ctx context.Context, caller, callee *host.CallContext, h *ho
 		return nil, fmt.Errorf("wacogo/witgen: liftMemListU64: list len: bad memory read")
 	} else {
 		ln_ = tmp_
+	}
+	if err_ := host.CheckListRange(callee.Memory(), lptr_, ln_, 8, 8); err_ != nil {
+		return nil, err_
 	}
 	out_ := make([]uint64, ln_)
 	n_ := uint64(ln_) * 8
@@ -2369,6 +1377,9 @@ func liftMemListU64(ctx context.Context, caller, callee *host.CallContext, h *ho
 func lowerFlatListU64(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, stack, v []uint64) error {
 	lstT_ := ty.(wacogo.TypeList)
 	_ = lstT_
+	if err_ := host.CheckListSize(uint64(len(v)), 8); err_ != nil {
+		return err_
+	}
 	ln_ := uint32(len(v))
 	ptr_, err_ := callee.Realloc(ctx, 0, 0, 8, ln_*8)
 	if err_ != nil {
@@ -2391,217 +1402,20 @@ func lowerFlatListU64(ctx context.Context, caller, callee *host.CallContext, h *
 	return nil
 }
 
-func lowerMemListU64(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, ptr uint32, v []uint64) error {
-	lstT_ := ty.(wacogo.TypeList)
-	_ = lstT_
-	ln_ := uint32(len(v))
-	lptr_, err_ := callee.Realloc(ctx, 0, 0, 8, ln_*8)
-	if err_ != nil {
-		return fmt.Errorf("wacogo/witgen: lowerMemListU64: realloc failed: %w", err_)
-	}
-	n_ := uint64(ln_) * 8
-	if n_ > math.MaxUint32 {
-		return fmt.Errorf("wacogo/witgen: lowerMemListU64: list elem: bad memory write")
-	}
-	buf_, ok_ := callee.Memory().Read(lptr_, uint32(n_))
-	if !ok_ {
-		return fmt.Errorf("wacogo/witgen: lowerMemListU64: list elem: bad memory write")
-	}
-	for i_, e_ := range v {
-		o_ := i_ * 8
-		binary.LittleEndian.PutUint64(buf_[o_:], e_)
-	}
-	if ok_ := callee.Memory().WriteUint32Le(ptr, lptr_); !ok_ {
-		return fmt.Errorf("wacogo/witgen: lowerMemListU64: list ptr: bad memory write")
-	}
-	if ok_ := callee.Memory().WriteUint32Le(ptr+4, ln_); !ok_ {
-		return fmt.Errorf("wacogo/witgen: lowerMemListU64: list len: bad memory write")
-	}
-	return nil
-}
-
 func toGoFlatListU8(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, stack []uint64) ([]uint8, error) {
-	lstT_ := ty.(wacogo.TypeList)
-	_ = lstT_
-	ptr_ := uint32(stack[0])
-	ln_ := uint32(stack[1])
-	out_ := make([]uint8, ln_)
-	n_ := uint64(ln_) * 1
-	if n_ > math.MaxUint32 {
-		return nil, fmt.Errorf("wacogo/witgen: toGoFlatListU8: elem: bad memory read")
-	}
-	buf_, ok_ := cc.Memory().Read(ptr_, uint32(n_))
-	if !ok_ {
-		return nil, fmt.Errorf("wacogo/witgen: toGoFlatListU8: elem: bad memory read")
-	}
-	copy(out_, buf_)
-	return out_, nil
-}
-
-func toGoMemListU8(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, ptr uint32) ([]uint8, error) {
-	lstT_ := ty.(wacogo.TypeList)
-	_ = lstT_
-	var lptr_ uint32
-	if tmp_, ok_ := cc.Memory().ReadUint32Le(ptr); !ok_ {
-		return nil, fmt.Errorf("wacogo/witgen: toGoMemListU8: list ptr: bad memory read")
-	} else {
-		lptr_ = tmp_
-	}
-	var ln_ uint32
-	if tmp_, ok_ := cc.Memory().ReadUint32Le(ptr + 4); !ok_ {
-		return nil, fmt.Errorf("wacogo/witgen: toGoMemListU8: list len: bad memory read")
-	} else {
-		ln_ = tmp_
-	}
-	out_ := make([]uint8, ln_)
-	n_ := uint64(ln_) * 1
-	if n_ > math.MaxUint32 {
-		return nil, fmt.Errorf("wacogo/witgen: toGoMemListU8: list elem: bad memory read")
-	}
-	buf_, ok_ := cc.Memory().Read(lptr_, uint32(n_))
-	if !ok_ {
-		return nil, fmt.Errorf("wacogo/witgen: toGoMemListU8: list elem: bad memory read")
-	}
-	copy(out_, buf_)
-	return out_, nil
-}
-
-func fromGoFlatListU8(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, stack []uint64, v []uint8) error {
-	ln_ := uint32(len(v))
-	ptr_, err_ := cc.Realloc(ctx, 0, 0, 1, ln_*1)
-	if err_ != nil {
-		return fmt.Errorf("wacogo/witgen: fromGoFlatListU8: realloc failed: %w", err_)
-	}
-	n_ := uint64(ln_) * 1
-	if n_ > math.MaxUint32 {
-		return fmt.Errorf("wacogo/witgen: fromGoFlatListU8: list elem: bad memory write")
-	}
-	buf_, ok_ := cc.Memory().Read(ptr_, uint32(n_))
-	if !ok_ {
-		return fmt.Errorf("wacogo/witgen: fromGoFlatListU8: list elem: bad memory write")
-	}
-	copy(buf_, v)
-	stack[0] = uint64(ptr_)
-	stack[1] = uint64(ln_)
-	return nil
+	return host.LiftBytes[[]uint8](cc.Memory(), uint32(stack[0]), uint32(stack[1]))
 }
 
 func fromGoMemListU8(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ptr uint32, v []uint8) error {
-	ln_ := uint32(len(v))
-	lptr_, err_ := cc.Realloc(ctx, 0, 0, 1, ln_*1)
-	if err_ != nil {
-		return fmt.Errorf("wacogo/witgen: fromGoMemListU8: realloc failed: %w", err_)
-	}
-	n_ := uint64(ln_) * 1
-	if n_ > math.MaxUint32 {
-		return fmt.Errorf("wacogo/witgen: fromGoMemListU8: list elem: bad memory write")
-	}
-	buf_, ok_ := cc.Memory().Read(lptr_, uint32(n_))
-	if !ok_ {
-		return fmt.Errorf("wacogo/witgen: fromGoMemListU8: list elem: bad memory write")
-	}
-	copy(buf_, v)
-	if ok_ := cc.Memory().WriteUint32Le(ptr, lptr_); !ok_ {
-		return fmt.Errorf("wacogo/witgen: fromGoMemListU8: list ptr: bad memory write")
-	}
-	if ok_ := cc.Memory().WriteUint32Le(ptr+4, ln_); !ok_ {
-		return fmt.Errorf("wacogo/witgen: fromGoMemListU8: list len: bad memory write")
-	}
-	return nil
-}
-
-func liftFlatListU8(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, w_ *primlistsWrapper, ty wacogo.Type, stack []uint64) ([]uint8, error) {
-	lstT_ := ty.(wacogo.TypeList)
-	_ = lstT_
-	ptr_ := uint32(stack[0])
-	ln_ := uint32(stack[1])
-	out_ := make([]uint8, ln_)
-	n_ := uint64(ln_) * 1
-	if n_ > math.MaxUint32 {
-		return nil, fmt.Errorf("wacogo/witgen: liftFlatListU8: elem: bad memory read")
-	}
-	buf_, ok_ := callee.Memory().Read(ptr_, uint32(n_))
-	if !ok_ {
-		return nil, fmt.Errorf("wacogo/witgen: liftFlatListU8: elem: bad memory read")
-	}
-	copy(out_, buf_)
-	return out_, nil
+	return host.LowerBytesAt(ctx, cc, ptr, []byte(v))
 }
 
 func liftMemListU8(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, w_ *primlistsWrapper, ty wacogo.Type, ptr uint32) ([]uint8, error) {
-	lstT_ := ty.(wacogo.TypeList)
-	_ = lstT_
-	var lptr_ uint32
-	if tmp_, ok_ := callee.Memory().ReadUint32Le(ptr); !ok_ {
-		return nil, fmt.Errorf("wacogo/witgen: liftMemListU8: list ptr: bad memory read")
-	} else {
-		lptr_ = tmp_
-	}
-	var ln_ uint32
-	if tmp_, ok_ := callee.Memory().ReadUint32Le(ptr + 4); !ok_ {
-		return nil, fmt.Errorf("wacogo/witgen: liftMemListU8: list len: bad memory read")
-	} else {
-		ln_ = tmp_
-	}
-	out_ := make([]uint8, ln_)
-	n_ := uint64(ln_) * 1
-	if n_ > math.MaxUint32 {
-		return nil, fmt.Errorf("wacogo/witgen: liftMemListU8: list elem: bad memory read")
-	}
-	buf_, ok_ := callee.Memory().Read(lptr_, uint32(n_))
-	if !ok_ {
-		return nil, fmt.Errorf("wacogo/witgen: liftMemListU8: list elem: bad memory read")
-	}
-	copy(out_, buf_)
-	return out_, nil
+	return host.LiftBytesAt[[]uint8](callee.Memory(), ptr)
 }
 
 func lowerFlatListU8(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, stack []uint64, v []uint8) error {
-	lstT_ := ty.(wacogo.TypeList)
-	_ = lstT_
-	ln_ := uint32(len(v))
-	ptr_, err_ := callee.Realloc(ctx, 0, 0, 1, ln_*1)
-	if err_ != nil {
-		return fmt.Errorf("wacogo/witgen: lowerFlatListU8: realloc failed: %w", err_)
-	}
-	n_ := uint64(ln_) * 1
-	if n_ > math.MaxUint32 {
-		return fmt.Errorf("wacogo/witgen: lowerFlatListU8: list elem: bad memory write")
-	}
-	buf_, ok_ := callee.Memory().Read(ptr_, uint32(n_))
-	if !ok_ {
-		return fmt.Errorf("wacogo/witgen: lowerFlatListU8: list elem: bad memory write")
-	}
-	copy(buf_, v)
-	stack[0] = uint64(ptr_)
-	stack[1] = uint64(ln_)
-	return nil
-}
-
-func lowerMemListU8(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, ptr uint32, v []uint8) error {
-	lstT_ := ty.(wacogo.TypeList)
-	_ = lstT_
-	ln_ := uint32(len(v))
-	lptr_, err_ := callee.Realloc(ctx, 0, 0, 1, ln_*1)
-	if err_ != nil {
-		return fmt.Errorf("wacogo/witgen: lowerMemListU8: realloc failed: %w", err_)
-	}
-	n_ := uint64(ln_) * 1
-	if n_ > math.MaxUint32 {
-		return fmt.Errorf("wacogo/witgen: lowerMemListU8: list elem: bad memory write")
-	}
-	buf_, ok_ := callee.Memory().Read(lptr_, uint32(n_))
-	if !ok_ {
-		return fmt.Errorf("wacogo/witgen: lowerMemListU8: list elem: bad memory write")
-	}
-	copy(buf_, v)
-	if ok_ := callee.Memory().WriteUint32Le(ptr, lptr_); !ok_ {
-		return fmt.Errorf("wacogo/witgen: lowerMemListU8: list ptr: bad memory write")
-	}
-	if ok_ := callee.Memory().WriteUint32Le(ptr+4, ln_); !ok_ {
-		return fmt.Errorf("wacogo/witgen: lowerMemListU8: list len: bad memory write")
-	}
-	return nil
+	return host.LowerBytes(ctx, callee, stack, []byte(v))
 }
 
 func wrapRevBool(f *Factory) host.Func {
@@ -2617,13 +1431,13 @@ func wrapRevBool(f *Factory) host.Func {
 			}
 			xs = v_
 		}
-		result_, implErr_ := state_.impl.RevBool(ctx, xs)
-		if implErr_ != nil {
-			return fmt.Errorf("wacogo/witgen: rev-bool: impl returned error: %w", implErr_)
-		}
 		outPtr_, rerr_ := cc.Realloc(ctx, 0, 0, 4, 8)
 		if rerr_ != nil {
 			return fmt.Errorf("wacogo/witgen: rev-bool: realloc failed: %w", rerr_)
+		}
+		result_, implErr_ := state_.impl.RevBool(ctx, xs)
+		if implErr_ != nil {
+			return fmt.Errorf("wacogo/witgen: rev-bool: impl returned error: %w", implErr_)
 		}
 		if err_ := fromGoMemListBool(ctx, cc, h, outPtr_, result_); err_ != nil {
 			return err_
@@ -2646,13 +1460,13 @@ func wrapRevChar(f *Factory) host.Func {
 			}
 			xs = v_
 		}
-		result_, implErr_ := state_.impl.RevChar(ctx, xs)
-		if implErr_ != nil {
-			return fmt.Errorf("wacogo/witgen: rev-char: impl returned error: %w", implErr_)
-		}
 		outPtr_, rerr_ := cc.Realloc(ctx, 0, 0, 4, 8)
 		if rerr_ != nil {
 			return fmt.Errorf("wacogo/witgen: rev-char: realloc failed: %w", rerr_)
+		}
+		result_, implErr_ := state_.impl.RevChar(ctx, xs)
+		if implErr_ != nil {
+			return fmt.Errorf("wacogo/witgen: rev-char: impl returned error: %w", implErr_)
 		}
 		if err_ := fromGoMemListChar(ctx, cc, h, outPtr_, result_); err_ != nil {
 			return err_
@@ -2675,13 +1489,13 @@ func wrapRevF32(f *Factory) host.Func {
 			}
 			xs = v_
 		}
-		result_, implErr_ := state_.impl.RevF32(ctx, xs)
-		if implErr_ != nil {
-			return fmt.Errorf("wacogo/witgen: rev-f32: impl returned error: %w", implErr_)
-		}
 		outPtr_, rerr_ := cc.Realloc(ctx, 0, 0, 4, 8)
 		if rerr_ != nil {
 			return fmt.Errorf("wacogo/witgen: rev-f32: realloc failed: %w", rerr_)
+		}
+		result_, implErr_ := state_.impl.RevF32(ctx, xs)
+		if implErr_ != nil {
+			return fmt.Errorf("wacogo/witgen: rev-f32: impl returned error: %w", implErr_)
 		}
 		if err_ := fromGoMemListF32(ctx, cc, h, outPtr_, result_); err_ != nil {
 			return err_
@@ -2704,13 +1518,13 @@ func wrapRevF64(f *Factory) host.Func {
 			}
 			xs = v_
 		}
-		result_, implErr_ := state_.impl.RevF64(ctx, xs)
-		if implErr_ != nil {
-			return fmt.Errorf("wacogo/witgen: rev-f64: impl returned error: %w", implErr_)
-		}
 		outPtr_, rerr_ := cc.Realloc(ctx, 0, 0, 4, 8)
 		if rerr_ != nil {
 			return fmt.Errorf("wacogo/witgen: rev-f64: realloc failed: %w", rerr_)
+		}
+		result_, implErr_ := state_.impl.RevF64(ctx, xs)
+		if implErr_ != nil {
+			return fmt.Errorf("wacogo/witgen: rev-f64: impl returned error: %w", implErr_)
 		}
 		if err_ := fromGoMemListF64(ctx, cc, h, outPtr_, result_); err_ != nil {
 			return err_
@@ -2733,13 +1547,13 @@ func wrapRevS16(f *Factory) host.Func {
 			}
 			xs = v_
 		}
-		result_, implErr_ := state_.impl.RevS16(ctx, xs)
-		if implErr_ != nil {
-			return fmt.Errorf("wacogo/witgen: rev-s16: impl returned error: %w", implErr_)
-		}
 		outPtr_, rerr_ := cc.Realloc(ctx, 0, 0, 4, 8)
 		if rerr_ != nil {
 			return fmt.Errorf("wacogo/witgen: rev-s16: realloc failed: %w", rerr_)
+		}
+		result_, implErr_ := state_.impl.RevS16(ctx, xs)
+		if implErr_ != nil {
+			return fmt.Errorf("wacogo/witgen: rev-s16: impl returned error: %w", implErr_)
 		}
 		if err_ := fromGoMemListS16(ctx, cc, h, outPtr_, result_); err_ != nil {
 			return err_
@@ -2762,13 +1576,13 @@ func wrapRevS32(f *Factory) host.Func {
 			}
 			xs = v_
 		}
-		result_, implErr_ := state_.impl.RevS32(ctx, xs)
-		if implErr_ != nil {
-			return fmt.Errorf("wacogo/witgen: rev-s32: impl returned error: %w", implErr_)
-		}
 		outPtr_, rerr_ := cc.Realloc(ctx, 0, 0, 4, 8)
 		if rerr_ != nil {
 			return fmt.Errorf("wacogo/witgen: rev-s32: realloc failed: %w", rerr_)
+		}
+		result_, implErr_ := state_.impl.RevS32(ctx, xs)
+		if implErr_ != nil {
+			return fmt.Errorf("wacogo/witgen: rev-s32: impl returned error: %w", implErr_)
 		}
 		if err_ := fromGoMemListS32(ctx, cc, h, outPtr_, result_); err_ != nil {
 			return err_
@@ -2791,13 +1605,13 @@ func wrapRevS64(f *Factory) host.Func {
 			}
 			xs = v_
 		}
-		result_, implErr_ := state_.impl.RevS64(ctx, xs)
-		if implErr_ != nil {
-			return fmt.Errorf("wacogo/witgen: rev-s64: impl returned error: %w", implErr_)
-		}
 		outPtr_, rerr_ := cc.Realloc(ctx, 0, 0, 4, 8)
 		if rerr_ != nil {
 			return fmt.Errorf("wacogo/witgen: rev-s64: realloc failed: %w", rerr_)
+		}
+		result_, implErr_ := state_.impl.RevS64(ctx, xs)
+		if implErr_ != nil {
+			return fmt.Errorf("wacogo/witgen: rev-s64: impl returned error: %w", implErr_)
 		}
 		if err_ := fromGoMemListS64(ctx, cc, h, outPtr_, result_); err_ != nil {
 			return err_
@@ -2820,13 +1634,13 @@ func wrapRevS8(f *Factory) host.Func {
 			}
 			xs = v_
 		}
-		result_, implErr_ := state_.impl.RevS8(ctx, xs)
-		if implErr_ != nil {
-			return fmt.Errorf("wacogo/witgen: rev-s8: impl returned error: %w", implErr_)
-		}
 		outPtr_, rerr_ := cc.Realloc(ctx, 0, 0, 4, 8)
 		if rerr_ != nil {
 			return fmt.Errorf("wacogo/witgen: rev-s8: realloc failed: %w", rerr_)
+		}
+		result_, implErr_ := state_.impl.RevS8(ctx, xs)
+		if implErr_ != nil {
+			return fmt.Errorf("wacogo/witgen: rev-s8: impl returned error: %w", implErr_)
 		}
 		if err_ := fromGoMemListS8(ctx, cc, h, outPtr_, result_); err_ != nil {
 			return err_
@@ -2849,13 +1663,13 @@ func wrapRevU16(f *Factory) host.Func {
 			}
 			xs = v_
 		}
-		result_, implErr_ := state_.impl.RevU16(ctx, xs)
-		if implErr_ != nil {
-			return fmt.Errorf("wacogo/witgen: rev-u16: impl returned error: %w", implErr_)
-		}
 		outPtr_, rerr_ := cc.Realloc(ctx, 0, 0, 4, 8)
 		if rerr_ != nil {
 			return fmt.Errorf("wacogo/witgen: rev-u16: realloc failed: %w", rerr_)
+		}
+		result_, implErr_ := state_.impl.RevU16(ctx, xs)
+		if implErr_ != nil {
+			return fmt.Errorf("wacogo/witgen: rev-u16: impl returned error: %w", implErr_)
 		}
 		if err_ := fromGoMemListU16(ctx, cc, h, outPtr_, result_); err_ != nil {
 			return err_
@@ -2878,13 +1692,13 @@ func wrapRevU32(f *Factory) host.Func {
 			}
 			xs = v_
 		}
-		result_, implErr_ := state_.impl.RevU32(ctx, xs)
-		if implErr_ != nil {
-			return fmt.Errorf("wacogo/witgen: rev-u32: impl returned error: %w", implErr_)
-		}
 		outPtr_, rerr_ := cc.Realloc(ctx, 0, 0, 4, 8)
 		if rerr_ != nil {
 			return fmt.Errorf("wacogo/witgen: rev-u32: realloc failed: %w", rerr_)
+		}
+		result_, implErr_ := state_.impl.RevU32(ctx, xs)
+		if implErr_ != nil {
+			return fmt.Errorf("wacogo/witgen: rev-u32: impl returned error: %w", implErr_)
 		}
 		if err_ := fromGoMemListU32(ctx, cc, h, outPtr_, result_); err_ != nil {
 			return err_
@@ -2907,13 +1721,13 @@ func wrapRevU64(f *Factory) host.Func {
 			}
 			xs = v_
 		}
-		result_, implErr_ := state_.impl.RevU64(ctx, xs)
-		if implErr_ != nil {
-			return fmt.Errorf("wacogo/witgen: rev-u64: impl returned error: %w", implErr_)
-		}
 		outPtr_, rerr_ := cc.Realloc(ctx, 0, 0, 4, 8)
 		if rerr_ != nil {
 			return fmt.Errorf("wacogo/witgen: rev-u64: realloc failed: %w", rerr_)
+		}
+		result_, implErr_ := state_.impl.RevU64(ctx, xs)
+		if implErr_ != nil {
+			return fmt.Errorf("wacogo/witgen: rev-u64: impl returned error: %w", implErr_)
 		}
 		if err_ := fromGoMemListU64(ctx, cc, h, outPtr_, result_); err_ != nil {
 			return err_
@@ -2936,13 +1750,13 @@ func wrapRevU8(f *Factory) host.Func {
 			}
 			xs = v_
 		}
-		result_, implErr_ := state_.impl.RevU8(ctx, xs)
-		if implErr_ != nil {
-			return fmt.Errorf("wacogo/witgen: rev-u8: impl returned error: %w", implErr_)
-		}
 		outPtr_, rerr_ := cc.Realloc(ctx, 0, 0, 4, 8)
 		if rerr_ != nil {
 			return fmt.Errorf("wacogo/witgen: rev-u8: realloc failed: %w", rerr_)
+		}
+		result_, implErr_ := state_.impl.RevU8(ctx, xs)
+		if implErr_ != nil {
+			return fmt.Errorf("wacogo/witgen: rev-u8: impl returned error: %w", implErr_)
 		}
 		if err_ := fromGoMemListU8(ctx, cc, h, outPtr_, result_); err_ != nil {
 			return err_

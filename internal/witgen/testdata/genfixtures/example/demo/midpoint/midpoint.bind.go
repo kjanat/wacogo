@@ -75,29 +75,6 @@ func toGoFlatPoint(ctx context.Context, cc *host.CallContext, h *host.ComponentI
 	return v_, nil
 }
 
-func toGoMemPoint(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, ptr uint32) (Point, error) {
-	var v_ Point
-	recT_ := ty.(wacogo.TypeRecord)
-	_ = recT_
-	if tmp_, ok_ := cc.Memory().ReadUint32Le(ptr); !ok_ {
-		return Point{}, fmt.Errorf("wacogo/witgen: toGoMemPoint: field X: bad memory read")
-	} else {
-		v_.X = tmp_
-	}
-	if tmp_, ok_ := cc.Memory().ReadUint32Le(ptr + 4); !ok_ {
-		return Point{}, fmt.Errorf("wacogo/witgen: toGoMemPoint: field Y: bad memory read")
-	} else {
-		v_.Y = tmp_
-	}
-	return v_, nil
-}
-
-func fromGoFlatPoint(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, stack []uint64, v Point) error {
-	stack[0] = uint64(v.X)
-	stack[1] = uint64(v.Y)
-	return nil
-}
-
 func fromGoMemPoint(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ptr uint32, v Point) error {
 	if ok_ := cc.Memory().WriteUint32Le(ptr, v.X); !ok_ {
 		return fmt.Errorf("wacogo/witgen: fromGoMemPoint: field X: bad memory write")
@@ -106,15 +83,6 @@ func fromGoMemPoint(ctx context.Context, cc *host.CallContext, h *host.Component
 		return fmt.Errorf("wacogo/witgen: fromGoMemPoint: field Y: bad memory write")
 	}
 	return nil
-}
-
-func liftFlatPoint(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, w_ *midpointWrapper, ty wacogo.Type, stack []uint64) (Point, error) {
-	var v_ Point
-	recT_ := ty.(wacogo.TypeRecord)
-	_ = recT_
-	v_.X = uint32(stack[0])
-	v_.Y = uint32(stack[1])
-	return v_, nil
 }
 
 func liftMemPoint(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, w_ *midpointWrapper, ty wacogo.Type, ptr uint32) (Point, error) {
@@ -142,18 +110,6 @@ func lowerFlatPoint(ctx context.Context, caller, callee *host.CallContext, h *ho
 	return nil
 }
 
-func lowerMemPoint(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, ptr uint32, v Point) error {
-	recT_ := ty.(wacogo.TypeRecord)
-	_ = recT_
-	if ok_ := callee.Memory().WriteUint32Le(ptr, v.X); !ok_ {
-		return fmt.Errorf("wacogo/witgen: lowerMemPoint: field X: bad memory write")
-	}
-	if ok_ := callee.Memory().WriteUint32Le(ptr+4, v.Y); !ok_ {
-		return fmt.Errorf("wacogo/witgen: lowerMemPoint: field Y: bad memory write")
-	}
-	return nil
-}
-
 func wrapAvg(f *Factory) host.Func {
 	return func(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, stack []uint64) error {
 		state_ := h.UserState().(*instanceState)
@@ -175,13 +131,13 @@ func wrapAvg(f *Factory) host.Func {
 			}
 			b = v_
 		}
-		result_, implErr_ := state_.impl.Avg(ctx, a, b)
-		if implErr_ != nil {
-			return fmt.Errorf("wacogo/witgen: avg: impl returned error: %w", implErr_)
-		}
 		outPtr_, rerr_ := cc.Realloc(ctx, 0, 0, 4, 8)
 		if rerr_ != nil {
 			return fmt.Errorf("wacogo/witgen: avg: realloc failed: %w", rerr_)
+		}
+		result_, implErr_ := state_.impl.Avg(ctx, a, b)
+		if implErr_ != nil {
+			return fmt.Errorf("wacogo/witgen: avg: impl returned error: %w", implErr_)
 		}
 		if err_ := fromGoMemPoint(ctx, cc, h, outPtr_, result_); err_ != nil {
 			return err_

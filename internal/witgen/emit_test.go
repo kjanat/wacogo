@@ -47,7 +47,7 @@ func TestEmitBindFile_BoolResults(t *testing.T) {
 	if err != nil {
 		t.Fatalf("LowerWorld: %v", err)
 	}
-	out, err := emitBindFile(pkg.Interfaces[0], "bool_results.wit")
+	out, err := emitBindFile(pkg.Interfaces[0], "bool_results.wit", nil)
 	if err != nil {
 		t.Fatalf("emitBindFile: %v", err)
 	}
@@ -84,7 +84,7 @@ func TestEmitBindFile_Add(t *testing.T) {
 	if err != nil {
 		t.Fatalf("LowerWorld: %v", err)
 	}
-	out, err := emitBindFile(pkg.Interfaces[0], "add.wit")
+	out, err := emitBindFile(pkg.Interfaces[0], "add.wit", nil)
 	if err != nil {
 		t.Fatalf("emitBindFile: %v", err)
 	}

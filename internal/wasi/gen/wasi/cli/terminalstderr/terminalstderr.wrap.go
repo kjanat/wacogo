@@ -23,7 +23,7 @@ type terminalStderrWrapper struct {
 // handles minted by callee during those calls.
 func WrapInstance(caller *host.ComponentInstance, callee *wacogo.ComponentInstance) TerminalStderr {
 	w_ := &terminalStderrWrapper{callerInst: caller}
-	w_.fnGetTerminalStderr = host.WrapExportedFunc(callee.ExportedFunc("get-terminal-stderr"))
+	w_.fnGetTerminalStderr = host.LookupExport(callee, "get-terminal-stderr")
 	return w_
 }
 
