@@ -36,14 +36,15 @@ hello, world!
 This is printed immediately
 This is printed after a 1 ms delay
 This is printed immediately after awaiting the promise
-httpbin response: {
 ```
 
-`wrapper.js` catches every exception and prints `Error evaluating code:` to
-stderr, so a failing script still exits with status 0.
+The last step prints the httpbin response or logs a fetch error if the service
+is unavailable. The CLI treats the wrapper's `Error evaluating code:` diagnostic
+on stderr as failure. Exceptions in later timer callbacks can appear without
+that prefix and may leave the exit status unchanged.
 
 ## Test
 
 ```sh
-go test ./examples/jsinterp
+go test -count=1 ./examples/jsinterp
 ```

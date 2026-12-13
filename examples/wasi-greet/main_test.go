@@ -38,6 +38,7 @@ func TestRun(t *testing.T) {
 		want       string
 		wantErr    string
 	}{
+		{name: "HostAndClock", exportSpec: "host-name", want: "Alice"},
 		{name: "NestedExport", exportSpec: "example:people/greet#greeting", want: "hello, Bob"},
 		{name: "TopLevelExport", exportSpec: "greeting", want: "hello, Bob"},
 		{name: "MissingTopLevelExport", exportSpec: "farewell", wantErr: `no exported func "farewell" on component`},
@@ -64,5 +65,13 @@ func TestRun(t *testing.T) {
 				t.Errorf("got %q, want %q", got, c.want)
 			}
 		})
+	}
+}
+
+func TestLongName(t *testing.T) {
+	name := strings.Repeat("ø", 33000)
+	got, err := run(t.Context(), bytes.NewReader(greetComponent(t)), name, "greeting", &wasi.Config{Stdin: strings.NewReader(""), Stdout: io.Discard, Stderr: io.Discard})
+	if err != nil || got != "hello, "+name {
+		t.Fatalf("length %d, err %v", len(got), err)
 	}
 }

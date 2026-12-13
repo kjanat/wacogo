@@ -1,19 +1,29 @@
 (component
-  (import "example:people/people" (instance
+  (import "example:people/people" (instance $people
     (export "person" (type $person (sub resource)))
+    (export "[constructor]person" (func (result (own $person))))
     (export "[method]person.get-name" (func (param "self" (borrow $person)) (result string)))
   ))
+  (import "wasi:clocks/monotonic-clock@0.2.8" (instance $clock
+    (export "now" (func (result u64)))))
+  (alias export $people "person" (type $p))
   (core module $m
     (memory (export "mem") 1)
     (global $next (mut i32) (i32.const 1024))
     (data (i32.const 16) "hello, ")
     (func $realloc (export "realloc") (param i32 i32) (param $align i32) (param $size i32) (result i32)
-      (local $p i32)
+      (local $p i32) (local $pages i32)
       (local.set $p
         (i32.and
           (i32.add (global.get $next) (i32.sub (local.get $align) (i32.const 1)))
           (i32.sub (i32.const 0) (local.get $align))))
       (global.set $next (i32.add (local.get $p) (local.get $size)))
+      (if (i32.lt_u (global.get $next) (local.get $p)) (then unreachable))
+      (local.set $pages (i32.wrap_i64 (i64.shr_u
+        (i64.add (i64.extend_i32_u (global.get $next)) (i64.const 65535)) (i64.const 16))))
+      (if (i32.gt_u (local.get $pages) (memory.size))
+        (then (if (i32.eq (memory.grow (i32.sub (local.get $pages) (memory.size))) (i32.const -1))
+          (then unreachable))))
       (local.get $p))
     (func (export "greeting") (param $ptr i32) (param $len i32) (result i32)
       (local $out i32) (local $ret i32)
@@ -34,4 +44,25 @@
   (instance $greet (export "greeting" (func $greeting)))
   (export "example:people/greet" (instance $greet))
   (export "greeting" (func $greeting))
+
+  (core func $new (canon lower (func $people "[constructor]person")))
+  (core func $get (canon lower (func $people "[method]person.get-name") (memory $mem) (realloc $realloc)))
+  (core func $drop (canon resource.drop $p))
+  (core func $now (canon lower (func $clock "now")))
+  (core module $lookup
+    (import "" "new" (func $new (result i32)))
+    (import "" "get" (func $get (param i32 i32)))
+    (import "" "drop" (func $drop (param i32)))
+    (import "" "now" (func $now (result i64)))
+    (func (export "host-name") (param i32 i32) (result i32) (local $h i32)
+      (drop (call $now))
+      (local.set $h (call $new))
+      (call $get (local.get $h) (i32.const 32))
+      (call $drop (local.get $h))
+      (i32.const 32)))
+  (core instance $imports (export "new" (func $new)) (export "get" (func $get))
+    (export "drop" (func $drop)) (export "now" (func $now)))
+  (core instance $lookup-i (instantiate $lookup (with "" (instance $imports))))
+  (func (export "host-name") (param "name" string) (result string)
+    (canon lift (core func $lookup-i "host-name") (memory $mem) (realloc $realloc)))
 )

@@ -9,10 +9,6 @@ import (
 	streams "github.com/kjanat/wacogo/examples/host-imports/gen/example/host-imports/streams"
 )
 
-// TestHostImports_CrossPackageMint smoke-tests instantiation of both
-// host components. The actual cross-package mint via
-// NewDataStreamHandleIn(definer, impl) requires a live wasm trampoline
-// call; this test only exercises factory wiring.
 func TestHostImports_CrossPackageMint(t *testing.T) {
 	ctx := context.Background()
 	e := wacogo.NewEngine(ctx)
@@ -43,14 +39,8 @@ func TestHostImports_CrossPackageMint(t *testing.T) {
 	}
 	defer fsInst.Close(ctx)
 
-	ds, err := fsImpl.Open(ctx, 42)
-	if err != nil {
-		t.Fatalf("Open: %v", err)
-	}
-	if ds == nil {
-		t.Fatal("Open returned nil")
-	}
-	if err := ds.Drop(ctx); err != nil {
-		t.Fatalf("Drop: %v", err)
+	before, after, err := exercise(ctx, fsInst)
+	if err != nil || before != 42 || after != 100 {
+		t.Fatal(before, after, err)
 	}
 }

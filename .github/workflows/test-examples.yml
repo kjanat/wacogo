@@ -35,7 +35,7 @@ jobs:
         run: wasm-tools parse examples/wasi-greet/guest/greet.wat -o "${RUNNER_TEMP}/greet.wasm"
       - name: Test the examples
         env: { PYTHON_JSON_COMPONENT: "${{ runner.temp }}/python-json.wasm" }
-        run: go test -v ./examples/...
+        run: go test -count=1 -v ./examples/...
       - name: Run calculator
         run: |
           go run ./examples/calculator > "${RUNNER_TEMP}/calculator.out"
@@ -43,11 +43,12 @@ jobs:
       - name: Run host-imports
         run: |
           go run ./examples/host-imports > "${RUNNER_TEMP}/host-imports.out"
-          diff "${RUNNER_TEMP}/host-imports.out" <(printf 'minted unbound data-stream handle\ndropped handle\n')
+          diff "${RUNNER_TEMP}/host-imports.out" <(printf 'opened seed: 42\nafter write: 100\n')
       - name: Run jsinterp
         run: |
-          go run ./examples/jsinterp examples/jsinterp/script.js | tee "${RUNNER_TEMP}/jsinterp.out"
-          grep -qx 'This is printed immediately after awaiting the promise' "${RUNNER_TEMP}/jsinterp.out"
+          printf '%s\n' 'await new Promise(resolve => setTimeout(resolve, 1)); console.log("ready")' > "${RUNNER_TEMP}/offline.js"
+          go run ./examples/jsinterp "${RUNNER_TEMP}/offline.js" > "${RUNNER_TEMP}/jsinterp.out"
+          diff "${RUNNER_TEMP}/jsinterp.out" <(printf 'ready\n')
       - name: Run python-json
         run: |
           printf '%s\n' '{"name":"café","valid":true}' | go run ./examples/python-json "${RUNNER_TEMP}/python-json.wasm" > "${RUNNER_TEMP}/python-json.out"
@@ -72,7 +73,8 @@ jobs:
           echo "JSINTERP_P3_WRAPPER=${JSINTERP_P3_WRAPPER}" >> "${GITHUB_ENV}"
           bash examples/jsinterp/p3/build.sh "${JSINTERP_P3_WRAPPER}"
       - name: Run QuickJS through Wacogo
-        run: go test -count=1 -v ./examples/jsinterp/p3
+        env: { JSINTERP_WRAPPER: "${{ env.JSINTERP_P3_WRAPPER }}" }
+        run: go test -count=1 -v ./examples/jsinterp ./examples/jsinterp/p3
       - name: Run jsinterp with the Preview 3 wrapper
         shell: bash
         env:

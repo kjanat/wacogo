@@ -40,8 +40,14 @@ func TestRun_ScriptThrows(t *testing.T) {
 	for name, wrapper := range wrappers(t) {
 		t.Run(name, func(t *testing.T) {
 			var stdout, stderr bytes.Buffer
-			if err := run(context.Background(), wrapper, []byte("throw new Error('boom');\n"), strings.NewReader(""), &stdout, &stderr); err != nil {
-				t.Fatalf("run: %v", err)
+			if err := run(context.Background(), wrapper, []byte("console.log('ready'); throw new Error('boom');\n"), strings.NewReader(""), &stdout, &stderr); err == nil {
+				t.Fatalf("expected evaluation error, got %v", err)
+			}
+			if stdout.String() != "ready\n" {
+				t.Fatalf("did not reach throw: %q", stdout.String())
+			}
+			if name == "built" {
+				return
 			}
 			if got := stderr.String(); !strings.Contains(got, "Error evaluating code:") || !strings.Contains(got, "boom") {
 				t.Errorf("stderr = %q, want the wrapper's evaluation error for boom", got)

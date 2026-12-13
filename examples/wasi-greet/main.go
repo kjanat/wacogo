@@ -69,6 +69,11 @@ func run(ctx context.Context, wasm io.Reader, name, exportSpec string, cfg *wasi
 
 	hb := e.NewHostBuilder("example:people/people")
 	personType := hb.AddResource("person", nil)
+	hb.AddFunction("[constructor]person", &host.FuncType{Results: []host.ResultDecl{{Type: personType.Own()}}}, func(_ context.Context, cc *host.CallContext, h *host.ComponentInstance, stack []uint64) error {
+		typ := h.Core().ExportedType("person").(*wacogo.TypeResource)
+		stack[0] = uint64(cc.IssueOwnHandle(typ, 1).HandleID())
+		return nil
+	})
 	hb.AddFunction("[method]person.get-name", &host.FuncType{
 		Params: []host.Param{
 			{
@@ -83,10 +88,21 @@ func run(ctx context.Context, wasm io.Reader, name, exportSpec string, cfg *wasi
 		},
 	}, func(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, stack []uint64) error {
 		name := "Alice"
-		ptr, _ := cc.Realloc(ctx, 0, 0, 1, uint32(len(name)))
-		cc.Memory().Write(ptr, []byte(name))
-		stack[0] = uint64(ptr)
-		stack[1] = uint64(len(name))
+		ptr, err := cc.Realloc(ctx, 0, 0, 1, uint32(len(name)))
+		if err != nil {
+			return err
+		}
+		if !cc.Memory().Write(ptr, []byte(name)) {
+			return fmt.Errorf("person name outside guest memory")
+		}
+		result, err := cc.Realloc(ctx, 0, 0, 4, 8)
+		if err != nil {
+			return err
+		}
+		if !cc.Memory().WriteUint32Le(result, ptr) || !cc.Memory().WriteUint32Le(result+4, uint32(len(name))) {
+			return fmt.Errorf("person result outside guest memory")
+		}
+		stack[0] = uint64(result)
 		return nil
 	})
 

@@ -9,12 +9,14 @@ stdio, and an `example:people/people` host instance:
 ```wit
 interface people {
   resource person {
+    constructor();
     get-name: func() -> string;
   }
 }
 ```
 
-`person.get-name` always returns `Alice`.
+The guest’s `host-name` export reads the WASI monotonic clock, constructs a
+person, calls `get-name`, and drops the handle. It returns `Alice`.
 
 ## Run
 
