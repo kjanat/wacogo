@@ -13,37 +13,34 @@ import (
 
 	"github.com/kjanat/wacogo/host"
 	"github.com/kjanat/wacogo/internal/async"
+	"github.com/kjanat/wacogo/internal/canon"
 	"github.com/kjanat/wacogo/internal/core"
 	httptypes "github.com/kjanat/wacogo/wasi/http/types"
 )
-
-// Uploads are staged while the guest is running. Never start a request with
-// a partial body, and bound storage even when the guest omits Content-Length.
-type httpUpload struct {
-	data             bytes.Buffer
-	closed, overflow bool
-}
-
-func (u *httpUpload) Write(data []byte) (int, error) {
-	if u.closed {
-		return 0, io.ErrClosedPipe
-	}
-	if len(data) > (8<<20)-u.data.Len() {
-		u.overflow = true
-		return 0, errors.New("wasi:http: upload exceeds 8 MiB")
-	}
-	return u.data.Write(data)
-}
-
-func (u *httpUpload) Close() error {
-	u.closed = true
-	return nil
-}
 
 type p3Request struct {
 	method, scheme, authority, path string
 	headers                         http.Header
 	body                            httpUpload
+	trailers                        *canon.HostFuture
+	sending                         bool
+}
+
+func (r *p3Request) Drop(context.Context) error {
+	if r.sending {
+		// client.send took ownership before releasing the guest handle.
+		return nil
+	}
+	return r.finish(httpConnectionTerminated)
+}
+
+func (r *p3Request) finish(code byte) error {
+	err := r.body.finish(code)
+	if r.trailers != nil {
+		err = errors.Join(err, r.trailers.Close())
+		r.trailers = nil
+	}
+	return err
 }
 
 type p3Response struct {
@@ -81,24 +78,25 @@ func newHTTPRequest(ctx context.Context, cc *host.CallContext, h *host.Component
 		req.headers.Add(entry.F0, string(entry.F1))
 	}
 	typ := cc.Instance().ExportedFunc("[static]request.new").Type()
-	// This client does not send request trailers. Drop their readable end so
-	// the producer can observe the consumer going away.
-	if err := s.Drop(uint32(stack[3]), futureType(typ.Params[2].Type), false); err != nil {
-		return err
-	}
 	if uint32(stack[4]) != 0 {
 		return errors.New("wasi:http: unsupported request options")
 	}
-	id := futureType(typ.Results[0].Type.(core.TypeTuple).Types[1])
-	var done uint32
+	var stream uint32
 	if uint32(stack[1]) != 0 {
-		done, err = s.WriteHTTPBody(uint32(stack[2]), &req.body, id)
-	} else {
-		req.body.closed = true
-		done, err = s.NewFuture(id, make([]byte, 40))
+		stream = uint32(stack[2])
+		if stream == 0 {
+			return errors.New("wasi:http: invalid upload stream")
+		}
 	}
+	req.body.budget = h.UserState().(*uploadBudget)
+	req.trailers, err = core.TakeHostFuture(h.Core(), s, uint32(stack[3]), typ.Params[2].Type.(core.TypeFuture))
 	if err != nil {
 		return err
+	}
+	id := futureType(typ.Results[0].Type.(core.TypeTuple).Types[1])
+	done, err := s.WriteHTTPBody(stream, &req.body, id)
+	if err != nil {
+		return errors.Join(err, req.Drop(ctx))
 	}
 	return writePair(ctx, cc, stack, httpOwn(cc, h, "request", req), done)
 }
@@ -185,57 +183,107 @@ func sendHTTP(types *host.ComponentInstance, client HTTPDoer) host.Func {
 		if err != nil {
 			return err
 		}
+		req.sending = true
 		if err = own.Drop(ctx); err != nil {
+			return errors.Join(err, req.finish(httpInternalError))
+		}
+		response, code, err := req.send(ctx, client)
+		if err != nil {
 			return err
 		}
 		var result [40]byte
-		fail := func(code byte) error {
+		if code != 0 {
 			result[0], result[8] = 1, code
-			return writeReturn(ctx, cc, stack, 8, result[:])
+		} else {
+			handle := httpOwn(cc, types, "response", &p3Response{response})
+			binary.LittleEndian.PutUint32(result[8:], handle)
 		}
-		if req.authority == "" {
-			return fail(19)
-		}
-		if !req.body.closed {
-			if err = async.WaitUntil(ctx, func() bool { return req.body.closed }); err != nil {
-				return err
-			}
-		}
-		if req.body.overflow {
-			return fail(17)
-		}
-		if length := req.headers.Get("Content-Length"); length != "" {
-			if length != strconv.Itoa(req.body.data.Len()) {
-				return fail(17)
-			}
-			req.headers.Del("Content-Length")
-		}
-		out, err := http.NewRequestWithContext(ctx, req.method, req.scheme+"://"+req.authority+req.path, bytes.NewReader(req.body.data.Bytes()))
-		if err != nil {
-			return fail(19)
-		}
-		out.Header = req.headers
-		response, err := awaitHTTP(ctx, client, out)
-		if err != nil {
-			if response != nil && response.Body != nil {
-				_ = response.Body.Close()
-			}
-			code, interrupted := httpFailure(ctx, err)
-			if interrupted != nil {
-				return interrupted
-			}
-			return fail(code)
-		}
-		if response == nil {
-			return fail(25)
-		}
-		if response.Body == nil {
-			response.Body = http.NoBody
-		}
-		handle := httpOwn(cc, types, "response", &p3Response{response})
-		binary.LittleEndian.PutUint32(result[8:], handle)
 		return writeReturn(ctx, cc, stack, 8, result[:])
 	}
+}
+
+// request.new uses the trailers future to distinguish a complete body from
+// an aborted one. A closed byte stream alone is insufficient, including when
+// the request has no Content-Length. Wait for either end to report failure.
+func (r *p3Request) waitUpload(ctx context.Context) (byte, error) {
+	for {
+		closed := r.body.isClosed()
+		if closed && r.body.failure != 0 {
+			return r.body.failure, nil
+		}
+		if r.trailers != nil && r.trailers.Ready() {
+			value, err := r.trailers.Await(ctx)
+			if err != nil {
+				return 0, err
+			}
+			r.trailers = nil
+			result := value.(*core.ValResult)
+			if !result.IsOk() {
+				return httpConnectionTerminated, nil
+			}
+			opt := result.Ok().(*core.ValOption)
+			if !opt.IsNone() {
+				// This client does not serialize trailer fields. Consume their
+				// owned resource rather than silently dropping the fields.
+				return httpProtocolError, opt.Val().(*core.ValOwnHandle).Drop(ctx)
+			}
+		}
+		if closed && r.trailers == nil {
+			return 0, nil
+		}
+		if err := async.WaitUntil(ctx, func() bool {
+			return !closed && r.body.isClosed() || r.trailers != nil && r.trailers.Ready()
+		}); err != nil {
+			return 0, err
+		}
+	}
+}
+
+func (r *p3Request) send(ctx context.Context, client HTTPDoer) (response *http.Response, code byte, err error) {
+	defer func() {
+		completion := code
+		if completion == 0 && response == nil {
+			completion = httpConnectionTerminated
+		}
+		if failure := r.finish(completion); failure != nil {
+			if response != nil && response.Body != nil {
+				failure = errors.Join(failure, response.Body.Close())
+			}
+			err = errors.Join(err, failure)
+		}
+	}()
+	if r.authority == "" {
+		return nil, httpInvalidURI, nil
+	}
+	if code, err = r.waitUpload(ctx); err != nil || code != 0 {
+		return nil, code, err
+	}
+	if length := r.headers.Get("Content-Length"); length != "" {
+		if length != strconv.Itoa(r.body.data.Len()) {
+			return nil, httpRequestBodySize, nil
+		}
+		r.headers.Del("Content-Length")
+	}
+	out, err := http.NewRequestWithContext(ctx, r.method, r.scheme+"://"+r.authority+r.path, bytes.NewReader(r.body.data.Bytes()))
+	if err != nil {
+		return nil, httpInvalidURI, nil
+	}
+	out.Header = r.headers
+	response, err = awaitHTTP(ctx, client, out)
+	if err != nil {
+		if response != nil && response.Body != nil {
+			_ = response.Body.Close()
+		}
+		code, interrupted := httpFailure(ctx, err)
+		return nil, code, interrupted
+	}
+	if response == nil {
+		return nil, httpIncompleteResponse, nil
+	}
+	if response.Body == nil {
+		response.Body = http.NoBody
+	}
+	return response, 0, nil
 }
 
 // Distinguish cancellation of the calling task from a failed HTTP request.

@@ -75,8 +75,12 @@ by QuickJS. This is a subset of WASI 0.3.0.
 - Configure stdout, stderr, stdin, environment and preopened files via
   `wasi.Config`. The QuickJS example loads files via Preview 2.
 - Set `Config.HttpClient` to control outgoing HTTP. The default uses
-  `http.DefaultClient`. Request bodies are staged up to 8 MiB. HTTP trailers,
-  request options and server-side HTTP are outside this implementation.
+  `http.DefaultClient`. The client stages up to 8 MiB per request and
+  32 MiB across a world. Sending or dropping the request releases its buffer.
+  Closing the body stream only ends the upload. An error on the trailers
+  future aborts the request before it reaches the transport. The future
+  returned by `request.new` reports the transmission result. Trailer fields,
+  request options and server-side HTTP are unsupported.
 - Raw socket creation and DNS lookups return `access-denied`. This does not
   disable the separate HTTP client.
 - Stream reads, output writes and HTTP requests run off the guest scheduler.

@@ -2,10 +2,40 @@ package async
 
 import (
 	"context"
+	"errors"
+	"io"
 	"testing"
 	"testing/synctest"
 	"time"
 )
+
+func TestHostFutureReadOnce(t *testing.T) {
+	var s Scheduler
+	defer s.Close()
+	typ := TypeID(true, "u8")
+	id, err := s.NewFuture(typ, []byte{42})
+	if err != nil {
+		t.Fatal(err)
+	}
+	r, err := s.TakeReadable(id, typ)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer r.Close()
+	if !r.Ready() {
+		t.Fatal("host future should be ready")
+	}
+	v, err := r.Read(t.Context(), nil)
+	if data, ok := v.([]byte); err != nil || !ok || len(data) != 1 || data[0] != 42 {
+		t.Fatalf("first read = %v, %v", v, err)
+	}
+	if v, err := r.Read(t.Context(), nil); v != nil || !errors.Is(err, io.EOF) {
+		t.Fatalf("second read = %v, %v, want EOF", v, err)
+	}
+	if _, err := r.Move(&s, typ); err == nil {
+		t.Fatal("moved a consumed future")
+	}
+}
 
 // A produces the value, B passes the readable end through to Go. Nothing
 // is queued on B. Both the timer and the I/O wakeup belong to A.

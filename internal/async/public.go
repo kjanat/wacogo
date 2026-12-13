@@ -47,6 +47,18 @@ func (r *Readable) Close() error {
 	return err
 }
 
+// Ready reports whether a future can be read without driving the scheduler.
+// Host imports can wait for this condition while the guest writes the value.
+func (r *Readable) Ready() bool {
+	if r.id == 0 {
+		return true
+	}
+	reader := r.table.ends[r.id]
+	w := reader.peer
+	return reader.done || w == nil || w.buffer != nil ||
+		w.host != nil && (w.host.ready || w.host.readValue != nil)
+}
+
 // Read consumes one value in its producer's memory before waking that
 // producer. The caller must serialize this with all other instance calls.
 func (r *Readable) Read(ctx context.Context, lift func(Buffer, uint32) (any, error)) (any, error) {
@@ -58,6 +70,9 @@ func (r *Readable) Read(ctx context.Context, lift func(Buffer, uint32) (any, err
 			return nil, io.ErrClosedPipe
 		}
 		reader := r.table.ends[r.id]
+		if reader.done {
+			return nil, io.EOF
+		}
 		w := reader.peer
 		if w == nil {
 			if err := reader.readErr; err != nil {
@@ -69,7 +84,11 @@ func (r *Readable) Read(ctx context.Context, lift func(Buffer, uint32) (any, err
 		if h := w.host; h != nil {
 			switch {
 			case h.readValue != nil:
-				return h.readValue(nil, 0)
+				v, err := h.readValue(nil, 0)
+				if err == nil && reader.future {
+					reader.done = true
+				}
+				return v, err
 			case h.reader != nil:
 				var b [1]byte
 				op := h.reader.start(1)
@@ -94,6 +113,7 @@ func (r *Readable) Read(ctx context.Context, lift func(Buffer, uint32) (any, err
 				}
 				return b[0], nil
 			case h.ready:
+				reader.done = true
 				return h.payload, nil
 			}
 		} else if w.buffer != nil {
@@ -107,6 +127,7 @@ func (r *Readable) Read(ctx context.Context, lift func(Buffer, uint32) (any, err
 				return nil, err
 			}
 			w.progress++
+			reader.done = reader.future
 			if w.buffer.Length == w.progress {
 				w.buffer = nil
 			}

@@ -518,6 +518,12 @@ func (h *hostStream) complete(err error) error {
 	if h.closer != nil {
 		closer := h.closer
 		h.closer = nil
+		if upload, ok := closer.(transmissionWriter); ok && h.writer != nil {
+			if err != nil {
+				return upload.CloseWithError(err)
+			}
+			return upload.Close()
+		}
 		if closeErr := closer.Close(); closeErr != nil && err == nil {
 			err = closeErr
 		}
@@ -532,17 +538,28 @@ func (h *hostStream) complete(err error) error {
 		status = 1
 	}
 	// WASI 0.3 stdio: result<_,enum<io,illegal-byte-sequence,pipe>>, where io is case 0.
-	f := writer.peer
-	writer.host.payload = []byte{status, 0}
+	payload := []byte{status, 0}
 	if h.http {
 		// HTTP error-code is an 8-aligned variant. Its 32-byte payload
 		// follows the result tag, including for successful empty trailers.
-		writer.host.payload = make([]byte, 40)
+		payload = make([]byte, 40)
 		if status != 0 {
-			writer.host.payload[0] = 1
-			writer.host.payload[8] = 25
+			payload[0] = 1
+			payload[8] = 25
 		}
 	}
+	return resolveFuture(writer, payload)
+}
+
+func resolveFuture(writer *streamEnd, payload []byte) error {
+	f := writer.peer
+	if f == nil {
+		return nil
+	}
+	if writer.host.ready {
+		return errors.New("future already resolved")
+	}
+	writer.host.payload = payload
 	writer.host.ready = true
 	if f.buffer != nil {
 		return f.notifyHost()
@@ -577,23 +594,49 @@ func (s *Scheduler) WriteViaStream(readable uint32, writer io.Writer) (uint32, e
 	return s.output(readable, writer, TypeID(true, "result<_,enum<io,illegal-byte-sequence,pipe>>"), false)
 }
 
+// A staged HTTP upload completes its transmission future when the request
+// is sent or abandoned. Closing the stream only finishes staging the body.
+// The resolver must be called on the scheduler, never from an I/O worker.
+type transmissionWriter interface {
+	io.WriteCloser
+	CloseWithError(error) error
+	SetTransmission(func(payload []byte) error)
+}
+
 func (s *Scheduler) WriteHTTPBody(readable uint32, writer io.Writer, futureType PayloadID) (uint32, error) {
 	return s.output(readable, writer, futureType, true)
 }
 
 func (s *Scheduler) output(readable uint32, writer io.Writer, typ PayloadID, http bool) (uint32, error) {
-	r, err := s.end(readable, TypeID(false, "u8"), false)
-	if err != nil {
-		return 0, err
-	}
-	if r.future || r.busy || r.done || s.joined(readable) || writer == nil || !typ.future {
+	upload, staged := writer.(transmissionWriter)
+	staged = http && staged
+	if writer == nil || !typ.future {
 		return 0, errors.New("invalid output stream")
 	}
-	r.remove()
+	var r *streamEnd
+	var err error
+	if staged && readable == 0 {
+		// A request without a body still has a transmission result.
+		r = &streamEnd{}
+	} else {
+		r, err = s.end(readable, TypeID(false, "u8"), false)
+		if err != nil {
+			return 0, err
+		}
+		if r.future || r.busy || r.done || s.joined(readable) {
+			return 0, errors.New("invalid output stream")
+		}
+		r.remove()
+	}
 	f := s.hostFuture(typ)
 	r.host = &hostStream{writer: writer, http: http, completion: f.peer}
 	if http {
 		r.host.closer, _ = writer.(io.Closer)
+	}
+	if staged {
+		end := f.peer
+		r.host.completion = nil
+		upload.SetTransmission(func(payload []byte) error { return resolveFuture(end, payload) })
 	}
 	switch {
 	case r.peer == nil:

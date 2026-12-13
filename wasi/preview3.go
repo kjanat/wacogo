@@ -15,8 +15,9 @@ import (
 // with wacogo.WithAsync().
 //
 // The supported surface includes CLI, clocks, random, logging and the HTTP
-// client operations used by wasm-rquickjs. HTTP uses Config.HttpClient, stages up to
-// 8 MiB per request, and omits trailers and request options. DNS and raw
+// client operations used by wasm-rquickjs. HTTP uses Config.HttpClient and
+// stages up to 8 MiB per request and 32 MiB per world. Trailer errors abort
+// the upload. Trailer fields and request options are unsupported. DNS and raw
 // socket creation return access-denied. Filesystem imports use Preview 2.
 // Stdout and Stderr remain caller-owned. Nil output writers discard output.
 func NewPreview3World(ctx context.Context, e *wacogo.Engine, cfg *Config) (*World, error) {

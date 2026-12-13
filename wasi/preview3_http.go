@@ -15,7 +15,7 @@ func (w *World) addHTTP(ctx context.Context, e *wacogo.Engine, cfg *Config, opts
 	if err := registerHTTPTypes(b); err != nil {
 		return err
 	}
-	types, err := w.buildNamed(ctx, b, "wasi:http/types@0.3.0", opts)
+	types, err := w.buildNamed(ctx, b, "wasi:http/types@0.3.0", append(opts, host.WithUserState(&uploadBudget{})))
 	if err != nil {
 		return err
 	}
