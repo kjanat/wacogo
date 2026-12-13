@@ -39,6 +39,37 @@ func TestRenderAndFormat_FileHeader(t *testing.T) {
 	}
 }
 
+func TestGeneratedPackageComment(t *testing.T) {
+	pkg, err := LowerWorld(loadCached(t, "testdata/wit/add.wit"), "example:demo/arith")
+	if err != nil {
+		t.Fatal(err)
+	}
+	iface := *pkg.Interfaces[0]
+	for _, doc := range []string{"", "Adds two values."} {
+		iface.Docs = doc
+		for name, emit := range map[string]func(*Interface, string) ([]byte, error){"iface": emitIfaceFile, "bind": emitBindFile, "wrap": emitWrapperFile} {
+			src, err := emit(&iface, "add.wit")
+			if err != nil {
+				t.Fatal(err)
+			}
+			file, err := parser.ParseFile(token.NewFileSet(), name+".go", src, parser.PackageClauseOnly|parser.ParseComments)
+			if err != nil {
+				t.Fatal(err)
+			}
+			want := ""
+			if name == "iface" {
+				want = "Package " + iface.GoPackage + " provides Go bindings for the example:demo/" + iface.Name + " interface.\n"
+				if doc != "" {
+					want += "\n" + doc + "\n"
+				}
+			}
+			if got := file.Doc.Text(); got != want {
+				t.Errorf("%s docs = %q, want %q", name, got, want)
+			}
+		}
+	}
+}
+
 // TestEmitBindFile_BoolResults regresses a codegen bug where bool-returning
 // funcs/methods/statics had their `Results` slot rendered as empty in the
 // AddFunction call. PrimBool's underlying value is 0 (iota), and the
@@ -322,37 +353,6 @@ func TestEmitIfaceFile_TupleDeclarations(t *testing.T) {
 	} {
 		if !strings.Contains(s, want) {
 			t.Errorf("output missing %q. Output:\n%s", want, s)
-		}
-	}
-}
-
-func TestPackageDocumentationOwner(t *testing.T) {
-	pkg, err := LowerWorld(loadCached(t, "testdata/wit/add.wit"), "example:demo/arith")
-	if err != nil {
-		t.Fatal(err)
-	}
-	iface := *pkg.Interfaces[0]
-	for _, doc := range []string{"", "Adds two values."} {
-		iface.Docs = doc
-		for name, emit := range map[string]func(*Interface, string) ([]byte, error){"iface": emitIfaceFile, "bind": emitBindFile, "wrap": emitWrapperFile} {
-			src, err := emit(&iface, "add.wit")
-			if err != nil {
-				t.Fatal(err)
-			}
-			file, err := parser.ParseFile(token.NewFileSet(), name+".go", src, parser.PackageClauseOnly|parser.ParseComments)
-			if err != nil {
-				t.Fatal(err)
-			}
-			want := ""
-			if name == "iface" {
-				want = "Package " + iface.GoPackage + " provides Go bindings for the example:demo/" + iface.Name + " interface.\n"
-				if doc != "" {
-					want += "\n" + doc + "\n"
-				}
-			}
-			if got := file.Doc.Text(); got != want {
-				t.Errorf("%s docs = %q, want %q", name, got, want)
-			}
 		}
 	}
 }
