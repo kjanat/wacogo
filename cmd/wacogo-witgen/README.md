@@ -31,10 +31,10 @@ wacogo-witgen generate \
 
 ### Options
 
-| Flag                        | Description                                                                                                                                                                   |
-| --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Flag                        | Description                                                                                                      |
+| --------------------------- | ---------------------------------------------------------------------------------------------------------------- |
 | `--format <gofmt\|gofumpt>` | Defaults to `gofumpt` with all extra rules. Use `--format gofmt` if the output directory is outside a Go module. |
-| `--dry-run`                 | Print files that would be written; no disk writes                                                                                                                             |
+| `--dry-run`                 | Print files that would be written; no disk writes                                                                |
 
 ## Output layout
 
