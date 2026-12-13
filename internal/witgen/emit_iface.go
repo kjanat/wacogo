@@ -24,7 +24,6 @@ type ifaceView struct {
 type fileHeaderView struct {
 	*Interface
 	SourceFile string
-	PackageDoc bool
 }
 
 // parentFunc is one entry on the parent (interface-level) Go interface.
@@ -44,7 +43,6 @@ func emitIfaceFile(iface *Interface, sourceFile string) ([]byte, error) {
 	headerView := fileHeaderView{
 		Interface:  iface,
 		SourceFile: sourceFile,
-		PackageDoc: true,
 	}
 	header, err := renderTemplate("file_header.tmpl", headerView)
 	if err != nil {

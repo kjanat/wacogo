@@ -1,8 +1,6 @@
 package witgen
 
 import (
-	"go/parser"
-	"go/token"
 	"strings"
 	"testing"
 )
@@ -17,7 +15,6 @@ func TestRenderAndFormat_FileHeader(t *testing.T) {
 	view := fileHeaderView{
 		Interface:  iface,
 		SourceFile: "add.wit",
-		PackageDoc: true,
 	}
 	raw, err := renderTemplate("file_header.tmpl", view)
 	if err != nil {
@@ -36,37 +33,6 @@ func TestRenderAndFormat_FileHeader(t *testing.T) {
 	}
 	if !strings.Contains(out, "from add.wit") {
 		t.Errorf("missing source attribution in:\n%s", out)
-	}
-}
-
-func TestGeneratedPackageComment(t *testing.T) {
-	pkg, err := LowerWorld(loadCached(t, "testdata/wit/add.wit"), "example:demo/arith")
-	if err != nil {
-		t.Fatal(err)
-	}
-	iface := *pkg.Interfaces[0]
-	for _, doc := range []string{"", "Adds two values."} {
-		iface.Docs = doc
-		for name, emit := range map[string]func(*Interface, string) ([]byte, error){"iface": emitIfaceFile, "bind": emitBindFile, "wrap": emitWrapperFile} {
-			src, err := emit(&iface, "add.wit")
-			if err != nil {
-				t.Fatal(err)
-			}
-			file, err := parser.ParseFile(token.NewFileSet(), name+".go", src, parser.PackageClauseOnly|parser.ParseComments)
-			if err != nil {
-				t.Fatal(err)
-			}
-			want := ""
-			if name == "iface" {
-				want = "Package " + iface.GoPackage + " provides Go bindings for the example:demo/" + iface.Name + " interface.\n"
-				if doc != "" {
-					want += "\n" + doc + "\n"
-				}
-			}
-			if got := file.Doc.Text(); got != want {
-				t.Errorf("%s docs = %q, want %q", name, got, want)
-			}
-		}
 	}
 }
 

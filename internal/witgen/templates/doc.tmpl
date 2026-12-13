@@ -1,0 +1,5 @@
+{{template "generated" .}}
+
+// Package {{.GoPackage}} provides Go bindings for the {{.Namespace}}:{{.Package}}/{{.Name}} interface.
+{{if .Docs}}//
+{{goDoc .Docs ""}}{{end}}package {{.GoPackage}}
