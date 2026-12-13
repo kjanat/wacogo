@@ -19,6 +19,7 @@ func (m *byteMemory) Read(p, n uint32) ([]byte, bool) {
 	}
 	return m.buf[p : p+n], true
 }
+
 func (m *byteMemory) Write(p uint32, b []byte) bool {
 	dst, ok := m.Read(p, uint32(len(b)))
 	return ok && copy(dst, b) == len(b)
