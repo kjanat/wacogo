@@ -1,6 +1,9 @@
 # Updating the spec mirror
 
-Run `go run ./tools/syncspec` and then `go generate ./testdata`.
+Renovate tracks `WebAssembly/component-model` on `main` in `testdata/spec/UPSTREAM.txt`.
+On PRs that change the commit, autofix.ci refreshes the mirror.
+
+To sync locally, run `go run ./tools/syncspec` and then `go generate ./testdata`.
 Publication and fixture generation use the same exclusive directory lock.
 If another operation is active, wait for it to finish and retry. Keep pin
 edits and independent readers such as test runs outside this window.

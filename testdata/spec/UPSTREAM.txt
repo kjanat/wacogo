@@ -1,6 +1,5 @@
 repo:   https://github.com/WebAssembly/component-model
 commit: fcdecfa312c904f46546ab9bc68a686a5c4157f9
-fetched: 2026-12-12
 notes:  Mirror of upstream test/ tree. Re-sync with `go run ./tools/syncspec`.
         Files in this directory are vendored verbatim — do NOT edit.
         Local-only tests live under testdata/local/.
