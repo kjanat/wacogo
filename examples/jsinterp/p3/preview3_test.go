@@ -2,12 +2,14 @@ package p3_test
 
 import (
 	"bytes"
+	"context"
 	"io"
 	"net/http"
 	"os"
 	"strings"
 	"testing"
 	"testing/fstest"
+	"time"
 
 	"github.com/kjanat/wacogo"
 	"github.com/kjanat/wacogo/wasi"
@@ -15,9 +17,20 @@ import (
 )
 
 // echoClient makes fetch deterministic without giving the guest network access.
-type echoClient struct{}
+type echoClient struct{ get, post chan struct{} }
 
-func (echoClient) Do(req *http.Request) (*http.Response, error) {
+func (c echoClient) Do(req *http.Request) (*http.Response, error) {
+	// Both requests must be in flight before either gets its response.
+	started, peer := c.get, c.post
+	if req.Method == "POST" {
+		started, peer = peer, started
+	}
+	close(started)
+	select {
+	case <-peer:
+	case <-req.Context().Done():
+		return nil, req.Context().Err()
+	}
 	var body []byte
 	if req.Body != nil {
 		defer req.Body.Close()
@@ -47,7 +60,8 @@ func TestQuickJSPreview3(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer f.Close()
-	ctx := t.Context()
+	ctx, cancel := context.WithTimeout(t.Context(), 3*time.Minute)
+	defer cancel()
 	e := wacogo.NewEngine(ctx, wacogo.WithAsync())
 	defer e.Close(ctx)
 	c, err := e.LoadComponent(ctx, f)
@@ -56,16 +70,21 @@ func TestQuickJSPreview3(t *testing.T) {
 	}
 	defer c.Close(ctx)
 	var stdout, stderr bytes.Buffer
-	script := `await new Promise(resolve => setTimeout(resolve, 1));
-const reply = await fetch("https://example.test/hello?x=1");
+	script := `const timers = Array.from({length: 32}, (_, i) =>
+  new Promise(resolve => setTimeout(() => resolve(i), 1 + i % 5)));
+const values = await Promise.all(timers);
+if (values.some((v, i) => v !== i)) throw new Error("lost timer");
+const [reply, echoed] = await Promise.all([
+  fetch("https://example.test/hello?x=1"),
+  fetch("https://example.test/echo", {method:"POST",body:"done"}),
+]);
 console.log(reply.status, await reply.text());
-const echoed = await fetch("https://example.test/echo", {method:"POST",body:"done"});
 console.log(echoed.status, await echoed.text());`
 	fs := fstest.MapFS{"script.js": &fstest.MapFile{Data: []byte(script)}}
 	w, err := wasi.NewPreview3World(ctx, e, &wasi.Config{
 		Stdout:     &stdout,
 		Stderr:     &stderr,
-		HttpClient: echoClient{},
+		HttpClient: echoClient{get: make(chan struct{}), post: make(chan struct{})},
 		Preopens:   preopens.NewFSPreopens(preopens.ImmutableFS{FS: fs}),
 	})
 	if err != nil {

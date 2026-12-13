@@ -174,7 +174,17 @@ func (a *asyncAdapter) invoke(ctx context.Context, stack []uint64) (err error) {
 	if a.callee.Async {
 		return a.callee.lift(ctx, registers[:a.plan.nParamRegs], a.results, receive)
 	}
+	if a.caller.Async && a.callee.Direct != nil {
+		if gate, ok := inst.(interface{ ParkHostCall() func() error }); ok {
+			async.BindHostGate(ctx, gate.ParkHostCall)
+		}
+	}
 	if err = a.callee.core().CallWithStack(ctx, registers); err != nil {
+		if a.callee.Direct != nil && async.IsStopped(err) {
+			// Cancelling a detached host operation is a subtask status, not
+			// a trap. The same interface may serve a later request.
+			tc.calleeTouched = false
+		}
 		return err
 	}
 	if err = ctx.Err(); err != nil {

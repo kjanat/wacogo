@@ -426,19 +426,21 @@ var (
 // A pull iterator preserves the Go and guest stacks at a suspension point.
 // Only the scheduler resumes it. No goroutine can concurrently enter wasm.
 type subtask struct {
-	probing                                                  bool
-	wakes                                                    []<-chan struct{}
-	owner                                                    *Scheduler
-	id                                                       uint32
-	target                                                   *Scheduler
-	resolved, cancelled, abandoned, starting, callback, root bool
-	deadline                                                 time.Time
-	next                                                     func() (func() bool, bool)
-	stop                                                     func()
-	suspend                                                  func(func() bool) bool
-	ready                                                    func() bool
-	err                                                      error
-	delivered, cancel, done                                  bool
+	owner, target                  *Scheduler
+	id                             uint32
+	root, callback, starting       bool
+	resolved, cancelled, abandoned bool
+	delivered, cancel, done        bool
+	probing                        bool
+	deadline                       time.Time
+	wakes                          []<-chan struct{}
+
+	next     func() (func() bool, bool)
+	stop     func()
+	suspend  func(func() bool) bool
+	ready    func() bool
+	parkHost func() func() error
+	err      error
 }
 
 func (s *Scheduler) Lower(ctx context.Context, call func(context.Context) error) (uint32, error) {
@@ -648,6 +650,35 @@ func (s *Scheduler) wakeup() time.Time {
 	return wake
 }
 
+// BindHostGate lets a lowered Go host import release its entry lock while
+// parked. WaitFor, WaitUntil and RunIO are suspension points for detached
+// Go values only. No pointer into host staging memory may span such a wait.
+func BindHostGate(ctx context.Context, park func() func() error) {
+	if c := childOf(ctx); c != nil {
+		c.parkHost = park
+	}
+}
+
+func (c *subtask) waitHost(ctx context.Context, ready func() bool) error {
+	var resume func() error
+	if c.parkHost != nil {
+		resume = c.parkHost()
+	}
+	running := c.suspend(func() bool { return c.cancel || ready() })
+	if resume != nil {
+		if err := resume(); running && err != nil {
+			return err
+		}
+	}
+	if !running {
+		return errStopped
+	}
+	if c.cancel {
+		return errCancelled
+	}
+	return ctx.Err()
+}
+
 func WaitUntil(ctx context.Context, ready func() bool) error {
 	for !ready() {
 		if err := ctx.Err(); err != nil {
@@ -657,11 +688,8 @@ func WaitUntil(ctx context.Context, ready func() bool) error {
 		if c == nil {
 			return errDeadlock
 		}
-		if !c.suspend(func() bool { return c.cancel || ready() }) {
-			return errStopped
-		}
-		if c.cancel {
-			return errCancelled
+		if err := c.waitHost(ctx, ready); err != nil {
+			return err
 		}
 	}
 	return nil
@@ -741,13 +769,7 @@ func WaitFor(ctx context.Context, d time.Duration) error {
 	if c := childOf(ctx); c != nil {
 		c.deadline = time.Now().Add(d)
 		defer func() { c.deadline = time.Time{} }()
-		if !c.suspend(func() bool { return c.cancel || !time.Now().Before(c.deadline) }) {
-			return errStopped
-		}
-		if c.cancel {
-			return errCancelled
-		}
-		return ctx.Err()
+		return c.waitHost(ctx, func() bool { return !time.Now().Before(c.deadline) })
 	}
 	return sleep(ctx, d)
 }

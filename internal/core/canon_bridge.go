@@ -23,6 +23,30 @@ type canonInstanceView struct{ i *ComponentInstance }
 
 func (v canonInstanceView) Enter(ctx context.Context) error { return v.i.Enter(ctx) }
 
+// ParkHostCall releases only the reentrance lock of a suspended Go host
+// function. Its operation remains charged until the matching Exit. The
+// scheduler serializes resumes and never enters a suspended guest this way.
+func (v canonInstanceView) ParkHostCall() func() error {
+	i := v.i.runtimeOwner()
+	if i == nil || !i.entered || !i.canLeave {
+		panic("invalid host suspension")
+	}
+	i.entered = false
+	return func() error {
+		if i.entered {
+			panic("host call resumed during another entry")
+		}
+		i.entered = true
+		if i.closed {
+			return fmt.Errorf("host instance closed while suspended")
+		}
+		if i.poisoned != nil {
+			return fmt.Errorf("component instance unusable: %w", i.poisoned)
+		}
+		return nil
+	}
+}
+
 // TransferView marks calls whose scratch belongs to the scheduler. They may
 // remain suspended across multiple public calls and need a separate exit.
 func (v canonInstanceView) TransferView() canon.Instance {

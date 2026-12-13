@@ -45,13 +45,7 @@ func RunIO[T any](ctx context.Context, work func() (T, error), discard func(T)) 
 		}
 	}
 	for !complete() {
-		if !c.suspend(func() bool { return c.cancel || complete() }) {
-			return value, errStopped
-		}
-		if c.cancel {
-			return value, errCancelled
-		}
-		if err = ctx.Err(); err != nil {
+		if err = c.waitHost(ctx, complete); err != nil {
 			return value, err
 		}
 	}
