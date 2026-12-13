@@ -14,6 +14,20 @@ func readFile(ctx context.Context, f *os.File, b []byte) (int, error) {
 	if err != nil {
 		return 0, err
 	}
+	// Go's poller already handles deadlines and Close for nonblocking files.
+	var flags int
+	var flagErr error
+	if err := raw.Control(func(fd uintptr) {
+		flags, flagErr = unix.FcntlInt(fd, unix.F_GETFL, 0)
+	}); err != nil {
+		return 0, err
+	}
+	if flagErr != nil {
+		return 0, flagErr
+	}
+	if flags&unix.O_NONBLOCK != 0 {
+		return f.Read(b)
+	}
 	for ctx.Err() == nil {
 		var n int
 		var pollErr error

@@ -397,6 +397,9 @@ func (v *inputView) Subscribe(context.Context) (*poll.PollableHandle, error) {
 	return v.source.subscribe(&v.children), nil
 }
 
+// The world owns the reader and tears down pollables separately.
+func (*inputView) DestroyOrphan(context.Context) error { return nil }
+
 func (v *inputView) Drop(context.Context) error {
 	if v.children.Load() != 0 {
 		return errors.New("wasi:io/streams: dropping stdin handle with active pollables")

@@ -1,6 +1,8 @@
 package streams
 
 import (
+	"context"
+	"errors"
 	"os"
 	"testing"
 	"time"
@@ -33,5 +35,22 @@ func TestShutdownInheritedPipe(t *testing.T) {
 		}
 	case <-time.After(2 * time.Second):
 		t.Fatal("shutdown blocked while writer remained open")
+	}
+}
+
+func TestReadFileHonorsDeadline(t *testing.T) {
+	r, w, err := os.Pipe()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer r.Close()
+	defer w.Close()
+	if err := r.SetReadDeadline(time.Now().Add(-time.Second)); err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithTimeout(t.Context(), time.Second)
+	defer cancel()
+	if _, err := readFile(ctx, r, make([]byte, 1)); !errors.Is(err, os.ErrDeadlineExceeded) {
+		t.Fatalf("expected deadline exceeded, got %v", err)
 	}
 }

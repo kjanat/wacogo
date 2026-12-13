@@ -4,6 +4,7 @@ import (
 	"context"
 	"io"
 	"testing"
+	"testing/synctest"
 	"time"
 )
 
@@ -33,6 +34,9 @@ func TestInputViewChildren(t *testing.T) {
 	}
 	if a.Drop(ctx) == nil {
 		t.Fatal("dropped parent with live pollable")
+	}
+	if err := a.DestroyOrphan(ctx); err != nil {
+		t.Fatal(err)
 	}
 	if err := b.Drop(ctx); err != nil {
 		t.Fatal(err)
@@ -70,5 +74,44 @@ func TestShutdownWakesOutputWaiter(t *testing.T) {
 	case <-ready:
 	default:
 		t.Fatal("writer still waiting")
+	}
+}
+
+func TestShutdownInterruptsBlockedWrites(t *testing.T) {
+	for _, op := range []string{"write", "zeroes", "splice"} {
+		t.Run(op, func(t *testing.T) {
+			synctest.Test(t, func(t *testing.T) {
+				s := &IOWriterOutputStream{w: io.Discard, wake: make(chan struct{}, 1), bufCap: 1, buf: make([]byte, 1)}
+				s.tail.Store(1)
+				ctx := t.Context()
+				done := make(chan struct{})
+				go func() {
+					defer close(done)
+					var result any
+					var err error
+					switch op {
+					case "write":
+						result, err = s.BlockingWriteAndFlush(ctx, []byte{1})
+					case "zeroes":
+						result, err = s.BlockingWriteZeroesAndFlush(ctx, 1)
+					case "splice":
+						result, err = s.BlockingSplice(ctx, nil, 1)
+					}
+					switch result.(type) {
+					case Result_StreamErrorErr, ResultU64StreamErrorErr:
+					default:
+						t.Errorf("expected stream error, got %T, %v", result, err)
+					}
+				}()
+				synctest.Wait()
+				if len(s.subscriptions.subscriptions) != 1 {
+					t.Fatal("write did not block")
+				}
+				if err := s.DestroyOrphan(ctx); err != nil {
+					t.Fatal(err)
+				}
+				<-done
+			})
+		})
 	}
 }

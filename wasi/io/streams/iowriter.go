@@ -335,6 +335,9 @@ func (s *IOWriterOutputStream) blockingWriteAndFlush(total uint64, stage func(of
 		if !s.readyForWrite() {
 			<-s.subscriptions.subscribe(s.readyForWrite)
 		}
+		if s.closed.Load() {
+			return Result_StreamErrorErr{Value: s.takeStreamError()}, nil
+		}
 		n := total - off
 		free := s.freeNow()
 		if n > free {
@@ -395,6 +398,9 @@ func (s *IOWriterOutputStream) BlockingSplice(ctx context.Context, src *InputStr
 	}
 	if !s.readyForWrite() {
 		<-s.subscriptions.subscribe(s.readyForWrite)
+		if s.closed.Load() {
+			return ResultU64StreamErrorErr{Value: s.takeStreamError()}, nil
+		}
 	}
 	free := s.freeNow()
 	if n > free {
