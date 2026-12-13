@@ -70,7 +70,7 @@ Required flags:
     -p, --package-root <path>  Go module path prefix mapping to --out
 
 Options:
-    --format <gofmt|gofumpt>   Formatter for generated files (default gofmt)
+    --format <gofmt|gofumpt>   Formatter for generated files (default gofumpt)
     --dry-run                  Print files that would be written; no disk writes`)
 		fmt.Fprintln(os.Stderr)
 		fmt.Fprintln(os.Stderr, "Flag details:")

@@ -22,7 +22,7 @@ type Options struct {
 	// package declarations and import paths.
 	PackageRoot string
 	// Format selects the formatter for the emitted files. The zero value is
-	// FormatGofmt.
+	// FormatGofumpt.
 	Format Format
 	// DryRun, when true, returns the file map without writing.
 	DryRun bool

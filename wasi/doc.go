@@ -24,4 +24,4 @@
 // and context deadline errors. Other transport failures map to internal-error.
 package wasi
 
-//go:generate go run github.com/kjanat/wacogo/cmd/wacogo-witgen generate --format gofumpt -w wasi:wacogo/imports -o ../internal/wasi/gen -p github.com/kjanat/wacogo/internal/wasi/gen ../internal/wasi/wit/
+//go:generate go run github.com/kjanat/wacogo/cmd/wacogo-witgen generate -w wasi:wacogo/imports -o ../internal/wasi/gen -p github.com/kjanat/wacogo/internal/wasi/gen ../internal/wasi/wit/

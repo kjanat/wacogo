@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Changed
+
+- `wacogo-witgen generate` now defaults to gofumpt. Use `--format gofmt` to generate outside a Go module.
+
 ## [0.5.0] - 2026-12-13
 
 ### Added

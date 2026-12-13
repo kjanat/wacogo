@@ -25,7 +25,7 @@ import (
 
 var _ = host.WithUserState // keep host import in scope for godoc cross-references
 
-//go:generate go run github.com/kjanat/wacogo/cmd/wacogo-witgen generate --format gofumpt -w example:host-imports/host-imports -o ./gen -p github.com/kjanat/wacogo/examples/host-imports/gen ./host-imports.wit
+//go:generate go run github.com/kjanat/wacogo/cmd/wacogo-witgen generate -w example:host-imports/host-imports -o ./gen -p github.com/kjanat/wacogo/examples/host-imports/gen ./host-imports.wit
 
 // myStreams is the Go implementation of the streams interface.
 type myStreams struct{}

@@ -33,7 +33,7 @@ wacogo-witgen generate \
 
 | Flag                        | Description                                                                                                                                                                   |
 | --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `--format <gofmt\|gofumpt>` | Formatter for generated files. Defaults to `gofmt`. `gofumpt` applies all extra rules and reads the language version and module path from the `go.mod` that contains `--out`. |
+| `--format <gofmt\|gofumpt>` | Defaults to `gofumpt` with all extra rules. Use `--format gofmt` if the output directory is outside a Go module. |
 | `--dry-run`                 | Print files that would be written; no disk writes                                                                                                                             |
 
 ## Output layout

@@ -16,7 +16,7 @@ WIT file
    │     emitIfaceFile     → <iface>.go      (clean: types + interfaces)
    │     emitBindFile      → <iface>.bind.go  (factory + marshalling)
    │     emitWrapperFile   → <iface>.wrap.go  (WrapInstance + remoteX)
-   ▼  goimports.Process formats every emitted file
+   ▼  gofumpt formats each file by default
    ▼  Write to disk (or return as map for --dry-run)
 ```
 

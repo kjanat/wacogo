@@ -17,7 +17,7 @@ func TestGenerateFormatFlag(t *testing.T) {
 		args []string
 		want string
 	}{
-		{name: "Default", want: "Add(ctx context.Context, a uint32, b uint32) (uint32, error)"},
+		{name: "Default", want: "Add(ctx context.Context, a, b uint32) (uint32, error)"},
 		{name: "Gofmt", args: []string{"--format", "gofmt"}, want: "Add(ctx context.Context, a uint32, b uint32) (uint32, error)"},
 		{name: "Gofumpt", args: []string{"--format", "gofumpt"}, want: "Add(ctx context.Context, a, b uint32) (uint32, error)"},
 	}

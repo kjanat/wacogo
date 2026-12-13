@@ -12,7 +12,7 @@ func TestAuditPrimitiveAliases(t *testing.T) {
 	out, err := generateCached(t, Options{
 		WitPath:     "testdata/wit/primitive_alias.wit",
 		World:       "example:demo/idshost",
-		OutDir:      t.TempDir(),
+		OutDir:      ".",
 		PackageRoot: "example.com/test",
 		DryRun:      true,
 	})
