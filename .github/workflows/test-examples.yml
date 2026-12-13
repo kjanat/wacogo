@@ -59,37 +59,15 @@ jobs:
   quickjs-preview3:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
-    env:
-      CARGO_NET_GIT_FETCH_WITH_CLI: "true"
-      RUSTUP_TOOLCHAIN: "1.100.1"
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/checkout@v7
         with: { persist-credentials: false }
-      - uses: kjanat/mise-action@f60f3913dadcd73bd6bc07982ece93d705bf74bc # v6
-      - name: Install Rust and QuickJS build tools
-        shell: bash
-        working-directory: ${{ runner.temp }}
-        run: |
-          set -euo pipefail
-          rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal --target wasm32-wasip2
-          curl -fsSL --retry 3 -o quickjs.tgz https://github.com/golemcloud/wasm-rquickjs/releases/download/v0.5.7/wasm-rquickjs-cli-v0.5.7-x86_64-unknown-linux-gnu.tar.gz
-          echo '12d066b4578ac13f1d161285d6225b86625e83b24a4293d29354b394177868f1  quickjs.tgz' | sha256sum --check
-          mkdir -p bin sdk
-          tar -xzf quickjs.tgz -C bin wasm-rquickjs
-          curl -fsSL --retry 3 -o sdk.tgz https://github.com/WebAssembly/wasi-sdk/releases/download/wasi-sdk-24/wasi-sdk-24.0-x86_64-linux.tar.gz
-          echo 'c6c38aab56e5de88adf6c1ebc9c3ae8da72f88ec2b656fb024eda8d4167a0bc5  sdk.tgz' | sha256sum --check
-          tar -xzf sdk.tgz --strip-components=1 -C sdk
-          echo 'libclang==18.1.1 --hash=sha256:c533091d8a3bbf7460a00cb6c1a71da93bffe148f172c7d03b1c31fbf8aa2a0b' > clang.txt
-          python -m pip install --target llvm --require-hashes --only-binary=:all: -r clang.txt
-          echo "$PWD/bin" >> "$GITHUB_PATH"
-          {
-            echo "JSINTERP_P3_WRAPPER=$RUNNER_TEMP/quickjs-p3.wasm"
-            echo "WASI_SDK=$PWD/sdk"
-            echo "BINDGEN_EXTRA_CLANG_ARGS=-isystem $PWD/sdk/lib/clang/18/include"
-            echo "LIBCLANG_PATH=$PWD/llvm/clang/native"
-          } >> "$GITHUB_ENV"
+      - uses: kjanat/mise-action@v6
+        with: { mise_env: quickjs }
       - name: Build and validate the Preview 3 component
-        run: bash examples/jsinterp/p3/build.sh "$JSINTERP_P3_WRAPPER"
+        run: |
+          echo "JSINTERP_P3_WRAPPER=$RUNNER_TEMP/quickjs-p3.wasm" >> "$GITHUB_ENV"
+          bash examples/jsinterp/p3/build.sh "$RUNNER_TEMP/quickjs-p3.wasm"
       - name: Run QuickJS through Wacogo
         run: go test -count=1 -v ./examples/jsinterp/p3
       - name: Run jsinterp with the Preview 3 wrapper

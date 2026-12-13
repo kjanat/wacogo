@@ -2,24 +2,26 @@
 
 The guest exports two async functions. The first awaits a JavaScript promise
 and returns a number. The second loads a file from a read-only preopen,
-waits for a timer, issues GET and POST requests and writes to stdout.
+awaits 32 timers, overlaps GET and POST requests and writes to stdout.
 An in-memory HTTP client echoes the method, request URI and body. No
 network access is needed to run the guest. The test reuses one instance
 and exercises callback lifts, clocks, streams and futures.
 
-The [Linux CI job](../../../.github/workflows/test-examples.yml) builds the
-default wasm-rquickjs-cli 0.5.7 profile with Rust 1.100.1, the
-`wasm32-wasip2` target, libclang 18, WASI SDK 24 and wasm-tools.
-The target name is intentional. The generated Rust code uses Preview 3
-bindings alongside the Rust standard library's Preview 2 imports.
+On Linux x86-64, the [QuickJS mise environment](../../../mise.quickjs.toml)
+installs Rust, the WASI SDK and wasm-rquickjs-cli for the
+[CI job](../../../.github/workflows/test-examples.yml). Bindgen needs the host
+libclang shared library, which is already present on Ubuntu 24.04 GitHub
+runners. The Rust target `wasm32-wasip2` is intentional. The generated code
+uses Preview 3 bindings alongside Rust's Preview 2 imports.
 
-Run from the repository root with these tools installed. Set `WASI_SDK`
-to the SDK directory and `LIBCLANG_PATH` to the directory containing
-`libclang.so` if it is outside the system search path.
+Run from the repository root with mise activated.
 
 ```bash
 (
   set -euo pipefail
+  export MISE_ENV=quickjs
+  mise install
+  eval "$(mise env -s bash)"
   temp=$(mktemp -d)
   trap 'rm -rf "$temp"' EXIT
   export JSINTERP_P3_WRAPPER="$temp/quickjs.wasm"

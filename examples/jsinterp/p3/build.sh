@@ -2,14 +2,33 @@
 # Build the unmodified default Preview 3 profile outside the source tree.
 set -euo pipefail
 
-output=${1:?usage: build.sh path/to/wrapper.wasm}
+if (($# < 1 || $# > 2)) || [[ $# == 2 && $2 != --sync ]]; then
+	echo 'usage: build.sh path/to/wrapper.wasm [--sync]' >&2
+	exit 2
+fi
+output=$1
 here=$(cd "$(dirname "$0")" && pwd)
 temp=$(mktemp -d)
 trap 'rm -rf "$temp"' EXIT
 
+wit="$here/wit"
+js="$here/wrapper.js"
+if [[ ${2:-} == --sync ]]; then
+	wit="$temp/wit"
+	mkdir "$wit"
+	cp "$here/../wrapper/wrapper.wit" "$wit/"
+	js="$here/../wrapper/wrapper.js"
+fi
+
+# bindgen also probes a clang executable for include directories. Mixing
+# the host's built-in headers with the SDK's breaks stdint.h's include_next.
+export CLANG_PATH="${WASI_SDK:?set WASI_SDK to the WASI SDK directory}/bin/clang"
+resource_dir=$("$CLANG_PATH" -print-resource-dir)
+export BINDGEN_EXTRA_CLANG_ARGS_wasm32_wasip2="-resource-dir=\"$resource_dir\""
+
 wasm-rquickjs --version | grep -Fx 'wasm-rquickjs-cli 0.5.7'
 wasm-rquickjs generate-wrapper-crate --target wasi-p3 \
-	--wit "$here/wit" --js "$here/wrapper.js" --output "$temp/guest"
+	--wit "$wit" --js "$js" --output "$temp/guest"
 
 # The generated crate ships its lockfile. Rust's std imports P2 while
 # the generated bindings target P3.
