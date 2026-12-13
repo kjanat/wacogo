@@ -70,3 +70,19 @@ func LookupExport(inst *core.ComponentInstance, name string) *ExportedFunc {
 	}
 	return f
 }
+
+// CallMethodRaw lends self to the callee for the duration of a resource
+// method call. The optional writer receives the full stack with slot 0 set.
+func (f *ExportedFunc) CallMethodRaw(ctx context.Context, caller *ComponentInstance, self core.ResourceHandle, write, read func(*CallContext, *CallContext, []uint64) error) error {
+	return f.CallRaw(ctx, caller, func(src, dst *CallContext, stack []uint64) error {
+		borrowed, err := self.LendTo(dst.TransferTarget(), dst.Task())
+		if err != nil {
+			return err
+		}
+		stack[0] = uint64(borrowed.HandleID())
+		if write != nil {
+			return write(src, dst, stack)
+		}
+		return nil
+	}, read)
+}

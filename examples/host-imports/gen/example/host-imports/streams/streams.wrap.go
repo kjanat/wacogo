@@ -43,14 +43,9 @@ func (w *streamsWrapper) NewDataStream(ctx context.Context, seed uint32) (*DataS
 			func(caller, callee *host.CallContext, stack []uint64) error {
 				{
 					tr_ := w.fnNewDataStream.ResultType(0).(wacogo.TypeOwn).ResourceType
-					calleeH_ := uint32(stack[0])
-					srcH_, srcErr_ := callee.LookupOwn(tr_, calleeH_)
-					if srcErr_ != nil {
-						return srcErr_
-					}
-					dstH_, dstErr_ := srcH_.TransferOwn(caller.TransferTarget())
-					if dstErr_ != nil {
-						return dstErr_
+					dstH_, err_ := callee.TransferOwnTo(caller, tr_, uint32(stack[0]))
+					if err_ != nil {
+						return err_
 					}
 					var impl_ DataStream
 					if obj_, ok_ := dstH_.Type().Instance().LookupExtern(dstH_.Rep()); ok_ {

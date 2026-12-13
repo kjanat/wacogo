@@ -72,29 +72,6 @@ func toGoFlatTupleU32U32(ctx context.Context, cc *host.CallContext, h *host.Comp
 	return v_, nil
 }
 
-func toGoMemTupleU32U32(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, ptr uint32) (TupleU32U32, error) {
-	var v_ TupleU32U32
-	tupT_ := ty.(wacogo.TypeTuple)
-	_ = tupT_
-	if tmp_, ok_ := cc.Memory().ReadUint32Le(ptr); !ok_ {
-		return TupleU32U32{}, fmt.Errorf("wacogo/witgen: toGoMemTupleU32U32: field F0: bad memory read")
-	} else {
-		v_.F0 = tmp_
-	}
-	if tmp_, ok_ := cc.Memory().ReadUint32Le(ptr + 4); !ok_ {
-		return TupleU32U32{}, fmt.Errorf("wacogo/witgen: toGoMemTupleU32U32: field F1: bad memory read")
-	} else {
-		v_.F1 = tmp_
-	}
-	return v_, nil
-}
-
-func fromGoFlatTupleU32U32(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, stack []uint64, v TupleU32U32) error {
-	stack[0] = uint64(v.F0)
-	stack[1] = uint64(v.F1)
-	return nil
-}
-
 func fromGoMemTupleU32U32(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ptr uint32, v TupleU32U32) error {
 	if ok_ := cc.Memory().WriteUint32Le(ptr, v.F0); !ok_ {
 		return fmt.Errorf("wacogo/witgen: fromGoMemTupleU32U32: field F0: bad memory write")
@@ -103,15 +80,6 @@ func fromGoMemTupleU32U32(ctx context.Context, cc *host.CallContext, h *host.Com
 		return fmt.Errorf("wacogo/witgen: fromGoMemTupleU32U32: field F1: bad memory write")
 	}
 	return nil
-}
-
-func liftFlatTupleU32U32(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, w_ *pairWrapper, ty wacogo.Type, stack []uint64) (TupleU32U32, error) {
-	var v_ TupleU32U32
-	tupT_ := ty.(wacogo.TypeTuple)
-	_ = tupT_
-	v_.F0 = uint32(stack[0])
-	v_.F1 = uint32(stack[1])
-	return v_, nil
 }
 
 func liftMemTupleU32U32(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, w_ *pairWrapper, ty wacogo.Type, ptr uint32) (TupleU32U32, error) {
@@ -136,18 +104,6 @@ func lowerFlatTupleU32U32(ctx context.Context, caller, callee *host.CallContext,
 	_ = tupT_
 	stack[0] = uint64(v.F0)
 	stack[1] = uint64(v.F1)
-	return nil
-}
-
-func lowerMemTupleU32U32(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, ptr uint32, v TupleU32U32) error {
-	tupT_ := ty.(wacogo.TypeTuple)
-	_ = tupT_
-	if ok_ := callee.Memory().WriteUint32Le(ptr, v.F0); !ok_ {
-		return fmt.Errorf("wacogo/witgen: lowerMemTupleU32U32: field F0: bad memory write")
-	}
-	if ok_ := callee.Memory().WriteUint32Le(ptr+4, v.F1); !ok_ {
-		return fmt.Errorf("wacogo/witgen: lowerMemTupleU32U32: field F1: bad memory write")
-	}
 	return nil
 }
 

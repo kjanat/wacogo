@@ -101,125 +101,6 @@ func toGoFlatListShapesShape(ctx context.Context, cc *host.CallContext, h *host.
 	return out_, nil
 }
 
-func toGoMemListShapesShape(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, ptr uint32) ([]shapes.Shape, error) {
-	lstT_ := ty.(wacogo.TypeList)
-	_ = lstT_
-	var lptr_ uint32
-	if tmp_, ok_ := cc.Memory().ReadUint32Le(ptr); !ok_ {
-		return nil, fmt.Errorf("wacogo/witgen: toGoMemListShapesShape: list ptr: bad memory read")
-	} else {
-		lptr_ = tmp_
-	}
-	var ln_ uint32
-	if tmp_, ok_ := cc.Memory().ReadUint32Le(ptr + 4); !ok_ {
-		return nil, fmt.Errorf("wacogo/witgen: toGoMemListShapesShape: list len: bad memory read")
-	} else {
-		ln_ = tmp_
-	}
-	if err_ := host.CheckListRange(cc.Memory(), lptr_, ln_, 8, 4); err_ != nil {
-		return nil, err_
-	}
-	out_ := make([]shapes.Shape, ln_)
-	for i_ := uint32(0); i_ < ln_; i_++ {
-		if tmp_, err_ := toGoMemShapesShape(ctx, cc, h, lstT_.Elem, lptr_+i_*8); err_ != nil {
-			return nil, err_
-		} else {
-			out_[i_] = tmp_
-		}
-	}
-	return out_, nil
-}
-
-func fromGoFlatListShapesShape(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, stack []uint64, v []shapes.Shape) error {
-	if err_ := host.CheckListSize(uint64(len(v)), 8); err_ != nil {
-		return err_
-	}
-	ln_ := uint32(len(v))
-	ptr_, err_ := cc.Realloc(ctx, 0, 0, 4, ln_*8)
-	if err_ != nil {
-		return fmt.Errorf("wacogo/witgen: fromGoFlatListShapesShape: realloc failed: %w", err_)
-	}
-	for i_ := uint32(0); i_ < ln_; i_++ {
-		if err_ := fromGoMemShapesShape(ctx, cc, h, ptr_+i_*8, v[i_]); err_ != nil {
-			return err_
-		}
-	}
-	stack[0] = uint64(ptr_)
-	stack[1] = uint64(ln_)
-	return nil
-}
-
-func fromGoMemListShapesShape(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ptr uint32, v []shapes.Shape) error {
-	if err_ := host.CheckListSize(uint64(len(v)), 8); err_ != nil {
-		return err_
-	}
-	ln_ := uint32(len(v))
-	lptr_, err_ := cc.Realloc(ctx, 0, 0, 4, ln_*8)
-	if err_ != nil {
-		return fmt.Errorf("wacogo/witgen: fromGoMemListShapesShape: realloc failed: %w", err_)
-	}
-	for i_ := uint32(0); i_ < ln_; i_++ {
-		if err_ := fromGoMemShapesShape(ctx, cc, h, lptr_+i_*8, v[i_]); err_ != nil {
-			return err_
-		}
-	}
-	if ok_ := cc.Memory().WriteUint32Le(ptr, lptr_); !ok_ {
-		return fmt.Errorf("wacogo/witgen: fromGoMemListShapesShape: list ptr: bad memory write")
-	}
-	if ok_ := cc.Memory().WriteUint32Le(ptr+4, ln_); !ok_ {
-		return fmt.Errorf("wacogo/witgen: fromGoMemListShapesShape: list len: bad memory write")
-	}
-	return nil
-}
-
-func liftFlatListShapesShape(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, w_ *canvasWrapper, ty wacogo.Type, stack []uint64) ([]shapes.Shape, error) {
-	lstT_ := ty.(wacogo.TypeList)
-	_ = lstT_
-	ptr_ := uint32(stack[0])
-	ln_ := uint32(stack[1])
-	if err_ := host.CheckListRange(callee.Memory(), ptr_, ln_, 8, 4); err_ != nil {
-		return nil, err_
-	}
-	out_ := make([]shapes.Shape, ln_)
-	for i_ := uint32(0); i_ < ln_; i_++ {
-		if tmp_, err_ := liftMemShapesShape(ctx, caller, callee, h, w_, lstT_.Elem, ptr_+i_*8); err_ != nil {
-			return nil, err_
-		} else {
-			out_[i_] = tmp_
-		}
-	}
-	return out_, nil
-}
-
-func liftMemListShapesShape(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, w_ *canvasWrapper, ty wacogo.Type, ptr uint32) ([]shapes.Shape, error) {
-	lstT_ := ty.(wacogo.TypeList)
-	_ = lstT_
-	var lptr_ uint32
-	if tmp_, ok_ := callee.Memory().ReadUint32Le(ptr); !ok_ {
-		return nil, fmt.Errorf("wacogo/witgen: liftMemListShapesShape: list ptr: bad memory read")
-	} else {
-		lptr_ = tmp_
-	}
-	var ln_ uint32
-	if tmp_, ok_ := callee.Memory().ReadUint32Le(ptr + 4); !ok_ {
-		return nil, fmt.Errorf("wacogo/witgen: liftMemListShapesShape: list len: bad memory read")
-	} else {
-		ln_ = tmp_
-	}
-	if err_ := host.CheckListRange(callee.Memory(), lptr_, ln_, 8, 4); err_ != nil {
-		return nil, err_
-	}
-	out_ := make([]shapes.Shape, ln_)
-	for i_ := uint32(0); i_ < ln_; i_++ {
-		if tmp_, err_ := liftMemShapesShape(ctx, caller, callee, h, w_, lstT_.Elem, lptr_+i_*8); err_ != nil {
-			return nil, err_
-		} else {
-			out_[i_] = tmp_
-		}
-	}
-	return out_, nil
-}
-
 func lowerFlatListShapesShape(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, stack []uint64, v []shapes.Shape) error {
 	lstT_ := ty.(wacogo.TypeList)
 	_ = lstT_
@@ -241,31 +122,6 @@ func lowerFlatListShapesShape(ctx context.Context, caller, callee *host.CallCont
 	return nil
 }
 
-func lowerMemListShapesShape(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, ptr uint32, v []shapes.Shape) error {
-	lstT_ := ty.(wacogo.TypeList)
-	_ = lstT_
-	if err_ := host.CheckListSize(uint64(len(v)), 8); err_ != nil {
-		return err_
-	}
-	ln_ := uint32(len(v))
-	lptr_, err_ := callee.Realloc(ctx, 0, 0, 4, ln_*8)
-	if err_ != nil {
-		return fmt.Errorf("wacogo/witgen: lowerMemListShapesShape: realloc failed: %w", err_)
-	}
-	for i_ := uint32(0); i_ < ln_; i_++ {
-		if err_ := lowerMemShapesShape(ctx, caller, callee, h, lstT_.Elem, lptr_+i_*8, v[i_]); err_ != nil {
-			return err_
-		}
-	}
-	if ok_ := callee.Memory().WriteUint32Le(ptr, lptr_); !ok_ {
-		return fmt.Errorf("wacogo/witgen: lowerMemListShapesShape: list ptr: bad memory write")
-	}
-	if ok_ := callee.Memory().WriteUint32Le(ptr+4, ln_); !ok_ {
-		return fmt.Errorf("wacogo/witgen: lowerMemListShapesShape: list len: bad memory write")
-	}
-	return nil
-}
-
 func toGoFlatShapesDrawing(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, stack []uint64) (shapes.Drawing, error) {
 	var v_ shapes.Drawing
 	recT_ := ty.(wacogo.TypeRecord)
@@ -278,69 +134,10 @@ func toGoFlatShapesDrawing(ctx context.Context, cc *host.CallContext, h *host.Co
 	return v_, nil
 }
 
-func toGoMemShapesDrawing(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, ptr uint32) (shapes.Drawing, error) {
-	var v_ shapes.Drawing
-	recT_ := ty.(wacogo.TypeRecord)
-	_ = recT_
-	if tmp_, err_ := toGoMemListShapesShape(ctx, cc, h, recT_.Fields[0].Type, ptr); err_ != nil {
-		return shapes.Drawing{}, err_
-	} else {
-		v_.Shapes = tmp_
-	}
-	return v_, nil
-}
-
-func fromGoFlatShapesDrawing(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, stack []uint64, v shapes.Drawing) error {
-	if err_ := fromGoFlatListShapesShape(ctx, cc, h, stack[0:2], v.Shapes); err_ != nil {
-		return err_
-	}
-	return nil
-}
-
-func fromGoMemShapesDrawing(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ptr uint32, v shapes.Drawing) error {
-	if err_ := fromGoMemListShapesShape(ctx, cc, h, ptr, v.Shapes); err_ != nil {
-		return err_
-	}
-	return nil
-}
-
-func liftFlatShapesDrawing(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, w_ *canvasWrapper, ty wacogo.Type, stack []uint64) (shapes.Drawing, error) {
-	var v_ shapes.Drawing
-	recT_ := ty.(wacogo.TypeRecord)
-	_ = recT_
-	if tmp_, err_ := liftFlatListShapesShape(ctx, caller, callee, h, w_, recT_.Fields[0].Type, stack[0:2]); err_ != nil {
-		return shapes.Drawing{}, err_
-	} else {
-		v_.Shapes = tmp_
-	}
-	return v_, nil
-}
-
-func liftMemShapesDrawing(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, w_ *canvasWrapper, ty wacogo.Type, ptr uint32) (shapes.Drawing, error) {
-	var v_ shapes.Drawing
-	recT_ := ty.(wacogo.TypeRecord)
-	_ = recT_
-	if tmp_, err_ := liftMemListShapesShape(ctx, caller, callee, h, w_, recT_.Fields[0].Type, ptr); err_ != nil {
-		return shapes.Drawing{}, err_
-	} else {
-		v_.Shapes = tmp_
-	}
-	return v_, nil
-}
-
 func lowerFlatShapesDrawing(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, stack []uint64, v shapes.Drawing) error {
 	recT_ := ty.(wacogo.TypeRecord)
 	_ = recT_
 	if err_ := lowerFlatListShapesShape(ctx, caller, callee, h, recT_.Fields[0].Type, stack[0:2], v.Shapes); err_ != nil {
-		return err_
-	}
-	return nil
-}
-
-func lowerMemShapesDrawing(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, ptr uint32, v shapes.Drawing) error {
-	recT_ := ty.(wacogo.TypeRecord)
-	_ = recT_
-	if err_ := lowerMemListShapesShape(ctx, caller, callee, h, recT_.Fields[0].Type, ptr, v.Shapes); err_ != nil {
 		return err_
 	}
 	return nil
@@ -360,23 +157,6 @@ func normalizeShapesShape(v shapes.Shape) shapes.Shape {
 		return v
 	}
 	return nil
-}
-
-func toGoFlatShapesShape(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, stack []uint64) (shapes.Shape, error) {
-	varT_ := ty.(wacogo.TypeVariant)
-	_ = varT_
-	disc_ := uint32(stack[0])
-	switch disc_ {
-	case 0:
-		var val uint32
-		val = uint32(stack[1])
-		return shapes.ShapeCircle{Value: val}, nil
-	case 1:
-		var val uint32
-		val = uint32(stack[1])
-		return shapes.ShapeSquare{Value: val}, nil
-	}
-	return nil, fmt.Errorf("wacogo/witgen: toGoFlatShapesShape: invalid discriminant %d", disc_)
 }
 
 func toGoMemShapesShape(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, ptr uint32) (shapes.Shape, error) {
@@ -407,105 +187,6 @@ func toGoMemShapesShape(ctx context.Context, cc *host.CallContext, h *host.Compo
 		return shapes.ShapeSquare{Value: val}, nil
 	}
 	return nil, fmt.Errorf("wacogo/witgen: toGoMemShapesShape: invalid discriminant %d", disc_)
-}
-
-func fromGoFlatShapesShape(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, stack []uint64, v shapes.Shape) error {
-	switch x := normalizeShapesShape(v).(type) {
-	case shapes.ShapeCircle:
-		stack[0] = 0
-		stack[1] = uint64(x.Value)
-	case shapes.ShapeSquare:
-		stack[0] = 1
-		stack[1] = uint64(x.Value)
-	default:
-		return fmt.Errorf("wacogo/witgen: fromGoFlatShapesShape: unknown variant case")
-	}
-	return nil
-}
-
-func fromGoMemShapesShape(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ptr uint32, v shapes.Shape) error {
-	switch x := normalizeShapesShape(v).(type) {
-	case shapes.ShapeCircle:
-		if ok_ := cc.Memory().WriteByte(ptr, uint8(0)); !ok_ {
-			return fmt.Errorf("wacogo/witgen: fromGoMemShapesShape: discriminant: bad memory write")
-		}
-		if ok_ := cc.Memory().WriteUint32Le(ptr+4, x.Value); !ok_ {
-			return fmt.Errorf("wacogo/witgen: fromGoMemShapesShape: case 0 payload: bad memory write")
-		}
-	case shapes.ShapeSquare:
-		if ok_ := cc.Memory().WriteByte(ptr, uint8(1)); !ok_ {
-			return fmt.Errorf("wacogo/witgen: fromGoMemShapesShape: discriminant: bad memory write")
-		}
-		if ok_ := cc.Memory().WriteUint32Le(ptr+4, x.Value); !ok_ {
-			return fmt.Errorf("wacogo/witgen: fromGoMemShapesShape: case 1 payload: bad memory write")
-		}
-	default:
-		return fmt.Errorf("wacogo/witgen: fromGoMemShapesShape: unknown variant case")
-	}
-	return nil
-}
-
-func liftFlatShapesShape(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, w_ *canvasWrapper, ty wacogo.Type, stack []uint64) (shapes.Shape, error) {
-	varT_ := ty.(wacogo.TypeVariant)
-	_ = varT_
-	disc_ := uint32(stack[0])
-	switch disc_ {
-	case 0:
-		var val uint32
-		val = uint32(stack[1])
-		return shapes.ShapeCircle{Value: val}, nil
-	case 1:
-		var val uint32
-		val = uint32(stack[1])
-		return shapes.ShapeSquare{Value: val}, nil
-	}
-	return nil, fmt.Errorf("wacogo/witgen: liftFlatShapesShape: invalid discriminant %d", disc_)
-}
-
-func liftMemShapesShape(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, w_ *canvasWrapper, ty wacogo.Type, ptr uint32) (shapes.Shape, error) {
-	varT_ := ty.(wacogo.TypeVariant)
-	_ = varT_
-	var disc_ uint8
-	if tmp_, ok_ := callee.Memory().ReadByte(ptr); !ok_ {
-		return nil, fmt.Errorf("wacogo/witgen: liftMemShapesShape: discriminant: bad memory read")
-	} else {
-		disc_ = tmp_
-	}
-	switch disc_ {
-	case 0:
-		var val uint32
-		if tmp_, ok_ := callee.Memory().ReadUint32Le(ptr + 4); !ok_ {
-			return nil, fmt.Errorf("wacogo/witgen: liftMemShapesShape: case 0 payload: bad memory read")
-		} else {
-			val = tmp_
-		}
-		return shapes.ShapeCircle{Value: val}, nil
-	case 1:
-		var val uint32
-		if tmp_, ok_ := callee.Memory().ReadUint32Le(ptr + 4); !ok_ {
-			return nil, fmt.Errorf("wacogo/witgen: liftMemShapesShape: case 1 payload: bad memory read")
-		} else {
-			val = tmp_
-		}
-		return shapes.ShapeSquare{Value: val}, nil
-	}
-	return nil, fmt.Errorf("wacogo/witgen: liftMemShapesShape: invalid discriminant %d", disc_)
-}
-
-func lowerFlatShapesShape(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, stack []uint64, v shapes.Shape) error {
-	varT_ := ty.(wacogo.TypeVariant)
-	_ = varT_
-	switch x := normalizeShapesShape(v).(type) {
-	case shapes.ShapeCircle:
-		stack[0] = 0
-		stack[1] = uint64(x.Value)
-	case shapes.ShapeSquare:
-		stack[0] = 1
-		stack[1] = uint64(x.Value)
-	default:
-		return fmt.Errorf("wacogo/witgen: lowerFlatShapesShape: unknown variant case")
-	}
-	return nil
 }
 
 func lowerMemShapesShape(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, ptr uint32, v shapes.Shape) error {

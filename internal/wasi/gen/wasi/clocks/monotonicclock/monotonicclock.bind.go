@@ -194,15 +194,8 @@ type pollPollableForwarder struct {
 
 func (f *pollPollableForwarder) Block(ctx context.Context) error {
 	{
-		callErr_ := f.fns.fnBlock.CallRaw(ctx, f.caller,
-			func(caller, callee *host.CallContext, stack []uint64) error {
-				self_, err_ := f.rh.LendTo(callee.TransferTarget(), callee.Task())
-				if err_ != nil {
-					return err_
-				}
-				stack[0] = uint64(self_.HandleID())
-				return nil
-			},
+		callErr_ := f.fns.fnBlock.CallMethodRaw(ctx, f.caller, f.rh,
+			nil,
 			func(caller, callee *host.CallContext, stack []uint64) error {
 				return nil
 			},
@@ -217,15 +210,8 @@ func (f *pollPollableForwarder) Block(ctx context.Context) error {
 func (f *pollPollableForwarder) Ready(ctx context.Context) (bool, error) {
 	var resVal_ bool
 	{
-		callErr_ := f.fns.fnReady.CallRaw(ctx, f.caller,
-			func(caller, callee *host.CallContext, stack []uint64) error {
-				self_, err_ := f.rh.LendTo(callee.TransferTarget(), callee.Task())
-				if err_ != nil {
-					return err_
-				}
-				stack[0] = uint64(self_.HandleID())
-				return nil
-			},
+		callErr_ := f.fns.fnReady.CallMethodRaw(ctx, f.caller, f.rh,
+			nil,
 			func(caller, callee *host.CallContext, stack []uint64) error {
 				resVal_ = stack[0] != 0
 				return nil

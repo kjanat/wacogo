@@ -288,10 +288,47 @@ const (
 	modeLowerMem
 )
 
+var helperPrefixes = [...]string{
+	modeToGoFlat: "toGoFlat", modeToGoMem: "toGoMem",
+	modeFromGoFlat: "fromGoFlat", modeFromGoMem: "fromGoMem",
+	modeLiftFlat: "liftFlat", modeLiftMem: "liftMem",
+	modeLowerFlat: "lowerFlat", modeLowerMem: "lowerMem",
+}
+
+func byteSequence(t Type) bool {
+	switch v := t.(type) {
+	case TypeString:
+		return true
+	case *TypeList:
+		return v.Elem == PrimU8
+	}
+	return false
+}
+
+func byteHelper(t Type, mode emitMode) string {
+	cc := "cc"
+	if mode >= modeLiftFlat {
+		cc = "callee"
+	}
+	switch mode {
+	case modeToGoFlat, modeLiftFlat:
+		return fmt.Sprintf("return host.LiftBytes[%s](%s.Memory(), uint32(stack[0]), uint32(stack[1]))\n", GoTypeOf(t), cc)
+	case modeToGoMem, modeLiftMem:
+		return fmt.Sprintf("return host.LiftBytesAt[%s](%s.Memory(), ptr)\n", GoTypeOf(t), cc)
+	case modeFromGoFlat, modeLowerFlat:
+		return fmt.Sprintf("return host.LowerBytes(ctx, %s, stack, []byte(v))\n", cc)
+	default:
+		return fmt.Sprintf("return host.LowerBytesAt(ctx, %s, ptr, []byte(v))\n", cc)
+	}
+}
+
 // helperBody produces the Go statements that form the body of a helper
 // function for type t in the given mode. Output is raw — go/format
 // normalises whitespace later.
 func helperBody(t Type, mode emitMode) string {
+	if byteSequence(t) {
+		return byteHelper(t, mode)
+	}
 	if _, ok := t.(*TypeAsyncHandle); ok {
 		// Only the readable end crosses the ABI. Its payload is described by the
 		// host type, but the canonical representation is always one i32.
@@ -318,6 +355,9 @@ func helperBody(t Type, mode emitMode) string {
 	default:
 		panic("witgen: helperBody: unknown mode")
 	}
+	if isLowerMode(mode) {
+		w.WriteString("return nil\n")
+	}
 	return w.String()
 }
 
@@ -337,15 +377,6 @@ func emitLiftFlat(w *strings.Builder, t Type) {
 	switch v := t.(type) {
 	case Prim:
 		fmt.Fprintf(w, "return %s, nil\n", liftFlatExpr(v, "stack[0]"))
-	case TypeString:
-		fmt.Fprintf(w, `ptr_ := uint32(stack[0])
-ln_ := uint32(stack[1])
-bs_, ok_ := callee.Memory().Read(ptr_, ln_)
-if !ok_ {
-%s
-}
-return string(bs_), nil
-`, sink.Emit(fmt.Sprintf(`fmt.Errorf("wacogo/witgen: %s: bad memory read")`, helperName)))
 	case *TypeList:
 		elemTy := GoTypeOf(v.Elem)
 		elemSize := Size(v.Elem)
@@ -408,17 +439,6 @@ func emitLiftMem(w *strings.Builder, t Type) {
 		fmt.Fprintf(w, "var out_ %s\n", GoTypeOf(t))
 		fmt.Fprintf(w, "%s\n", primMemReadStmt(v, "out_", "ptr", "callee.Memory()", helperName, "primitive", sink))
 		fmt.Fprintf(w, "return out_, nil\n")
-	case TypeString:
-		fmt.Fprintf(w, "var sptr_ uint32\n")
-		fmt.Fprintf(w, "%s\n", primMemReadStmt(PrimU32, "sptr_", "ptr", "callee.Memory()", helperName, "string ptr", sink))
-		fmt.Fprintf(w, "var ln_ uint32\n")
-		fmt.Fprintf(w, "%s\n", primMemReadStmt(PrimU32, "ln_", "ptr + 4", "callee.Memory()", helperName, "string len", sink))
-		fmt.Fprintf(w, `bs_, ok_ := callee.Memory().Read(sptr_, ln_)
-if !ok_ {
-%s
-}
-return string(bs_), nil
-`, sink.Emit(fmt.Sprintf(`fmt.Errorf("wacogo/witgen: %s: bad memory read")`, helperName)))
 	case *TypeList:
 		elemTy := GoTypeOf(v.Elem)
 		elemSize := Size(v.Elem)
@@ -486,21 +506,6 @@ func emitLowerFlat(w *strings.Builder, t Type) {
 	switch v := t.(type) {
 	case Prim:
 		fmt.Fprintf(w, "stack[0] = %s\n", lowerFlatExpr(v, "v"))
-	case TypeString:
-		fmt.Fprintf(w, `bs_ := []byte(v)
-ptr_, err_ := callee.Realloc(ctx, 0, 0, 1, uint32(len(bs_)))
-if err_ != nil {
-%s
-}
-if ok_ := callee.Memory().Write(ptr_, bs_); !ok_ {
-%s
-}
-stack[0] = uint64(ptr_)
-stack[1] = uint64(len(bs_))
-`,
-			sink.Emit(fmt.Sprintf(`fmt.Errorf("wacogo/witgen: %s: realloc failed: %%w", err_)`, helperName)),
-			sink.Emit(fmt.Sprintf(`fmt.Errorf("wacogo/witgen: %s: bad memory write")`, helperName)),
-		)
 	case *TypeList:
 		elemSize := Size(v.Elem)
 		elemAlign := Align(v.Elem)
@@ -557,23 +562,6 @@ func emitLowerMem(w *strings.Builder, t Type) {
 	switch v := t.(type) {
 	case Prim:
 		fmt.Fprintf(w, "%s\n", primMemWriteStmtErr(v, "ptr", "v", "callee.Memory()", helperName, "primitive", sink))
-	case TypeString:
-		fmt.Fprintf(w, `bs_ := []byte(v)
-sptr_, err_ := callee.Realloc(ctx, 0, 0, 1, uint32(len(bs_)))
-if err_ != nil {
-%s
-}
-if ok_ := callee.Memory().Write(sptr_, bs_); !ok_ {
-%s
-}
-%s
-%s
-`,
-			sink.Emit(fmt.Sprintf(`fmt.Errorf("wacogo/witgen: %s: realloc failed: %%w", err_)`, helperName)),
-			sink.Emit(fmt.Sprintf(`fmt.Errorf("wacogo/witgen: %s: bad memory write")`, helperName)),
-			primMemWriteStmtErr(PrimU32, "ptr", "sptr_", "callee.Memory()", helperName, "string ptr", sink),
-			primMemWriteStmtErr(PrimU32, "ptr + 4", "uint32(len(bs_))", "callee.Memory()", helperName, "string len", sink),
-		)
 	case *TypeList:
 		elemSize := Size(v.Elem)
 		elemAlign := Align(v.Elem)
@@ -644,9 +632,7 @@ func emitHelper(w *strings.Builder, t Type, mode emitMode, wrapperType string) {
 	fmt.Fprint(w, emitHelperSig(name, goTy, mode, wrapperType))
 	fmt.Fprint(w, " {\n")
 	fmt.Fprint(w, helperBody(t, mode))
-	if isLowerMode(mode) {
-		fmt.Fprint(w, "\treturn nil\n")
-	}
+
 	fmt.Fprint(w, "}\n\n")
 }
 
@@ -657,25 +643,28 @@ func isLowerMode(m emitMode) bool {
 // emitHelperSig returns the full helper function signature line (without
 // the trailing "{").
 func emitHelperSig(name, goTy string, mode emitMode, wrapperType string) string {
-	switch mode {
-	case modeToGoFlat:
-		return fmt.Sprintf("func toGoFlat%s(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, stack []uint64) (%s, error)", name, goTy)
-	case modeToGoMem:
-		return fmt.Sprintf("func toGoMem%s(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, ptr uint32) (%s, error)", name, goTy)
-	case modeFromGoFlat:
-		return fmt.Sprintf("func fromGoFlat%s(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, stack []uint64, v %s) error", name, goTy)
-	case modeFromGoMem:
-		return fmt.Sprintf("func fromGoMem%s(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ptr uint32, v %s) error", name, goTy)
-	case modeLiftFlat:
-		return fmt.Sprintf("func liftFlat%s(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, w_ *%s, ty wacogo.Type, stack []uint64) (%s, error)", name, wrapperType, goTy)
-	case modeLiftMem:
-		return fmt.Sprintf("func liftMem%s(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, w_ *%s, ty wacogo.Type, ptr uint32) (%s, error)", name, wrapperType, goTy)
-	case modeLowerFlat:
-		return fmt.Sprintf("func lowerFlat%s(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, stack []uint64, v %s) error", name, goTy)
-	case modeLowerMem:
-		return fmt.Sprintf("func lowerMem%s(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, ptr uint32, v %s) error", name, goTy)
+	args := "ctx context.Context, cc *host.CallContext, h *host.ComponentInstance"
+	if mode >= modeLiftFlat {
+		args = "ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance"
+		if !isLowerMode(mode) {
+			args += ", w_ *" + wrapperType
+		}
 	}
-	panic("witgen: emitHelperSig: unknown mode")
+	if mode != modeFromGoFlat && mode != modeFromGoMem {
+		args += ", ty wacogo.Type"
+	}
+	switch mode {
+	case modeToGoFlat, modeFromGoFlat, modeLiftFlat, modeLowerFlat:
+		args += ", stack []uint64"
+	default:
+		args += ", ptr uint32"
+	}
+	result := "(" + goTy + ", error)"
+	if isLowerMode(mode) {
+		args += ", v " + goTy
+		result = "error"
+	}
+	return fmt.Sprintf("func %s%s(%s) %s", helperPrefixes[mode], name, args, result)
 }
 
 // emitWrapFunc writes the wrap<Method>(f *Factory) host.Func definition.
@@ -837,7 +826,7 @@ func emitResourceParamLift(w *strings.Builder, goName string, rt *TypeResource, 
 	if isBorrow {
 		// Local borrow: same-component shortcut. Wire value is the rep;
 		// resolve impl via h's extern table and construct the handle in
-		// shortcutBorrowHandleState so LocalImpl returns the impl directly.
+		// host.BorrowedRep so LocalImpl returns the impl directly.
 		fmt.Fprintf(w, "\t\tvar %s *%sHandle\n", goName, rt.WrapName)
 		fmt.Fprint(w, "\t\t{\n")
 		fmt.Fprintf(w, "\t\t\toh_ := uint32(%s)\n", slotExpr)
@@ -846,7 +835,7 @@ func emitResourceParamLift(w *strings.Builder, goName string, rt *TypeResource, 
 		fmt.Fprintf(w, "\t\t\timpl_, _ := obj_.(%s)\n", rt.WrapName)
 		fmt.Fprintf(w, "\t\t\t%s = &%sHandle{\n", goName, rt.WrapName)
 		fmt.Fprintf(w, "\t\t\t\t%s: impl_,\n", rt.WrapName)
-		fmt.Fprint(w, "\t\t\t\tstate: &shortcutBorrowHandleState{defining: h, rep: oh_, impl: obj_},\n")
+		fmt.Fprint(w, "\t\t\t\tstate: host.BorrowedRep(h, oh_, obj_),\n")
 		fmt.Fprint(w, "\t\t\t}\n")
 		fmt.Fprint(w, "\t\t}\n")
 		return goName
@@ -1067,7 +1056,7 @@ func emitWrapStatic(w *strings.Builder, rt *TypeResource, s ResourceStatic) {
 }
 
 // emitBindFile produces the full text of <iface>.bind.go for one Interface.
-func emitBindFile(iface *Interface, sourceFile string) ([]byte, error) {
+func emitBindFile(iface *Interface, sourceFile string, wrapper []byte) ([]byte, error) {
 	var buf bytes.Buffer
 
 	headerView := fileHeaderView{
@@ -1103,24 +1092,6 @@ func emitBindFile(iface *Interface, sourceFile string) ([]byte, error) {
 	buf.Write(body)
 	buf.WriteString("\n")
 
-	// Emit per-type lift/lower helpers (one quartet per non-primitive type).
-	types := CollectTypes(iface)
-	helpers := HelperTypes(types)
-	wrapperType := lcfirst(iface.WrapName) + "Wrapper"
-	var hb strings.Builder
-	for _, t := range helpers {
-		emitCaseNormalizer(&hb, t)
-		emitHelper(&hb, t, modeToGoFlat, wrapperType)
-		emitHelper(&hb, t, modeToGoMem, wrapperType)
-		emitHelper(&hb, t, modeFromGoFlat, wrapperType)
-		emitHelper(&hb, t, modeFromGoMem, wrapperType)
-		emitHelper(&hb, t, modeLiftFlat, wrapperType)
-		emitHelper(&hb, t, modeLiftMem, wrapperType)
-		emitHelper(&hb, t, modeLowerFlat, wrapperType)
-		emitHelper(&hb, t, modeLowerMem, wrapperType)
-	}
-	buf.WriteString(hb.String())
-
 	// Emit wrap_<Method> for each function.
 	var wb strings.Builder
 	for _, f := range iface.Funcs {
@@ -1152,6 +1123,7 @@ func emitBindFile(iface *Interface, sourceFile string) ([]byte, error) {
 			emitImportedResourceForwarder(&wb, imp, ir, reserved)
 		}
 	}
+	buf.WriteString(emitUsedHelpers(iface, []byte(wb.String()), wrapper))
 	buf.WriteString(wb.String())
 
 	return formatGoSource(iface.GoPackage+".bind.go", buf.Bytes())
@@ -1220,18 +1192,19 @@ func emitForwarderBody(w *strings.Builder, ir ImportedResource, m ResourceMethod
 		fmt.Fprintf(w, "\targ%d_ := %s\n", i, paramName)
 	}
 	fmt.Fprint(w, "\t{\n")
-	fmt.Fprintf(w, "\t\tcallErr_ := f.fns.fn%s.CallRaw(ctx, f.caller,\n", m.GoName)
-	// write closure: self + params
-	fmt.Fprint(w, "\t\t\tfunc(caller, callee *host.CallContext, stack []uint64) error {\n")
-	fmt.Fprint(w, "self_, err_ := f.rh.LendTo(callee.TransferTarget(),callee.Task())\nif err_ != nil { return err_ }\nstack[0] = uint64(self_.HandleID())\n")
-	off := 1
+	fmt.Fprintf(w, "callErr_ := f.fns.fn%s.CallMethodRaw(ctx, f.caller, f.rh,\n", m.GoName)
 	fnExpr := "f.fns.fn" + m.GoName
-	for i, p := range m.Params {
-		// Implicit-self borrow occupies WIT param index 0; user params start at 1.
-		emitWrapArgWrite(w, p, fmt.Sprintf("arg%d_", i), off, "\t\t\t\t", "f.caller", fnExpr, 1+i)
-		off += FlatSlots(p.Type)
+	if len(m.Params) == 0 {
+		fmt.Fprint(w, "nil,\n")
+	} else {
+		fmt.Fprint(w, "func(caller, callee *host.CallContext, stack []uint64) error {\n")
+		off := 1
+		for i, p := range m.Params {
+			emitWrapArgWrite(w, p, fmt.Sprintf("arg%d_", i), off, "\t", "f.caller", fnExpr, i+1)
+			off += FlatSlots(p.Type)
+		}
+		fmt.Fprint(w, "return nil\n},\n")
 	}
-	fmt.Fprint(w, "\t\t\t\treturn nil\n\t\t\t},\n")
 	// read closure: result lift
 	fmt.Fprint(w, "\t\t\tfunc(caller, callee *host.CallContext, stack []uint64) error {\n")
 	if m.Result != nil {
@@ -1258,16 +1231,6 @@ func emitToGoFlat(w *strings.Builder, t Type) {
 	case Prim:
 		fmt.Fprintf(w, "_ = ty\n")
 		fmt.Fprintf(w, "return %s, nil\n", liftFlatExpr(v, "stack[0]"))
-	case TypeString:
-		fmt.Fprintf(w, "_ = ty\n")
-		fmt.Fprintf(w, `ptr_ := uint32(stack[0])
-ln_ := uint32(stack[1])
-bs_, ok_ := cc.Memory().Read(ptr_, ln_)
-if !ok_ {
-%s
-}
-return string(bs_), nil
-`, sink.Emit(fmt.Sprintf(`fmt.Errorf("wacogo/witgen: %s: bad memory read")`, helperName)))
 	case *TypeList:
 		elemTy := GoTypeOf(v.Elem)
 		elemSize := Size(v.Elem)
@@ -1331,18 +1294,6 @@ func emitToGoMem(w *strings.Builder, t Type) {
 		fmt.Fprintf(w, "var out_ %s\n", GoTypeOf(t))
 		fmt.Fprintf(w, "%s\n", primMemReadStmt(v, "out_", "ptr", "cc.Memory()", helperName, "primitive", sink))
 		fmt.Fprintf(w, "return out_, nil\n")
-	case TypeString:
-		fmt.Fprintf(w, "_ = ty\n")
-		fmt.Fprintf(w, "var sptr_ uint32\n")
-		fmt.Fprintf(w, "%s\n", primMemReadStmt(PrimU32, "sptr_", "ptr", "cc.Memory()", helperName, "string ptr", sink))
-		fmt.Fprintf(w, "var ln_ uint32\n")
-		fmt.Fprintf(w, "%s\n", primMemReadStmt(PrimU32, "ln_", "ptr + 4", "cc.Memory()", helperName, "string len", sink))
-		fmt.Fprintf(w, `bs_, ok_ := cc.Memory().Read(sptr_, ln_)
-if !ok_ {
-%s
-}
-return string(bs_), nil
-`, sink.Emit(fmt.Sprintf(`fmt.Errorf("wacogo/witgen: %s: bad memory read")`, helperName)))
 	case *TypeList:
 		elemTy := GoTypeOf(v.Elem)
 		elemSize := Size(v.Elem)
@@ -1409,21 +1360,6 @@ func emitFromGoFlat(w *strings.Builder, t Type) {
 	switch v := t.(type) {
 	case Prim:
 		fmt.Fprintf(w, "stack[0] = %s\n", lowerFlatExpr(v, "v"))
-	case TypeString:
-		fmt.Fprintf(w, `bs_ := []byte(v)
-ptr_, err_ := cc.Realloc(ctx, 0, 0, 1, uint32(len(bs_)))
-if err_ != nil {
-%s
-}
-if ok_ := cc.Memory().Write(ptr_, bs_); !ok_ {
-%s
-}
-stack[0] = uint64(ptr_)
-stack[1] = uint64(len(bs_))
-`,
-			sink.Emit(fmt.Sprintf(`fmt.Errorf("wacogo/witgen: %s: realloc failed: %%w", err_)`, helperName)),
-			sink.Emit(fmt.Sprintf(`fmt.Errorf("wacogo/witgen: %s: bad memory write")`, helperName)),
-		)
 	case *TypeList:
 		elemSize := Size(v.Elem)
 		elemAlign := Align(v.Elem)
@@ -1474,23 +1410,6 @@ func emitFromGoMem(w *strings.Builder, t Type) {
 	switch v := t.(type) {
 	case Prim:
 		fmt.Fprintf(w, "%s\n", primMemWriteStmtErr(v, "ptr", "v", "cc.Memory()", helperName, "primitive", sink))
-	case TypeString:
-		fmt.Fprintf(w, `bs_ := []byte(v)
-sptr_, err_ := cc.Realloc(ctx, 0, 0, 1, uint32(len(bs_)))
-if err_ != nil {
-%s
-}
-if ok_ := cc.Memory().Write(sptr_, bs_); !ok_ {
-%s
-}
-%s
-%s
-`,
-			sink.Emit(fmt.Sprintf(`fmt.Errorf("wacogo/witgen: %s: realloc failed: %%w", err_)`, helperName)),
-			sink.Emit(fmt.Sprintf(`fmt.Errorf("wacogo/witgen: %s: bad memory write")`, helperName)),
-			primMemWriteStmtErr(PrimU32, "ptr", "sptr_", "cc.Memory()", helperName, "string ptr", sink),
-			primMemWriteStmtErr(PrimU32, "ptr + 4", "uint32(len(bs_))", "cc.Memory()", helperName, "string len", sink),
-		)
 	case *TypeList:
 		elemSize := Size(v.Elem)
 		elemAlign := Align(v.Elem)
@@ -1694,7 +1613,7 @@ func emitShortcutBorrowLiftFromOh(w *strings.Builder, rt *TypeResource, dstVar, 
 	fmt.Fprintf(w, "%simpl_, _ := obj_.(%s)\n", indent, rt.WrapName)
 	fmt.Fprintf(w, "%s%s = &%sHandle{\n", indent, dstVar, rt.WrapName)
 	fmt.Fprintf(w, "%s\t%s: impl_,\n", indent, rt.WrapName)
-	fmt.Fprintf(w, "%s\tstate: &shortcutBorrowHandleState{defining: h, rep: oh_, impl: obj_},\n", indent)
+	fmt.Fprintf(w, "%s\tstate: host.BorrowedRep(h, oh_, obj_),\n", indent)
 	fmt.Fprintf(w, "%s}\n", indent)
 }
 
@@ -2256,9 +2175,7 @@ func emitLiftFlatOwnRead(w *strings.Builder, rt *TypeResource, dstVar, slotExpr,
 	inner := indent + "\t"
 	fmt.Fprintf(w, "%scalleeOh_ := uint32(%s)\n", inner, slotExpr)
 	fmt.Fprintf(w, "%str_ := %s.(wacogo.TypeOwn).ResourceType\n", inner, tyExpr)
-	fmt.Fprintf(w, "%ssrcH_, srcErr_ := callee.LookupOwn(tr_, calleeOh_)\n", inner)
-	fmt.Fprintf(w, "%sif srcErr_ != nil {\n%s\t%s\n%s}\n", inner, inner, sink.Emit("srcErr_"), inner)
-	fmt.Fprintf(w, "%sdstH_, dstErr_ := srcH_.TransferOwn(caller.TransferTarget())\n", inner)
+	fmt.Fprintf(w, "%sdstH_, dstErr_ := callee.TransferOwnTo(caller, tr_, calleeOh_)\n", inner)
 	fmt.Fprintf(w, "%sif dstErr_ != nil {\n%s\t%s\n%s}\n", inner, inner, sink.Emit("dstErr_"), inner)
 	if rt.IsImported() {
 		fmt.Fprintf(w, "%sstate_ := h.UserState().(*instanceState)\n", inner)
@@ -2301,9 +2218,7 @@ func emitLiftMemOwnRead(w *strings.Builder, rt *TypeResource, dstVar, ptrExpr, h
 	fmt.Fprintf(w, "%svar calleeOh_ uint32\n", inner)
 	fmt.Fprintf(w, "%s%s\n", inner, primMemReadStmt(PrimU32, "calleeOh_", ptrExpr, "callee.Memory()", helperName, op+": handle", sink))
 	fmt.Fprintf(w, "%str_ := %s.(wacogo.TypeOwn).ResourceType\n", inner, tyExpr)
-	fmt.Fprintf(w, "%ssrcH_, srcErr_ := callee.LookupOwn(tr_, calleeOh_)\n", inner)
-	fmt.Fprintf(w, "%sif srcErr_ != nil {\n%s\t%s\n%s}\n", inner, inner, sink.Emit("srcErr_"), inner)
-	fmt.Fprintf(w, "%sdstH_, dstErr_ := srcH_.TransferOwn(caller.TransferTarget())\n", inner)
+	fmt.Fprintf(w, "%sdstH_, dstErr_ := callee.TransferOwnTo(caller, tr_, calleeOh_)\n", inner)
 	fmt.Fprintf(w, "%sif dstErr_ != nil {\n%s\t%s\n%s}\n", inner, inner, sink.Emit("dstErr_"), inner)
 	if rt.IsImported() {
 		fmt.Fprintf(w, "%sstate_ := h.UserState().(*instanceState)\n", inner)
@@ -2353,9 +2268,7 @@ func emitLowerFlatOwnWrite(w *strings.Builder, rt *TypeResource, valExpr, slotEx
 		fmt.Fprintf(w, "%sif err_ != nil {\n%s\t%s\n%s}\n", inner, inner, sink.Emit("err_"), inner)
 	}
 	fmt.Fprintf(w, "%str_ := %s.(wacogo.TypeOwn).ResourceType\n", inner, tyExpr)
-	fmt.Fprintf(w, "%ssrcH_, err2_ := caller.LookupOwn(tr_,callerH_)\n", inner)
-	fmt.Fprintf(w, "%sif err2_ != nil {\n%s\t%s\n%s}\n", inner, inner, sink.Emit("err2_"), inner)
-	fmt.Fprintf(w, "%sdstH_, err3_ := srcH_.TransferOwn(callee.TransferTarget())\n", inner)
+	fmt.Fprintf(w, "%sdstH_, err3_ := caller.TransferOwnTo(callee, tr_, callerH_)\n", inner)
 	fmt.Fprintf(w, "%sif err3_ != nil {\n%s\t%s\n%s}\n", inner, inner, sink.Emit("err3_"), inner)
 	fmt.Fprintf(w, "%s%s = uint64(dstH_.HandleID())\n", inner, slotExpr)
 	fmt.Fprintf(w, "%s%s.Invalidate()\n", inner, valExpr)
@@ -2403,9 +2316,7 @@ func emitLowerMemOwnWrite(w *strings.Builder, rt *TypeResource, valExpr, ptrExpr
 		fmt.Fprintf(w, "%sif err_ != nil {\n%s\t%s\n%s}\n", inner, inner, sink.Emit("err_"), inner)
 	}
 	fmt.Fprintf(w, "%str_ := %s.(wacogo.TypeOwn).ResourceType\n", inner, tyExpr)
-	fmt.Fprintf(w, "%ssrcH_, err2_ := caller.LookupOwn(tr_,callerH_)\n", inner)
-	fmt.Fprintf(w, "%sif err2_ != nil {\n%s\t%s\n%s}\n", inner, inner, sink.Emit("err2_"), inner)
-	fmt.Fprintf(w, "%sdstH_, err3_ := srcH_.TransferOwn(callee.TransferTarget())\n", inner)
+	fmt.Fprintf(w, "%sdstH_, err3_ := caller.TransferOwnTo(callee, tr_, callerH_)\n", inner)
 	fmt.Fprintf(w, "%sif err3_ != nil {\n%s\t%s\n%s}\n", inner, inner, sink.Emit("err3_"), inner)
 	fmt.Fprintf(w, "%s%s.Invalidate()\n", inner, valExpr)
 	fmt.Fprintf(w, "%s%s\n", inner, primMemWriteStmtErr(PrimU32, ptrExpr, "dstH_.HandleID()", "callee.Memory()", helperName, op+": handle", sink))
@@ -2938,10 +2849,6 @@ func emitBulkPrimView(w *strings.Builder, size int, baseVar, memExpr, helperName
 func emitBulkPrimListRead(w *strings.Builder, p Prim, dstVar, baseVar, memExpr, helperName, op string, sink errSink) {
 	size, read, _ := bulkPrimCodec(p)
 	emitBulkPrimView(w, size, baseVar, memExpr, helperName, op, "read", sink)
-	if p == PrimU8 {
-		fmt.Fprintf(w, "copy(%s, buf_)\n", dstVar)
-		return
-	}
 	fmt.Fprintf(w, "for i_ := range %s {\n\to_ := i_ * %d\n\t%s[i_] = %s\n}\n", dstVar, size, dstVar, read)
 }
 
@@ -2950,21 +2857,12 @@ func emitBulkPrimListRead(w *strings.Builder, p Prim, dstVar, baseVar, memExpr, 
 func emitBulkPrimListWrite(w *strings.Builder, p Prim, srcVar, baseVar, memExpr, helperName, op string, sink errSink) {
 	size, _, write := bulkPrimCodec(p)
 	emitBulkPrimView(w, size, baseVar, memExpr, helperName, op, "write", sink)
-	if p == PrimU8 {
-		fmt.Fprintf(w, "copy(buf_, %s)\n", srcVar)
-		return
-	}
 	fmt.Fprintf(w, "for i_, e_ := range %s {\n\to_ := i_ * %d\n\t%s\n}\n", srcVar, size, write)
 }
 
 // Value-receiver markers also admit pointers. Normalize once per type so
 // all four lowering paths can switch on values and reject nil in default.
 func emitCaseNormalizer(w *strings.Builder, t Type) {
-	switch t.(type) {
-	case *TypeVariant, *TypeResult:
-	default:
-		return
-	}
 	fmt.Fprintf(w, "func normalize%s(v %s) %s {\nswitch p := v.(type) {\n", TypeName(t), GoTypeOf(t), GoTypeOf(t))
 	emit := func(name string) {
 		fmt.Fprintf(w, "case *%s:\nif p != nil { return *p }\n", name)

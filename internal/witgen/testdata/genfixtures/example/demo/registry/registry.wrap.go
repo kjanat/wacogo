@@ -40,11 +40,7 @@ func (w *registryWrapper) Adopt(ctx context.Context, g *counters.GaugeHandle) (i
 					if err_ != nil {
 						return err_
 					}
-					srcH_, err_ := caller.LookupOwn(tr_, callerH_)
-					if err_ != nil {
-						return err_
-					}
-					dstH_, err_ := srcH_.TransferOwn(callee.TransferTarget())
+					dstH_, err_ := caller.TransferOwnTo(callee, tr_, callerH_)
 					if err_ != nil {
 						return err_
 					}

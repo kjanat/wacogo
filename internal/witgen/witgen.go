@@ -66,13 +66,13 @@ func generateFromResolve(res *wit.Resolve, opts Options) (map[string][]byte, err
 		if err != nil {
 			return nil, fmt.Errorf("emit %s: %w", iface.Name, err)
 		}
-		bindFile, err := emitBindFile(iface, sourceFile)
-		if err != nil {
-			return nil, fmt.Errorf("emit %s.bind: %w", iface.Name, err)
-		}
 		wrapFile, err := emitWrapperFile(iface, sourceFile)
 		if err != nil {
 			return nil, fmt.Errorf("emit %s.wrap: %w", iface.Name, err)
+		}
+		bindFile, err := emitBindFile(iface, sourceFile, wrapFile)
+		if err != nil {
+			return nil, fmt.Errorf("emit %s.bind: %w", iface.Name, err)
 		}
 		name := iface.GoPackage + ".go"
 		if name == "doc.go" {

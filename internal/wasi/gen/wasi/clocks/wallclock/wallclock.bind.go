@@ -71,38 +71,6 @@ func (f *Factory) NewInstance(ctx context.Context, impl WallClock, deps *Deps, o
 // remain callable until each is closed individually.
 func (f *Factory) Close(ctx context.Context) error { return f.comp.Close(ctx) }
 
-func toGoFlatDatetime(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, stack []uint64) (Datetime, error) {
-	var v_ Datetime
-	recT_ := ty.(wacogo.TypeRecord)
-	_ = recT_
-	v_.Seconds = stack[0]
-	v_.Nanoseconds = uint32(stack[1])
-	return v_, nil
-}
-
-func toGoMemDatetime(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, ptr uint32) (Datetime, error) {
-	var v_ Datetime
-	recT_ := ty.(wacogo.TypeRecord)
-	_ = recT_
-	if tmp_, ok_ := cc.Memory().ReadUint64Le(ptr); !ok_ {
-		return Datetime{}, fmt.Errorf("wacogo/witgen: toGoMemDatetime: field Seconds: bad memory read")
-	} else {
-		v_.Seconds = tmp_
-	}
-	if tmp_, ok_ := cc.Memory().ReadUint32Le(ptr + 8); !ok_ {
-		return Datetime{}, fmt.Errorf("wacogo/witgen: toGoMemDatetime: field Nanoseconds: bad memory read")
-	} else {
-		v_.Nanoseconds = tmp_
-	}
-	return v_, nil
-}
-
-func fromGoFlatDatetime(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, stack []uint64, v Datetime) error {
-	stack[0] = v.Seconds
-	stack[1] = uint64(v.Nanoseconds)
-	return nil
-}
-
 func fromGoMemDatetime(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ptr uint32, v Datetime) error {
 	if ok_ := cc.Memory().WriteUint64Le(ptr, v.Seconds); !ok_ {
 		return fmt.Errorf("wacogo/witgen: fromGoMemDatetime: field Seconds: bad memory write")
@@ -111,15 +79,6 @@ func fromGoMemDatetime(ctx context.Context, cc *host.CallContext, h *host.Compon
 		return fmt.Errorf("wacogo/witgen: fromGoMemDatetime: field Nanoseconds: bad memory write")
 	}
 	return nil
-}
-
-func liftFlatDatetime(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, w_ *wallClockWrapper, ty wacogo.Type, stack []uint64) (Datetime, error) {
-	var v_ Datetime
-	recT_ := ty.(wacogo.TypeRecord)
-	_ = recT_
-	v_.Seconds = stack[0]
-	v_.Nanoseconds = uint32(stack[1])
-	return v_, nil
 }
 
 func liftMemDatetime(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, w_ *wallClockWrapper, ty wacogo.Type, ptr uint32) (Datetime, error) {
@@ -137,26 +96,6 @@ func liftMemDatetime(ctx context.Context, caller, callee *host.CallContext, h *h
 		v_.Nanoseconds = tmp_
 	}
 	return v_, nil
-}
-
-func lowerFlatDatetime(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, stack []uint64, v Datetime) error {
-	recT_ := ty.(wacogo.TypeRecord)
-	_ = recT_
-	stack[0] = v.Seconds
-	stack[1] = uint64(v.Nanoseconds)
-	return nil
-}
-
-func lowerMemDatetime(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, ptr uint32, v Datetime) error {
-	recT_ := ty.(wacogo.TypeRecord)
-	_ = recT_
-	if ok_ := callee.Memory().WriteUint64Le(ptr, v.Seconds); !ok_ {
-		return fmt.Errorf("wacogo/witgen: lowerMemDatetime: field Seconds: bad memory write")
-	}
-	if ok_ := callee.Memory().WriteUint32Le(ptr+8, v.Nanoseconds); !ok_ {
-		return fmt.Errorf("wacogo/witgen: lowerMemDatetime: field Nanoseconds: bad memory write")
-	}
-	return nil
 }
 
 func wrapNow(f *Factory) host.Func {

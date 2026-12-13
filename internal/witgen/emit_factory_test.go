@@ -5,58 +5,36 @@ import (
 	"testing"
 )
 
-func TestEmitLiftFlat_String(t *testing.T) {
-	body := helperBody(TypeString{}, modeLiftFlat)
-	for _, want := range []string{
-		"uint32(stack[0])",
-		"uint32(stack[1])",
-		"callee.Memory().Read(",
-		"string(",
-	} {
-		if !strings.Contains(body, want) {
-			t.Errorf("liftFlatString body missing %q. Body:\n%s", want, body)
+func TestByteSequenceHelpers(t *testing.T) {
+	for _, typ := range []Type{TypeString{}, &TypeList{Elem: PrimU8}} {
+		for mode, want := range map[emitMode]string{
+			modeLiftFlat:  "host.LiftBytes[" + GoTypeOf(typ) + "](callee.Memory(), uint32(stack[0]), uint32(stack[1]))",
+			modeLiftMem:   "host.LiftBytesAt[" + GoTypeOf(typ) + "](callee.Memory(), ptr)",
+			modeLowerFlat: "host.LowerBytes(ctx, callee, stack, []byte(v))",
+			modeLowerMem:  "host.LowerBytesAt(ctx, callee, ptr, []byte(v))",
+		} {
+			if got := helperBody(typ, mode); !strings.Contains(got, want) {
+				t.Errorf("got %q, want %q", got, want)
+			}
 		}
 	}
 }
 
-func TestEmitLowerFlat_String(t *testing.T) {
-	body := helperBody(TypeString{}, modeLowerFlat)
-	for _, want := range []string{
-		"[]byte(v)",
-		`callee.Realloc(ctx,`,
-		"stack[0] = uint64(",
-		"stack[1] = uint64(",
-	} {
-		if !strings.Contains(body, want) {
-			t.Errorf("lowerFlatString body missing %q. Body:\n%s", want, body)
+func TestEmitOnlyCalledHelpers(t *testing.T) {
+	pkg, err := LowerWorld(loadCached(t, "testdata/wit/concat.wit"), "example:demo/joiner")
+	if err != nil {
+		t.Fatal(err)
+	}
+	iface := pkg.Interfaces[0]
+	src := emitUsedHelpers(iface, []byte("toGoFlatListString() // fromGoFlatString"), []byte("lowerFlatListString(); lowerFlatListString()"))
+	for _, name := range []string{"toGoFlatListString", "toGoMemString", "lowerFlatListString", "lowerMemString"} {
+		if strings.Count(src, "func "+name+"(") != 1 {
+			t.Errorf("missing or repeated %s", name)
 		}
 	}
-}
-
-func TestEmitLiftMem_String(t *testing.T) {
-	body := helperBody(TypeString{}, modeLiftMem)
-	for _, want := range []string{
-		"ReadUint32Le(ptr)",
-		"ReadUint32Le(ptr + 4)",
-		"callee.Memory().Read(",
-		"string(",
-	} {
-		if !strings.Contains(body, want) {
-			t.Errorf("liftMemString body missing %q. Body:\n%s", want, body)
-		}
-	}
-}
-
-func TestEmitLowerMem_String(t *testing.T) {
-	body := helperBody(TypeString{}, modeLowerMem)
-	for _, want := range []string{
-		"[]byte(v)",
-		`callee.Realloc(ctx,`,
-		"WriteUint32Le(ptr,",
-		"WriteUint32Le(ptr + 4,",
-	} {
-		if !strings.Contains(body, want) {
-			t.Errorf("lowerMemString body missing %q. Body:\n%s", want, body)
+	for _, name := range []string{"toGoMemListString", "fromGoFlatString", "liftFlatString", "lowerFlatString"} {
+		if strings.Contains(src, "func "+name+"(") {
+			t.Errorf("emitted unused %s", name)
 		}
 	}
 }

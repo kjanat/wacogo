@@ -83,84 +83,6 @@ func (f *Factory) NewInstance(ctx context.Context, impl TerminalStdin, deps *Dep
 // remain callable until each is closed individually.
 func (f *Factory) Close(ctx context.Context) error { return f.comp.Close(ctx) }
 
-func toGoFlatOptionTerminalInputResource(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, stack []uint64) (OptionTerminalInputResource, error) {
-	optT_ := ty.(wacogo.TypeOption)
-	_ = optT_
-	disc_ := uint32(stack[0])
-	var out_ OptionTerminalInputResource
-	if disc_ > 1 {
-		return OptionTerminalInputResource{}, fmt.Errorf("invalid discriminant %d", disc_)
-	}
-	if disc_ != 0 {
-		out_.IsSome = true
-		{
-			oh_ := uint32(stack[1])
-			tbl_ := optT_.Inner.(wacogo.TypeOwn).ResourceType
-			rh_, lookupErr_ := cc.LookupBorrowable(tbl_, oh_)
-			if lookupErr_ != nil {
-				return OptionTerminalInputResource{}, lookupErr_
-			}
-			state_ := h.UserState().(*instanceState)
-			fwd_ := &terminalinputTerminalInputResourceForwarder{caller: h, rh: rh_, fns: state_.terminalinputTerminalInputResourceFwdFns}
-			out_.Value = terminalinput.NewTerminalInputResourceHandleFrom(rh_, fwd_)
-		}
-	}
-	return out_, nil
-}
-
-func toGoMemOptionTerminalInputResource(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, ptr uint32) (OptionTerminalInputResource, error) {
-	optT_ := ty.(wacogo.TypeOption)
-	_ = optT_
-	var disc_ uint8
-	if tmp_, ok_ := cc.Memory().ReadByte(ptr); !ok_ {
-		return OptionTerminalInputResource{}, fmt.Errorf("wacogo/witgen: toGoMemOptionTerminalInputResource: discriminant: bad memory read")
-	} else {
-		disc_ = tmp_
-	}
-	var out_ OptionTerminalInputResource
-	if disc_ > 1 {
-		return OptionTerminalInputResource{}, fmt.Errorf("invalid discriminant %d", disc_)
-	}
-	if disc_ != 0 {
-		out_.IsSome = true
-		{
-			var oh_ uint32
-			if tmp_, ok_ := cc.Memory().ReadUint32Le(ptr + 4); !ok_ {
-				return OptionTerminalInputResource{}, fmt.Errorf("wacogo/witgen: toGoMemOptionTerminalInputResource: Some payload: handle: bad memory read")
-			} else {
-				oh_ = tmp_
-			}
-			tbl_ := optT_.Inner.(wacogo.TypeOwn).ResourceType
-			rh_, lookupErr_ := cc.LookupBorrowable(tbl_, oh_)
-			if lookupErr_ != nil {
-				return OptionTerminalInputResource{}, lookupErr_
-			}
-			state_ := h.UserState().(*instanceState)
-			fwd_ := &terminalinputTerminalInputResourceForwarder{caller: h, rh: rh_, fns: state_.terminalinputTerminalInputResourceFwdFns}
-			out_.Value = terminalinput.NewTerminalInputResourceHandleFrom(rh_, fwd_)
-		}
-	}
-	return out_, nil
-}
-
-func fromGoFlatOptionTerminalInputResource(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, stack []uint64, v OptionTerminalInputResource) error {
-	if v.IsSome {
-		stack[0] = 1
-		{
-			oh_, err_ := terminalinput.HandleValueFor(cc, h, v.Value)
-			if err_ != nil {
-				return err_
-			}
-			v.Value.Invalidate()
-			stack[1] = uint64(oh_)
-		}
-	} else {
-		stack[0] = 0
-		stack[1] = 0
-	}
-	return nil
-}
-
 func fromGoMemOptionTerminalInputResource(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ptr uint32, v OptionTerminalInputResource) error {
 	if v.IsSome {
 		if ok_ := cc.Memory().WriteByte(ptr, 1); !ok_ {
@@ -182,35 +104,6 @@ func fromGoMemOptionTerminalInputResource(ctx context.Context, cc *host.CallCont
 		}
 	}
 	return nil
-}
-
-func liftFlatOptionTerminalInputResource(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, w_ *terminalStdinWrapper, ty wacogo.Type, stack []uint64) (OptionTerminalInputResource, error) {
-	optT_ := ty.(wacogo.TypeOption)
-	_ = optT_
-	disc_ := uint32(stack[0])
-	var out_ OptionTerminalInputResource
-	if disc_ > 1 {
-		return OptionTerminalInputResource{}, fmt.Errorf("invalid discriminant %d", disc_)
-	}
-	if disc_ != 0 {
-		out_.IsSome = true
-		{
-			calleeOh_ := uint32(stack[1])
-			tr_ := optT_.Inner.(wacogo.TypeOwn).ResourceType
-			srcH_, srcErr_ := callee.LookupOwn(tr_, calleeOh_)
-			if srcErr_ != nil {
-				return OptionTerminalInputResource{}, srcErr_
-			}
-			dstH_, dstErr_ := srcH_.TransferOwn(caller.TransferTarget())
-			if dstErr_ != nil {
-				return OptionTerminalInputResource{}, dstErr_
-			}
-			state_ := h.UserState().(*instanceState)
-			fwd_ := &terminalinputTerminalInputResourceForwarder{caller: h, rh: dstH_, fns: state_.terminalinputTerminalInputResourceFwdFns}
-			out_.Value = terminalinput.NewTerminalInputResourceHandleFrom(dstH_, fwd_)
-		}
-	}
-	return out_, nil
 }
 
 func liftMemOptionTerminalInputResource(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, w_ *terminalStdinWrapper, ty wacogo.Type, ptr uint32) (OptionTerminalInputResource, error) {
@@ -236,11 +129,7 @@ func liftMemOptionTerminalInputResource(ctx context.Context, caller, callee *hos
 				calleeOh_ = tmp_
 			}
 			tr_ := optT_.Inner.(wacogo.TypeOwn).ResourceType
-			srcH_, srcErr_ := callee.LookupOwn(tr_, calleeOh_)
-			if srcErr_ != nil {
-				return OptionTerminalInputResource{}, srcErr_
-			}
-			dstH_, dstErr_ := srcH_.TransferOwn(caller.TransferTarget())
+			dstH_, dstErr_ := callee.TransferOwnTo(caller, tr_, calleeOh_)
 			if dstErr_ != nil {
 				return OptionTerminalInputResource{}, dstErr_
 			}
@@ -250,71 +139,6 @@ func liftMemOptionTerminalInputResource(ctx context.Context, caller, callee *hos
 		}
 	}
 	return out_, nil
-}
-
-func lowerFlatOptionTerminalInputResource(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, stack []uint64, v OptionTerminalInputResource) error {
-	optT_ := ty.(wacogo.TypeOption)
-	_ = optT_
-	if v.IsSome {
-		stack[0] = 1
-		{
-			callerH_, err_ := terminalinput.HandleValueFor(caller, h, v.Value)
-			if err_ != nil {
-				return err_
-			}
-			tr_ := optT_.Inner.(wacogo.TypeOwn).ResourceType
-			srcH_, err2_ := caller.LookupOwn(tr_, callerH_)
-			if err2_ != nil {
-				return err2_
-			}
-			dstH_, err3_ := srcH_.TransferOwn(callee.TransferTarget())
-			if err3_ != nil {
-				return err3_
-			}
-			stack[1] = uint64(dstH_.HandleID())
-			v.Value.Invalidate()
-		}
-	} else {
-		_ = optT_
-		stack[0] = 0
-		stack[1] = 0
-	}
-	return nil
-}
-
-func lowerMemOptionTerminalInputResource(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, ptr uint32, v OptionTerminalInputResource) error {
-	optT_ := ty.(wacogo.TypeOption)
-	_ = optT_
-	if v.IsSome {
-		if ok_ := callee.Memory().WriteByte(ptr, 1); !ok_ {
-			return fmt.Errorf("wacogo/witgen: lowerMemOptionTerminalInputResource: discriminant: bad memory write")
-		}
-		{
-			callerH_, err_ := terminalinput.HandleValueFor(caller, h, v.Value)
-			if err_ != nil {
-				return err_
-			}
-			tr_ := optT_.Inner.(wacogo.TypeOwn).ResourceType
-			srcH_, err2_ := caller.LookupOwn(tr_, callerH_)
-			if err2_ != nil {
-				return err2_
-			}
-			dstH_, err3_ := srcH_.TransferOwn(callee.TransferTarget())
-			if err3_ != nil {
-				return err3_
-			}
-			v.Value.Invalidate()
-			if ok_ := callee.Memory().WriteUint32Le(ptr+4, dstH_.HandleID()); !ok_ {
-				return fmt.Errorf("wacogo/witgen: lowerMemOptionTerminalInputResource: Some payload: handle: bad memory write")
-			}
-		}
-	} else {
-		_ = optT_
-		if ok_ := callee.Memory().WriteByte(ptr, 0); !ok_ {
-			return fmt.Errorf("wacogo/witgen: lowerMemOptionTerminalInputResource: discriminant: bad memory write")
-		}
-	}
-	return nil
 }
 
 func wrapGetTerminalStdin(f *Factory) host.Func {

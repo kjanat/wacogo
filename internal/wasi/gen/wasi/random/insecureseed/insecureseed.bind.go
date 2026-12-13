@@ -63,38 +63,6 @@ func (f *Factory) NewInstance(ctx context.Context, impl InsecureSeed, deps *Deps
 // remain callable until each is closed individually.
 func (f *Factory) Close(ctx context.Context) error { return f.comp.Close(ctx) }
 
-func toGoFlatTupleU64U64(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, stack []uint64) (TupleU64U64, error) {
-	var v_ TupleU64U64
-	tupT_ := ty.(wacogo.TypeTuple)
-	_ = tupT_
-	v_.F0 = stack[0]
-	v_.F1 = stack[1]
-	return v_, nil
-}
-
-func toGoMemTupleU64U64(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, ptr uint32) (TupleU64U64, error) {
-	var v_ TupleU64U64
-	tupT_ := ty.(wacogo.TypeTuple)
-	_ = tupT_
-	if tmp_, ok_ := cc.Memory().ReadUint64Le(ptr); !ok_ {
-		return TupleU64U64{}, fmt.Errorf("wacogo/witgen: toGoMemTupleU64U64: field F0: bad memory read")
-	} else {
-		v_.F0 = tmp_
-	}
-	if tmp_, ok_ := cc.Memory().ReadUint64Le(ptr + 8); !ok_ {
-		return TupleU64U64{}, fmt.Errorf("wacogo/witgen: toGoMemTupleU64U64: field F1: bad memory read")
-	} else {
-		v_.F1 = tmp_
-	}
-	return v_, nil
-}
-
-func fromGoFlatTupleU64U64(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, stack []uint64, v TupleU64U64) error {
-	stack[0] = v.F0
-	stack[1] = v.F1
-	return nil
-}
-
 func fromGoMemTupleU64U64(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ptr uint32, v TupleU64U64) error {
 	if ok_ := cc.Memory().WriteUint64Le(ptr, v.F0); !ok_ {
 		return fmt.Errorf("wacogo/witgen: fromGoMemTupleU64U64: field F0: bad memory write")
@@ -103,15 +71,6 @@ func fromGoMemTupleU64U64(ctx context.Context, cc *host.CallContext, h *host.Com
 		return fmt.Errorf("wacogo/witgen: fromGoMemTupleU64U64: field F1: bad memory write")
 	}
 	return nil
-}
-
-func liftFlatTupleU64U64(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, w_ *insecureSeedWrapper, ty wacogo.Type, stack []uint64) (TupleU64U64, error) {
-	var v_ TupleU64U64
-	tupT_ := ty.(wacogo.TypeTuple)
-	_ = tupT_
-	v_.F0 = stack[0]
-	v_.F1 = stack[1]
-	return v_, nil
 }
 
 func liftMemTupleU64U64(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, w_ *insecureSeedWrapper, ty wacogo.Type, ptr uint32) (TupleU64U64, error) {
@@ -129,26 +88,6 @@ func liftMemTupleU64U64(ctx context.Context, caller, callee *host.CallContext, h
 		v_.F1 = tmp_
 	}
 	return v_, nil
-}
-
-func lowerFlatTupleU64U64(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, stack []uint64, v TupleU64U64) error {
-	tupT_ := ty.(wacogo.TypeTuple)
-	_ = tupT_
-	stack[0] = v.F0
-	stack[1] = v.F1
-	return nil
-}
-
-func lowerMemTupleU64U64(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, ptr uint32, v TupleU64U64) error {
-	tupT_ := ty.(wacogo.TypeTuple)
-	_ = tupT_
-	if ok_ := callee.Memory().WriteUint64Le(ptr, v.F0); !ok_ {
-		return fmt.Errorf("wacogo/witgen: lowerMemTupleU64U64: field F0: bad memory write")
-	}
-	if ok_ := callee.Memory().WriteUint64Le(ptr+8, v.F1); !ok_ {
-		return fmt.Errorf("wacogo/witgen: lowerMemTupleU64U64: field F1: bad memory write")
-	}
-	return nil
 }
 
 func wrapInsecureSeed(f *Factory) host.Func {

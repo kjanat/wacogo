@@ -5,7 +5,6 @@ package udp
 import (
 	"context"
 	"fmt"
-	"math"
 
 	"github.com/kjanat/wacogo"
 	"github.com/kjanat/wacogo/host"
@@ -222,50 +221,6 @@ func resourceDtor(ctx context.Context, _ *host.ComponentInstance, obj any) error
 	return nil
 }
 
-func toGoFlatIncomingDatagram(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, stack []uint64) (IncomingDatagram, error) {
-	var v_ IncomingDatagram
-	recT_ := ty.(wacogo.TypeRecord)
-	_ = recT_
-	if tmp_, err_ := toGoFlatListU8(ctx, cc, h, recT_.Fields[0].Type, stack[0:2]); err_ != nil {
-		return IncomingDatagram{}, err_
-	} else {
-		v_.Data = tmp_
-	}
-	if tmp_, err_ := toGoFlatNetworkIpSocketAddress(ctx, cc, h, recT_.Fields[1].Type, stack[2:14]); err_ != nil {
-		return IncomingDatagram{}, err_
-	} else {
-		v_.RemoteAddress = tmp_
-	}
-	return v_, nil
-}
-
-func toGoMemIncomingDatagram(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, ptr uint32) (IncomingDatagram, error) {
-	var v_ IncomingDatagram
-	recT_ := ty.(wacogo.TypeRecord)
-	_ = recT_
-	if tmp_, err_ := toGoMemListU8(ctx, cc, h, recT_.Fields[0].Type, ptr); err_ != nil {
-		return IncomingDatagram{}, err_
-	} else {
-		v_.Data = tmp_
-	}
-	if tmp_, err_ := toGoMemNetworkIpSocketAddress(ctx, cc, h, recT_.Fields[1].Type, ptr+8); err_ != nil {
-		return IncomingDatagram{}, err_
-	} else {
-		v_.RemoteAddress = tmp_
-	}
-	return v_, nil
-}
-
-func fromGoFlatIncomingDatagram(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, stack []uint64, v IncomingDatagram) error {
-	if err_ := fromGoFlatListU8(ctx, cc, h, stack[0:2], v.Data); err_ != nil {
-		return err_
-	}
-	if err_ := fromGoFlatNetworkIpSocketAddress(ctx, cc, h, stack[2:14], v.RemoteAddress); err_ != nil {
-		return err_
-	}
-	return nil
-}
-
 func fromGoMemIncomingDatagram(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ptr uint32, v IncomingDatagram) error {
 	if err_ := fromGoMemListU8(ctx, cc, h, ptr, v.Data); err_ != nil {
 		return err_
@@ -274,23 +229,6 @@ func fromGoMemIncomingDatagram(ctx context.Context, cc *host.CallContext, h *hos
 		return err_
 	}
 	return nil
-}
-
-func liftFlatIncomingDatagram(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, w_ *udpWrapper, ty wacogo.Type, stack []uint64) (IncomingDatagram, error) {
-	var v_ IncomingDatagram
-	recT_ := ty.(wacogo.TypeRecord)
-	_ = recT_
-	if tmp_, err_ := liftFlatListU8(ctx, caller, callee, h, w_, recT_.Fields[0].Type, stack[0:2]); err_ != nil {
-		return IncomingDatagram{}, err_
-	} else {
-		v_.Data = tmp_
-	}
-	if tmp_, err_ := liftFlatNetworkIpSocketAddress(ctx, caller, callee, h, w_, recT_.Fields[1].Type, stack[2:14]); err_ != nil {
-		return IncomingDatagram{}, err_
-	} else {
-		v_.RemoteAddress = tmp_
-	}
-	return v_, nil
 }
 
 func liftMemIncomingDatagram(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, w_ *udpWrapper, ty wacogo.Type, ptr uint32) (IncomingDatagram, error) {
@@ -308,97 +246,6 @@ func liftMemIncomingDatagram(ctx context.Context, caller, callee *host.CallConte
 		v_.RemoteAddress = tmp_
 	}
 	return v_, nil
-}
-
-func lowerFlatIncomingDatagram(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, stack []uint64, v IncomingDatagram) error {
-	recT_ := ty.(wacogo.TypeRecord)
-	_ = recT_
-	if err_ := lowerFlatListU8(ctx, caller, callee, h, recT_.Fields[0].Type, stack[0:2], v.Data); err_ != nil {
-		return err_
-	}
-	if err_ := lowerFlatNetworkIpSocketAddress(ctx, caller, callee, h, recT_.Fields[1].Type, stack[2:14], v.RemoteAddress); err_ != nil {
-		return err_
-	}
-	return nil
-}
-
-func lowerMemIncomingDatagram(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, ptr uint32, v IncomingDatagram) error {
-	recT_ := ty.(wacogo.TypeRecord)
-	_ = recT_
-	if err_ := lowerMemListU8(ctx, caller, callee, h, recT_.Fields[0].Type, ptr, v.Data); err_ != nil {
-		return err_
-	}
-	if err_ := lowerMemNetworkIpSocketAddress(ctx, caller, callee, h, recT_.Fields[1].Type, ptr+8, v.RemoteAddress); err_ != nil {
-		return err_
-	}
-	return nil
-}
-
-func toGoFlatListIncomingDatagram(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, stack []uint64) ([]IncomingDatagram, error) {
-	lstT_ := ty.(wacogo.TypeList)
-	_ = lstT_
-	ptr_ := uint32(stack[0])
-	ln_ := uint32(stack[1])
-	if err_ := host.CheckListRange(cc.Memory(), ptr_, ln_, 40, 4); err_ != nil {
-		return nil, err_
-	}
-	out_ := make([]IncomingDatagram, ln_)
-	for i_ := uint32(0); i_ < ln_; i_++ {
-		if tmp_, err_ := toGoMemIncomingDatagram(ctx, cc, h, lstT_.Elem, ptr_+i_*40); err_ != nil {
-			return nil, err_
-		} else {
-			out_[i_] = tmp_
-		}
-	}
-	return out_, nil
-}
-
-func toGoMemListIncomingDatagram(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, ptr uint32) ([]IncomingDatagram, error) {
-	lstT_ := ty.(wacogo.TypeList)
-	_ = lstT_
-	var lptr_ uint32
-	if tmp_, ok_ := cc.Memory().ReadUint32Le(ptr); !ok_ {
-		return nil, fmt.Errorf("wacogo/witgen: toGoMemListIncomingDatagram: list ptr: bad memory read")
-	} else {
-		lptr_ = tmp_
-	}
-	var ln_ uint32
-	if tmp_, ok_ := cc.Memory().ReadUint32Le(ptr + 4); !ok_ {
-		return nil, fmt.Errorf("wacogo/witgen: toGoMemListIncomingDatagram: list len: bad memory read")
-	} else {
-		ln_ = tmp_
-	}
-	if err_ := host.CheckListRange(cc.Memory(), lptr_, ln_, 40, 4); err_ != nil {
-		return nil, err_
-	}
-	out_ := make([]IncomingDatagram, ln_)
-	for i_ := uint32(0); i_ < ln_; i_++ {
-		if tmp_, err_ := toGoMemIncomingDatagram(ctx, cc, h, lstT_.Elem, lptr_+i_*40); err_ != nil {
-			return nil, err_
-		} else {
-			out_[i_] = tmp_
-		}
-	}
-	return out_, nil
-}
-
-func fromGoFlatListIncomingDatagram(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, stack []uint64, v []IncomingDatagram) error {
-	if err_ := host.CheckListSize(uint64(len(v)), 40); err_ != nil {
-		return err_
-	}
-	ln_ := uint32(len(v))
-	ptr_, err_ := cc.Realloc(ctx, 0, 0, 4, ln_*40)
-	if err_ != nil {
-		return fmt.Errorf("wacogo/witgen: fromGoFlatListIncomingDatagram: realloc failed: %w", err_)
-	}
-	for i_ := uint32(0); i_ < ln_; i_++ {
-		if err_ := fromGoMemIncomingDatagram(ctx, cc, h, ptr_+i_*40, v[i_]); err_ != nil {
-			return err_
-		}
-	}
-	stack[0] = uint64(ptr_)
-	stack[1] = uint64(ln_)
-	return nil
 }
 
 func fromGoMemListIncomingDatagram(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ptr uint32, v []IncomingDatagram) error {
@@ -422,25 +269,6 @@ func fromGoMemListIncomingDatagram(ctx context.Context, cc *host.CallContext, h 
 		return fmt.Errorf("wacogo/witgen: fromGoMemListIncomingDatagram: list len: bad memory write")
 	}
 	return nil
-}
-
-func liftFlatListIncomingDatagram(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, w_ *udpWrapper, ty wacogo.Type, stack []uint64) ([]IncomingDatagram, error) {
-	lstT_ := ty.(wacogo.TypeList)
-	_ = lstT_
-	ptr_ := uint32(stack[0])
-	ln_ := uint32(stack[1])
-	if err_ := host.CheckListRange(callee.Memory(), ptr_, ln_, 40, 4); err_ != nil {
-		return nil, err_
-	}
-	out_ := make([]IncomingDatagram, ln_)
-	for i_ := uint32(0); i_ < ln_; i_++ {
-		if tmp_, err_ := liftMemIncomingDatagram(ctx, caller, callee, h, w_, lstT_.Elem, ptr_+i_*40); err_ != nil {
-			return nil, err_
-		} else {
-			out_[i_] = tmp_
-		}
-	}
-	return out_, nil
 }
 
 func liftMemListIncomingDatagram(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, w_ *udpWrapper, ty wacogo.Type, ptr uint32) ([]IncomingDatagram, error) {
@@ -472,52 +300,6 @@ func liftMemListIncomingDatagram(ctx context.Context, caller, callee *host.CallC
 	return out_, nil
 }
 
-func lowerFlatListIncomingDatagram(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, stack []uint64, v []IncomingDatagram) error {
-	lstT_ := ty.(wacogo.TypeList)
-	_ = lstT_
-	if err_ := host.CheckListSize(uint64(len(v)), 40); err_ != nil {
-		return err_
-	}
-	ln_ := uint32(len(v))
-	ptr_, err_ := callee.Realloc(ctx, 0, 0, 4, ln_*40)
-	if err_ != nil {
-		return fmt.Errorf("wacogo/witgen: lowerFlatListIncomingDatagram: realloc failed: %w", err_)
-	}
-	for i_ := uint32(0); i_ < ln_; i_++ {
-		if err_ := lowerMemIncomingDatagram(ctx, caller, callee, h, lstT_.Elem, ptr_+i_*40, v[i_]); err_ != nil {
-			return err_
-		}
-	}
-	stack[0] = uint64(ptr_)
-	stack[1] = uint64(ln_)
-	return nil
-}
-
-func lowerMemListIncomingDatagram(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, ptr uint32, v []IncomingDatagram) error {
-	lstT_ := ty.(wacogo.TypeList)
-	_ = lstT_
-	if err_ := host.CheckListSize(uint64(len(v)), 40); err_ != nil {
-		return err_
-	}
-	ln_ := uint32(len(v))
-	lptr_, err_ := callee.Realloc(ctx, 0, 0, 4, ln_*40)
-	if err_ != nil {
-		return fmt.Errorf("wacogo/witgen: lowerMemListIncomingDatagram: realloc failed: %w", err_)
-	}
-	for i_ := uint32(0); i_ < ln_; i_++ {
-		if err_ := lowerMemIncomingDatagram(ctx, caller, callee, h, lstT_.Elem, lptr_+i_*40, v[i_]); err_ != nil {
-			return err_
-		}
-	}
-	if ok_ := callee.Memory().WriteUint32Le(ptr, lptr_); !ok_ {
-		return fmt.Errorf("wacogo/witgen: lowerMemListIncomingDatagram: list ptr: bad memory write")
-	}
-	if ok_ := callee.Memory().WriteUint32Le(ptr+4, ln_); !ok_ {
-		return fmt.Errorf("wacogo/witgen: lowerMemListIncomingDatagram: list len: bad memory write")
-	}
-	return nil
-}
-
 func toGoFlatListOutgoingDatagram(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, stack []uint64) ([]OutgoingDatagram, error) {
 	lstT_ := ty.(wacogo.TypeList)
 	_ = lstT_
@@ -529,125 +311,6 @@ func toGoFlatListOutgoingDatagram(ctx context.Context, cc *host.CallContext, h *
 	out_ := make([]OutgoingDatagram, ln_)
 	for i_ := uint32(0); i_ < ln_; i_++ {
 		if tmp_, err_ := toGoMemOutgoingDatagram(ctx, cc, h, lstT_.Elem, ptr_+i_*44); err_ != nil {
-			return nil, err_
-		} else {
-			out_[i_] = tmp_
-		}
-	}
-	return out_, nil
-}
-
-func toGoMemListOutgoingDatagram(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, ptr uint32) ([]OutgoingDatagram, error) {
-	lstT_ := ty.(wacogo.TypeList)
-	_ = lstT_
-	var lptr_ uint32
-	if tmp_, ok_ := cc.Memory().ReadUint32Le(ptr); !ok_ {
-		return nil, fmt.Errorf("wacogo/witgen: toGoMemListOutgoingDatagram: list ptr: bad memory read")
-	} else {
-		lptr_ = tmp_
-	}
-	var ln_ uint32
-	if tmp_, ok_ := cc.Memory().ReadUint32Le(ptr + 4); !ok_ {
-		return nil, fmt.Errorf("wacogo/witgen: toGoMemListOutgoingDatagram: list len: bad memory read")
-	} else {
-		ln_ = tmp_
-	}
-	if err_ := host.CheckListRange(cc.Memory(), lptr_, ln_, 44, 4); err_ != nil {
-		return nil, err_
-	}
-	out_ := make([]OutgoingDatagram, ln_)
-	for i_ := uint32(0); i_ < ln_; i_++ {
-		if tmp_, err_ := toGoMemOutgoingDatagram(ctx, cc, h, lstT_.Elem, lptr_+i_*44); err_ != nil {
-			return nil, err_
-		} else {
-			out_[i_] = tmp_
-		}
-	}
-	return out_, nil
-}
-
-func fromGoFlatListOutgoingDatagram(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, stack []uint64, v []OutgoingDatagram) error {
-	if err_ := host.CheckListSize(uint64(len(v)), 44); err_ != nil {
-		return err_
-	}
-	ln_ := uint32(len(v))
-	ptr_, err_ := cc.Realloc(ctx, 0, 0, 4, ln_*44)
-	if err_ != nil {
-		return fmt.Errorf("wacogo/witgen: fromGoFlatListOutgoingDatagram: realloc failed: %w", err_)
-	}
-	for i_ := uint32(0); i_ < ln_; i_++ {
-		if err_ := fromGoMemOutgoingDatagram(ctx, cc, h, ptr_+i_*44, v[i_]); err_ != nil {
-			return err_
-		}
-	}
-	stack[0] = uint64(ptr_)
-	stack[1] = uint64(ln_)
-	return nil
-}
-
-func fromGoMemListOutgoingDatagram(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ptr uint32, v []OutgoingDatagram) error {
-	if err_ := host.CheckListSize(uint64(len(v)), 44); err_ != nil {
-		return err_
-	}
-	ln_ := uint32(len(v))
-	lptr_, err_ := cc.Realloc(ctx, 0, 0, 4, ln_*44)
-	if err_ != nil {
-		return fmt.Errorf("wacogo/witgen: fromGoMemListOutgoingDatagram: realloc failed: %w", err_)
-	}
-	for i_ := uint32(0); i_ < ln_; i_++ {
-		if err_ := fromGoMemOutgoingDatagram(ctx, cc, h, lptr_+i_*44, v[i_]); err_ != nil {
-			return err_
-		}
-	}
-	if ok_ := cc.Memory().WriteUint32Le(ptr, lptr_); !ok_ {
-		return fmt.Errorf("wacogo/witgen: fromGoMemListOutgoingDatagram: list ptr: bad memory write")
-	}
-	if ok_ := cc.Memory().WriteUint32Le(ptr+4, ln_); !ok_ {
-		return fmt.Errorf("wacogo/witgen: fromGoMemListOutgoingDatagram: list len: bad memory write")
-	}
-	return nil
-}
-
-func liftFlatListOutgoingDatagram(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, w_ *udpWrapper, ty wacogo.Type, stack []uint64) ([]OutgoingDatagram, error) {
-	lstT_ := ty.(wacogo.TypeList)
-	_ = lstT_
-	ptr_ := uint32(stack[0])
-	ln_ := uint32(stack[1])
-	if err_ := host.CheckListRange(callee.Memory(), ptr_, ln_, 44, 4); err_ != nil {
-		return nil, err_
-	}
-	out_ := make([]OutgoingDatagram, ln_)
-	for i_ := uint32(0); i_ < ln_; i_++ {
-		if tmp_, err_ := liftMemOutgoingDatagram(ctx, caller, callee, h, w_, lstT_.Elem, ptr_+i_*44); err_ != nil {
-			return nil, err_
-		} else {
-			out_[i_] = tmp_
-		}
-	}
-	return out_, nil
-}
-
-func liftMemListOutgoingDatagram(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, w_ *udpWrapper, ty wacogo.Type, ptr uint32) ([]OutgoingDatagram, error) {
-	lstT_ := ty.(wacogo.TypeList)
-	_ = lstT_
-	var lptr_ uint32
-	if tmp_, ok_ := callee.Memory().ReadUint32Le(ptr); !ok_ {
-		return nil, fmt.Errorf("wacogo/witgen: liftMemListOutgoingDatagram: list ptr: bad memory read")
-	} else {
-		lptr_ = tmp_
-	}
-	var ln_ uint32
-	if tmp_, ok_ := callee.Memory().ReadUint32Le(ptr + 4); !ok_ {
-		return nil, fmt.Errorf("wacogo/witgen: liftMemListOutgoingDatagram: list len: bad memory read")
-	} else {
-		ln_ = tmp_
-	}
-	if err_ := host.CheckListRange(callee.Memory(), lptr_, ln_, 44, 4); err_ != nil {
-		return nil, err_
-	}
-	out_ := make([]OutgoingDatagram, ln_)
-	for i_ := uint32(0); i_ < ln_; i_++ {
-		if tmp_, err_ := liftMemOutgoingDatagram(ctx, caller, callee, h, w_, lstT_.Elem, lptr_+i_*44); err_ != nil {
 			return nil, err_
 		} else {
 			out_[i_] = tmp_
@@ -677,237 +340,20 @@ func lowerFlatListOutgoingDatagram(ctx context.Context, caller, callee *host.Cal
 	return nil
 }
 
-func lowerMemListOutgoingDatagram(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, ptr uint32, v []OutgoingDatagram) error {
-	lstT_ := ty.(wacogo.TypeList)
-	_ = lstT_
-	if err_ := host.CheckListSize(uint64(len(v)), 44); err_ != nil {
-		return err_
-	}
-	ln_ := uint32(len(v))
-	lptr_, err_ := callee.Realloc(ctx, 0, 0, 4, ln_*44)
-	if err_ != nil {
-		return fmt.Errorf("wacogo/witgen: lowerMemListOutgoingDatagram: realloc failed: %w", err_)
-	}
-	for i_ := uint32(0); i_ < ln_; i_++ {
-		if err_ := lowerMemOutgoingDatagram(ctx, caller, callee, h, lstT_.Elem, lptr_+i_*44, v[i_]); err_ != nil {
-			return err_
-		}
-	}
-	if ok_ := callee.Memory().WriteUint32Le(ptr, lptr_); !ok_ {
-		return fmt.Errorf("wacogo/witgen: lowerMemListOutgoingDatagram: list ptr: bad memory write")
-	}
-	if ok_ := callee.Memory().WriteUint32Le(ptr+4, ln_); !ok_ {
-		return fmt.Errorf("wacogo/witgen: lowerMemListOutgoingDatagram: list len: bad memory write")
-	}
-	return nil
-}
-
-func toGoFlatListU8(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, stack []uint64) ([]uint8, error) {
-	lstT_ := ty.(wacogo.TypeList)
-	_ = lstT_
-	ptr_ := uint32(stack[0])
-	ln_ := uint32(stack[1])
-	if err_ := host.CheckListRange(cc.Memory(), ptr_, ln_, 1, 1); err_ != nil {
-		return nil, err_
-	}
-	out_ := make([]uint8, ln_)
-	n_ := uint64(ln_) * 1
-	if n_ > math.MaxUint32 {
-		return nil, fmt.Errorf("wacogo/witgen: toGoFlatListU8: elem: bad memory read")
-	}
-	buf_, ok_ := cc.Memory().Read(ptr_, uint32(n_))
-	if !ok_ {
-		return nil, fmt.Errorf("wacogo/witgen: toGoFlatListU8: elem: bad memory read")
-	}
-	copy(out_, buf_)
-	return out_, nil
-}
-
 func toGoMemListU8(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, ptr uint32) ([]uint8, error) {
-	lstT_ := ty.(wacogo.TypeList)
-	_ = lstT_
-	var lptr_ uint32
-	if tmp_, ok_ := cc.Memory().ReadUint32Le(ptr); !ok_ {
-		return nil, fmt.Errorf("wacogo/witgen: toGoMemListU8: list ptr: bad memory read")
-	} else {
-		lptr_ = tmp_
-	}
-	var ln_ uint32
-	if tmp_, ok_ := cc.Memory().ReadUint32Le(ptr + 4); !ok_ {
-		return nil, fmt.Errorf("wacogo/witgen: toGoMemListU8: list len: bad memory read")
-	} else {
-		ln_ = tmp_
-	}
-	if err_ := host.CheckListRange(cc.Memory(), lptr_, ln_, 1, 1); err_ != nil {
-		return nil, err_
-	}
-	out_ := make([]uint8, ln_)
-	n_ := uint64(ln_) * 1
-	if n_ > math.MaxUint32 {
-		return nil, fmt.Errorf("wacogo/witgen: toGoMemListU8: list elem: bad memory read")
-	}
-	buf_, ok_ := cc.Memory().Read(lptr_, uint32(n_))
-	if !ok_ {
-		return nil, fmt.Errorf("wacogo/witgen: toGoMemListU8: list elem: bad memory read")
-	}
-	copy(out_, buf_)
-	return out_, nil
-}
-
-func fromGoFlatListU8(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, stack []uint64, v []uint8) error {
-	if err_ := host.CheckListSize(uint64(len(v)), 1); err_ != nil {
-		return err_
-	}
-	ln_ := uint32(len(v))
-	ptr_, err_ := cc.Realloc(ctx, 0, 0, 1, ln_*1)
-	if err_ != nil {
-		return fmt.Errorf("wacogo/witgen: fromGoFlatListU8: realloc failed: %w", err_)
-	}
-	n_ := uint64(ln_) * 1
-	if n_ > math.MaxUint32 {
-		return fmt.Errorf("wacogo/witgen: fromGoFlatListU8: list elem: bad memory write")
-	}
-	buf_, ok_ := cc.Memory().Read(ptr_, uint32(n_))
-	if !ok_ {
-		return fmt.Errorf("wacogo/witgen: fromGoFlatListU8: list elem: bad memory write")
-	}
-	copy(buf_, v)
-	stack[0] = uint64(ptr_)
-	stack[1] = uint64(ln_)
-	return nil
+	return host.LiftBytesAt[[]uint8](cc.Memory(), ptr)
 }
 
 func fromGoMemListU8(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ptr uint32, v []uint8) error {
-	if err_ := host.CheckListSize(uint64(len(v)), 1); err_ != nil {
-		return err_
-	}
-	ln_ := uint32(len(v))
-	lptr_, err_ := cc.Realloc(ctx, 0, 0, 1, ln_*1)
-	if err_ != nil {
-		return fmt.Errorf("wacogo/witgen: fromGoMemListU8: realloc failed: %w", err_)
-	}
-	n_ := uint64(ln_) * 1
-	if n_ > math.MaxUint32 {
-		return fmt.Errorf("wacogo/witgen: fromGoMemListU8: list elem: bad memory write")
-	}
-	buf_, ok_ := cc.Memory().Read(lptr_, uint32(n_))
-	if !ok_ {
-		return fmt.Errorf("wacogo/witgen: fromGoMemListU8: list elem: bad memory write")
-	}
-	copy(buf_, v)
-	if ok_ := cc.Memory().WriteUint32Le(ptr, lptr_); !ok_ {
-		return fmt.Errorf("wacogo/witgen: fromGoMemListU8: list ptr: bad memory write")
-	}
-	if ok_ := cc.Memory().WriteUint32Le(ptr+4, ln_); !ok_ {
-		return fmt.Errorf("wacogo/witgen: fromGoMemListU8: list len: bad memory write")
-	}
-	return nil
-}
-
-func liftFlatListU8(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, w_ *udpWrapper, ty wacogo.Type, stack []uint64) ([]uint8, error) {
-	lstT_ := ty.(wacogo.TypeList)
-	_ = lstT_
-	ptr_ := uint32(stack[0])
-	ln_ := uint32(stack[1])
-	if err_ := host.CheckListRange(callee.Memory(), ptr_, ln_, 1, 1); err_ != nil {
-		return nil, err_
-	}
-	out_ := make([]uint8, ln_)
-	n_ := uint64(ln_) * 1
-	if n_ > math.MaxUint32 {
-		return nil, fmt.Errorf("wacogo/witgen: liftFlatListU8: elem: bad memory read")
-	}
-	buf_, ok_ := callee.Memory().Read(ptr_, uint32(n_))
-	if !ok_ {
-		return nil, fmt.Errorf("wacogo/witgen: liftFlatListU8: elem: bad memory read")
-	}
-	copy(out_, buf_)
-	return out_, nil
+	return host.LowerBytesAt(ctx, cc, ptr, []byte(v))
 }
 
 func liftMemListU8(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, w_ *udpWrapper, ty wacogo.Type, ptr uint32) ([]uint8, error) {
-	lstT_ := ty.(wacogo.TypeList)
-	_ = lstT_
-	var lptr_ uint32
-	if tmp_, ok_ := callee.Memory().ReadUint32Le(ptr); !ok_ {
-		return nil, fmt.Errorf("wacogo/witgen: liftMemListU8: list ptr: bad memory read")
-	} else {
-		lptr_ = tmp_
-	}
-	var ln_ uint32
-	if tmp_, ok_ := callee.Memory().ReadUint32Le(ptr + 4); !ok_ {
-		return nil, fmt.Errorf("wacogo/witgen: liftMemListU8: list len: bad memory read")
-	} else {
-		ln_ = tmp_
-	}
-	if err_ := host.CheckListRange(callee.Memory(), lptr_, ln_, 1, 1); err_ != nil {
-		return nil, err_
-	}
-	out_ := make([]uint8, ln_)
-	n_ := uint64(ln_) * 1
-	if n_ > math.MaxUint32 {
-		return nil, fmt.Errorf("wacogo/witgen: liftMemListU8: list elem: bad memory read")
-	}
-	buf_, ok_ := callee.Memory().Read(lptr_, uint32(n_))
-	if !ok_ {
-		return nil, fmt.Errorf("wacogo/witgen: liftMemListU8: list elem: bad memory read")
-	}
-	copy(out_, buf_)
-	return out_, nil
-}
-
-func lowerFlatListU8(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, stack []uint64, v []uint8) error {
-	lstT_ := ty.(wacogo.TypeList)
-	_ = lstT_
-	if err_ := host.CheckListSize(uint64(len(v)), 1); err_ != nil {
-		return err_
-	}
-	ln_ := uint32(len(v))
-	ptr_, err_ := callee.Realloc(ctx, 0, 0, 1, ln_*1)
-	if err_ != nil {
-		return fmt.Errorf("wacogo/witgen: lowerFlatListU8: realloc failed: %w", err_)
-	}
-	n_ := uint64(ln_) * 1
-	if n_ > math.MaxUint32 {
-		return fmt.Errorf("wacogo/witgen: lowerFlatListU8: list elem: bad memory write")
-	}
-	buf_, ok_ := callee.Memory().Read(ptr_, uint32(n_))
-	if !ok_ {
-		return fmt.Errorf("wacogo/witgen: lowerFlatListU8: list elem: bad memory write")
-	}
-	copy(buf_, v)
-	stack[0] = uint64(ptr_)
-	stack[1] = uint64(ln_)
-	return nil
+	return host.LiftBytesAt[[]uint8](callee.Memory(), ptr)
 }
 
 func lowerMemListU8(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, ptr uint32, v []uint8) error {
-	lstT_ := ty.(wacogo.TypeList)
-	_ = lstT_
-	if err_ := host.CheckListSize(uint64(len(v)), 1); err_ != nil {
-		return err_
-	}
-	ln_ := uint32(len(v))
-	lptr_, err_ := callee.Realloc(ctx, 0, 0, 1, ln_*1)
-	if err_ != nil {
-		return fmt.Errorf("wacogo/witgen: lowerMemListU8: realloc failed: %w", err_)
-	}
-	n_ := uint64(ln_) * 1
-	if n_ > math.MaxUint32 {
-		return fmt.Errorf("wacogo/witgen: lowerMemListU8: list elem: bad memory write")
-	}
-	buf_, ok_ := callee.Memory().Read(lptr_, uint32(n_))
-	if !ok_ {
-		return fmt.Errorf("wacogo/witgen: lowerMemListU8: list elem: bad memory write")
-	}
-	copy(buf_, v)
-	if ok_ := callee.Memory().WriteUint32Le(ptr, lptr_); !ok_ {
-		return fmt.Errorf("wacogo/witgen: lowerMemListU8: list ptr: bad memory write")
-	}
-	if ok_ := callee.Memory().WriteUint32Le(ptr+4, ln_); !ok_ {
-		return fmt.Errorf("wacogo/witgen: lowerMemListU8: list len: bad memory write")
-	}
-	return nil
+	return host.LowerBytesAt(ctx, callee, ptr, []byte(v))
 }
 
 func normalizeNetworkIpSocketAddress(v network.IpSocketAddress) network.IpSocketAddress {
@@ -981,30 +427,6 @@ func toGoMemNetworkIpSocketAddress(ctx context.Context, cc *host.CallContext, h 
 	return nil, fmt.Errorf("wacogo/witgen: toGoMemNetworkIpSocketAddress: invalid discriminant %d", disc_)
 }
 
-func fromGoFlatNetworkIpSocketAddress(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, stack []uint64, v network.IpSocketAddress) error {
-	switch x := normalizeNetworkIpSocketAddress(v).(type) {
-	case network.IpSocketAddressIpv4:
-		stack[0] = 0
-		if err_ := fromGoFlatNetworkIpv4SocketAddress(ctx, cc, h, stack[1:6], x.Value); err_ != nil {
-			return err_
-		}
-		stack[6] = 0
-		stack[7] = 0
-		stack[8] = 0
-		stack[9] = 0
-		stack[10] = 0
-		stack[11] = 0
-	case network.IpSocketAddressIpv6:
-		stack[0] = 1
-		if err_ := fromGoFlatNetworkIpv6SocketAddress(ctx, cc, h, stack[1:12], x.Value); err_ != nil {
-			return err_
-		}
-	default:
-		return fmt.Errorf("wacogo/witgen: fromGoFlatNetworkIpSocketAddress: unknown variant case")
-	}
-	return nil
-}
-
 func fromGoMemNetworkIpSocketAddress(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ptr uint32, v network.IpSocketAddress) error {
 	switch x := normalizeNetworkIpSocketAddress(v).(type) {
 	case network.IpSocketAddressIpv4:
@@ -1025,31 +447,6 @@ func fromGoMemNetworkIpSocketAddress(ctx context.Context, cc *host.CallContext, 
 		return fmt.Errorf("wacogo/witgen: fromGoMemNetworkIpSocketAddress: unknown variant case")
 	}
 	return nil
-}
-
-func liftFlatNetworkIpSocketAddress(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, w_ *udpWrapper, ty wacogo.Type, stack []uint64) (network.IpSocketAddress, error) {
-	varT_ := ty.(wacogo.TypeVariant)
-	_ = varT_
-	disc_ := uint32(stack[0])
-	switch disc_ {
-	case 0:
-		var val network.Ipv4SocketAddress
-		if tmp_, err_ := liftFlatNetworkIpv4SocketAddress(ctx, caller, callee, h, w_, varT_.Cases[0].Payload, stack[1:6]); err_ != nil {
-			return nil, err_
-		} else {
-			val = tmp_
-		}
-		return network.IpSocketAddressIpv4{Value: val}, nil
-	case 1:
-		var val network.Ipv6SocketAddress
-		if tmp_, err_ := liftFlatNetworkIpv6SocketAddress(ctx, caller, callee, h, w_, varT_.Cases[1].Payload, stack[1:12]); err_ != nil {
-			return nil, err_
-		} else {
-			val = tmp_
-		}
-		return network.IpSocketAddressIpv6{Value: val}, nil
-	}
-	return nil, fmt.Errorf("wacogo/witgen: liftFlatNetworkIpSocketAddress: invalid discriminant %d", disc_)
 }
 
 func liftMemNetworkIpSocketAddress(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, w_ *udpWrapper, ty wacogo.Type, ptr uint32) (network.IpSocketAddress, error) {
@@ -1162,14 +559,6 @@ func toGoMemNetworkIpv4SocketAddress(ctx context.Context, cc *host.CallContext, 
 	return v_, nil
 }
 
-func fromGoFlatNetworkIpv4SocketAddress(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, stack []uint64, v network.Ipv4SocketAddress) error {
-	stack[0] = uint64(v.Port)
-	if err_ := fromGoFlatNetworkTupleU8U8U8U8(ctx, cc, h, stack[1:5], v.Address); err_ != nil {
-		return err_
-	}
-	return nil
-}
-
 func fromGoMemNetworkIpv4SocketAddress(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ptr uint32, v network.Ipv4SocketAddress) error {
 	if ok_ := cc.Memory().WriteUint16Le(ptr, v.Port); !ok_ {
 		return fmt.Errorf("wacogo/witgen: fromGoMemNetworkIpv4SocketAddress: field Port: bad memory write")
@@ -1178,19 +567,6 @@ func fromGoMemNetworkIpv4SocketAddress(ctx context.Context, cc *host.CallContext
 		return err_
 	}
 	return nil
-}
-
-func liftFlatNetworkIpv4SocketAddress(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, w_ *udpWrapper, ty wacogo.Type, stack []uint64) (network.Ipv4SocketAddress, error) {
-	var v_ network.Ipv4SocketAddress
-	recT_ := ty.(wacogo.TypeRecord)
-	_ = recT_
-	v_.Port = uint16(stack[0])
-	if tmp_, err_ := liftFlatNetworkTupleU8U8U8U8(ctx, caller, callee, h, w_, recT_.Fields[1].Type, stack[1:5]); err_ != nil {
-		return network.Ipv4SocketAddress{}, err_
-	} else {
-		v_.Address = tmp_
-	}
-	return v_, nil
 }
 
 func liftMemNetworkIpv4SocketAddress(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, w_ *udpWrapper, ty wacogo.Type, ptr uint32) (network.Ipv4SocketAddress, error) {
@@ -1274,16 +650,6 @@ func toGoMemNetworkIpv6SocketAddress(ctx context.Context, cc *host.CallContext, 
 	return v_, nil
 }
 
-func fromGoFlatNetworkIpv6SocketAddress(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, stack []uint64, v network.Ipv6SocketAddress) error {
-	stack[0] = uint64(v.Port)
-	stack[1] = uint64(v.FlowInfo)
-	if err_ := fromGoFlatNetworkTupleU16U16U16U16U16U16U16U16(ctx, cc, h, stack[2:10], v.Address); err_ != nil {
-		return err_
-	}
-	stack[10] = uint64(v.ScopeID)
-	return nil
-}
-
 func fromGoMemNetworkIpv6SocketAddress(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ptr uint32, v network.Ipv6SocketAddress) error {
 	if ok_ := cc.Memory().WriteUint16Le(ptr, v.Port); !ok_ {
 		return fmt.Errorf("wacogo/witgen: fromGoMemNetworkIpv6SocketAddress: field Port: bad memory write")
@@ -1298,21 +664,6 @@ func fromGoMemNetworkIpv6SocketAddress(ctx context.Context, cc *host.CallContext
 		return fmt.Errorf("wacogo/witgen: fromGoMemNetworkIpv6SocketAddress: field ScopeID: bad memory write")
 	}
 	return nil
-}
-
-func liftFlatNetworkIpv6SocketAddress(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, w_ *udpWrapper, ty wacogo.Type, stack []uint64) (network.Ipv6SocketAddress, error) {
-	var v_ network.Ipv6SocketAddress
-	recT_ := ty.(wacogo.TypeRecord)
-	_ = recT_
-	v_.Port = uint16(stack[0])
-	v_.FlowInfo = uint32(stack[1])
-	if tmp_, err_ := liftFlatNetworkTupleU16U16U16U16U16U16U16U16(ctx, caller, callee, h, w_, recT_.Fields[2].Type, stack[2:10]); err_ != nil {
-		return network.Ipv6SocketAddress{}, err_
-	} else {
-		v_.Address = tmp_
-	}
-	v_.ScopeID = uint32(stack[10])
-	return v_, nil
 }
 
 func liftMemNetworkIpv6SocketAddress(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, w_ *udpWrapper, ty wacogo.Type, ptr uint32) (network.Ipv6SocketAddress, error) {
@@ -1434,18 +785,6 @@ func toGoMemNetworkTupleU16U16U16U16U16U16U16U16(ctx context.Context, cc *host.C
 	return v_, nil
 }
 
-func fromGoFlatNetworkTupleU16U16U16U16U16U16U16U16(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, stack []uint64, v network.TupleU16U16U16U16U16U16U16U16) error {
-	stack[0] = uint64(v.F0)
-	stack[1] = uint64(v.F1)
-	stack[2] = uint64(v.F2)
-	stack[3] = uint64(v.F3)
-	stack[4] = uint64(v.F4)
-	stack[5] = uint64(v.F5)
-	stack[6] = uint64(v.F6)
-	stack[7] = uint64(v.F7)
-	return nil
-}
-
 func fromGoMemNetworkTupleU16U16U16U16U16U16U16U16(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ptr uint32, v network.TupleU16U16U16U16U16U16U16U16) error {
 	if ok_ := cc.Memory().WriteUint16Le(ptr, v.F0); !ok_ {
 		return fmt.Errorf("wacogo/witgen: fromGoMemNetworkTupleU16U16U16U16U16U16U16U16: field F0: bad memory write")
@@ -1472,21 +811,6 @@ func fromGoMemNetworkTupleU16U16U16U16U16U16U16U16(ctx context.Context, cc *host
 		return fmt.Errorf("wacogo/witgen: fromGoMemNetworkTupleU16U16U16U16U16U16U16U16: field F7: bad memory write")
 	}
 	return nil
-}
-
-func liftFlatNetworkTupleU16U16U16U16U16U16U16U16(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, w_ *udpWrapper, ty wacogo.Type, stack []uint64) (network.TupleU16U16U16U16U16U16U16U16, error) {
-	var v_ network.TupleU16U16U16U16U16U16U16U16
-	tupT_ := ty.(wacogo.TypeTuple)
-	_ = tupT_
-	v_.F0 = uint16(stack[0])
-	v_.F1 = uint16(stack[1])
-	v_.F2 = uint16(stack[2])
-	v_.F3 = uint16(stack[3])
-	v_.F4 = uint16(stack[4])
-	v_.F5 = uint16(stack[5])
-	v_.F6 = uint16(stack[6])
-	v_.F7 = uint16(stack[7])
-	return v_, nil
 }
 
 func liftMemNetworkTupleU16U16U16U16U16U16U16U16(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, w_ *udpWrapper, ty wacogo.Type, ptr uint32) (network.TupleU16U16U16U16U16U16U16U16, error) {
@@ -1618,14 +942,6 @@ func toGoMemNetworkTupleU8U8U8U8(ctx context.Context, cc *host.CallContext, h *h
 	return v_, nil
 }
 
-func fromGoFlatNetworkTupleU8U8U8U8(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, stack []uint64, v network.TupleU8U8U8U8) error {
-	stack[0] = uint64(v.F0)
-	stack[1] = uint64(v.F1)
-	stack[2] = uint64(v.F2)
-	stack[3] = uint64(v.F3)
-	return nil
-}
-
 func fromGoMemNetworkTupleU8U8U8U8(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ptr uint32, v network.TupleU8U8U8U8) error {
 	if ok_ := cc.Memory().WriteByte(ptr, v.F0); !ok_ {
 		return fmt.Errorf("wacogo/witgen: fromGoMemNetworkTupleU8U8U8U8: field F0: bad memory write")
@@ -1640,17 +956,6 @@ func fromGoMemNetworkTupleU8U8U8U8(ctx context.Context, cc *host.CallContext, h 
 		return fmt.Errorf("wacogo/witgen: fromGoMemNetworkTupleU8U8U8U8: field F3: bad memory write")
 	}
 	return nil
-}
-
-func liftFlatNetworkTupleU8U8U8U8(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, w_ *udpWrapper, ty wacogo.Type, stack []uint64) (network.TupleU8U8U8U8, error) {
-	var v_ network.TupleU8U8U8U8
-	tupT_ := ty.(wacogo.TypeTuple)
-	_ = tupT_
-	v_.F0 = uint8(stack[0])
-	v_.F1 = uint8(stack[1])
-	v_.F2 = uint8(stack[2])
-	v_.F3 = uint8(stack[3])
-	return v_, nil
 }
 
 func liftMemNetworkTupleU8U8U8U8(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, w_ *udpWrapper, ty wacogo.Type, ptr uint32) (network.TupleU8U8U8U8, error) {
@@ -1751,89 +1056,6 @@ func toGoMemOptionNetworkIpSocketAddress(ctx context.Context, cc *host.CallConte
 	return out_, nil
 }
 
-func fromGoFlatOptionNetworkIpSocketAddress(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, stack []uint64, v OptionNetworkIpSocketAddress) error {
-	if v.IsSome {
-		stack[0] = 1
-		if err_ := fromGoFlatNetworkIpSocketAddress(ctx, cc, h, stack[1:13], v.Value); err_ != nil {
-			return err_
-		}
-	} else {
-		stack[0] = 0
-		stack[1] = 0
-		stack[2] = 0
-		stack[3] = 0
-		stack[4] = 0
-		stack[5] = 0
-		stack[6] = 0
-		stack[7] = 0
-		stack[8] = 0
-		stack[9] = 0
-		stack[10] = 0
-		stack[11] = 0
-		stack[12] = 0
-	}
-	return nil
-}
-
-func fromGoMemOptionNetworkIpSocketAddress(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ptr uint32, v OptionNetworkIpSocketAddress) error {
-	if v.IsSome {
-		if ok_ := cc.Memory().WriteByte(ptr, 1); !ok_ {
-			return fmt.Errorf("wacogo/witgen: fromGoMemOptionNetworkIpSocketAddress: discriminant: bad memory write")
-		}
-		if err_ := fromGoMemNetworkIpSocketAddress(ctx, cc, h, ptr+4, v.Value); err_ != nil {
-			return err_
-		}
-	} else {
-		if ok_ := cc.Memory().WriteByte(ptr, 0); !ok_ {
-			return fmt.Errorf("wacogo/witgen: fromGoMemOptionNetworkIpSocketAddress: discriminant: bad memory write")
-		}
-	}
-	return nil
-}
-
-func liftFlatOptionNetworkIpSocketAddress(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, w_ *udpWrapper, ty wacogo.Type, stack []uint64) (OptionNetworkIpSocketAddress, error) {
-	optT_ := ty.(wacogo.TypeOption)
-	_ = optT_
-	disc_ := uint32(stack[0])
-	var out_ OptionNetworkIpSocketAddress
-	if disc_ > 1 {
-		return OptionNetworkIpSocketAddress{}, fmt.Errorf("invalid discriminant %d", disc_)
-	}
-	if disc_ != 0 {
-		out_.IsSome = true
-		if tmp_, err_ := liftFlatNetworkIpSocketAddress(ctx, caller, callee, h, w_, optT_.Inner, stack[1:13]); err_ != nil {
-			return OptionNetworkIpSocketAddress{}, err_
-		} else {
-			out_.Value = tmp_
-		}
-	}
-	return out_, nil
-}
-
-func liftMemOptionNetworkIpSocketAddress(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, w_ *udpWrapper, ty wacogo.Type, ptr uint32) (OptionNetworkIpSocketAddress, error) {
-	optT_ := ty.(wacogo.TypeOption)
-	_ = optT_
-	var disc_ uint8
-	if tmp_, ok_ := callee.Memory().ReadByte(ptr); !ok_ {
-		return OptionNetworkIpSocketAddress{}, fmt.Errorf("wacogo/witgen: liftMemOptionNetworkIpSocketAddress: discriminant: bad memory read")
-	} else {
-		disc_ = tmp_
-	}
-	var out_ OptionNetworkIpSocketAddress
-	if disc_ > 1 {
-		return OptionNetworkIpSocketAddress{}, fmt.Errorf("invalid discriminant %d", disc_)
-	}
-	if disc_ != 0 {
-		out_.IsSome = true
-		if tmp_, err_ := liftMemNetworkIpSocketAddress(ctx, caller, callee, h, w_, optT_.Inner, ptr+4); err_ != nil {
-			return OptionNetworkIpSocketAddress{}, err_
-		} else {
-			out_.Value = tmp_
-		}
-	}
-	return out_, nil
-}
-
 func lowerFlatOptionNetworkIpSocketAddress(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, stack []uint64, v OptionNetworkIpSocketAddress) error {
 	optT_ := ty.(wacogo.TypeOption)
 	_ = optT_
@@ -1880,23 +1102,6 @@ func lowerMemOptionNetworkIpSocketAddress(ctx context.Context, caller, callee *h
 	return nil
 }
 
-func toGoFlatOutgoingDatagram(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, stack []uint64) (OutgoingDatagram, error) {
-	var v_ OutgoingDatagram
-	recT_ := ty.(wacogo.TypeRecord)
-	_ = recT_
-	if tmp_, err_ := toGoFlatListU8(ctx, cc, h, recT_.Fields[0].Type, stack[0:2]); err_ != nil {
-		return OutgoingDatagram{}, err_
-	} else {
-		v_.Data = tmp_
-	}
-	if tmp_, err_ := toGoFlatOptionNetworkIpSocketAddress(ctx, cc, h, recT_.Fields[1].Type, stack[2:15]); err_ != nil {
-		return OutgoingDatagram{}, err_
-	} else {
-		v_.RemoteAddress = tmp_
-	}
-	return v_, nil
-}
-
 func toGoMemOutgoingDatagram(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, ptr uint32) (OutgoingDatagram, error) {
 	var v_ OutgoingDatagram
 	recT_ := ty.(wacogo.TypeRecord)
@@ -1912,72 +1117,6 @@ func toGoMemOutgoingDatagram(ctx context.Context, cc *host.CallContext, h *host.
 		v_.RemoteAddress = tmp_
 	}
 	return v_, nil
-}
-
-func fromGoFlatOutgoingDatagram(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, stack []uint64, v OutgoingDatagram) error {
-	if err_ := fromGoFlatListU8(ctx, cc, h, stack[0:2], v.Data); err_ != nil {
-		return err_
-	}
-	if err_ := fromGoFlatOptionNetworkIpSocketAddress(ctx, cc, h, stack[2:15], v.RemoteAddress); err_ != nil {
-		return err_
-	}
-	return nil
-}
-
-func fromGoMemOutgoingDatagram(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ptr uint32, v OutgoingDatagram) error {
-	if err_ := fromGoMemListU8(ctx, cc, h, ptr, v.Data); err_ != nil {
-		return err_
-	}
-	if err_ := fromGoMemOptionNetworkIpSocketAddress(ctx, cc, h, ptr+8, v.RemoteAddress); err_ != nil {
-		return err_
-	}
-	return nil
-}
-
-func liftFlatOutgoingDatagram(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, w_ *udpWrapper, ty wacogo.Type, stack []uint64) (OutgoingDatagram, error) {
-	var v_ OutgoingDatagram
-	recT_ := ty.(wacogo.TypeRecord)
-	_ = recT_
-	if tmp_, err_ := liftFlatListU8(ctx, caller, callee, h, w_, recT_.Fields[0].Type, stack[0:2]); err_ != nil {
-		return OutgoingDatagram{}, err_
-	} else {
-		v_.Data = tmp_
-	}
-	if tmp_, err_ := liftFlatOptionNetworkIpSocketAddress(ctx, caller, callee, h, w_, recT_.Fields[1].Type, stack[2:15]); err_ != nil {
-		return OutgoingDatagram{}, err_
-	} else {
-		v_.RemoteAddress = tmp_
-	}
-	return v_, nil
-}
-
-func liftMemOutgoingDatagram(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, w_ *udpWrapper, ty wacogo.Type, ptr uint32) (OutgoingDatagram, error) {
-	var v_ OutgoingDatagram
-	recT_ := ty.(wacogo.TypeRecord)
-	_ = recT_
-	if tmp_, err_ := liftMemListU8(ctx, caller, callee, h, w_, recT_.Fields[0].Type, ptr); err_ != nil {
-		return OutgoingDatagram{}, err_
-	} else {
-		v_.Data = tmp_
-	}
-	if tmp_, err_ := liftMemOptionNetworkIpSocketAddress(ctx, caller, callee, h, w_, recT_.Fields[1].Type, ptr+8); err_ != nil {
-		return OutgoingDatagram{}, err_
-	} else {
-		v_.RemoteAddress = tmp_
-	}
-	return v_, nil
-}
-
-func lowerFlatOutgoingDatagram(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, stack []uint64, v OutgoingDatagram) error {
-	recT_ := ty.(wacogo.TypeRecord)
-	_ = recT_
-	if err_ := lowerFlatListU8(ctx, caller, callee, h, recT_.Fields[0].Type, stack[0:2], v.Data); err_ != nil {
-		return err_
-	}
-	if err_ := lowerFlatOptionNetworkIpSocketAddress(ctx, caller, callee, h, recT_.Fields[1].Type, stack[2:15], v.RemoteAddress); err_ != nil {
-		return err_
-	}
-	return nil
 }
 
 func lowerMemOutgoingDatagram(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, ptr uint32, v OutgoingDatagram) error {
@@ -2008,74 +1147,6 @@ func normalizeResultListIncomingDatagramNetworkErrorCode(v ResultListIncomingDat
 	return nil
 }
 
-func toGoFlatResultListIncomingDatagramNetworkErrorCode(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, stack []uint64) (ResultListIncomingDatagramNetworkErrorCode, error) {
-	resT_ := ty.(wacogo.TypeResult)
-	_ = resT_
-	disc_ := uint32(stack[0])
-	if disc_ > 1 {
-		return nil, fmt.Errorf("invalid discriminant %d", disc_)
-	}
-	if disc_ == 0 {
-		var okVal_ []IncomingDatagram
-		if tmp_, err_ := toGoFlatListIncomingDatagram(ctx, cc, h, resT_.Ok, stack[1:3]); err_ != nil {
-			return nil, err_
-		} else {
-			okVal_ = tmp_
-		}
-		return ResultListIncomingDatagramNetworkErrorCodeOk{Value: okVal_}, nil
-	}
-	var errVal_ network.ErrorCode
-	errVal_ = network.ErrorCode(stack[1])
-	return ResultListIncomingDatagramNetworkErrorCodeErr{Value: errVal_}, nil
-}
-
-func toGoMemResultListIncomingDatagramNetworkErrorCode(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, ptr uint32) (ResultListIncomingDatagramNetworkErrorCode, error) {
-	resT_ := ty.(wacogo.TypeResult)
-	_ = resT_
-	var disc_ uint8
-	if tmp_, ok_ := cc.Memory().ReadByte(ptr); !ok_ {
-		return nil, fmt.Errorf("wacogo/witgen: toGoMemResultListIncomingDatagramNetworkErrorCode: discriminant: bad memory read")
-	} else {
-		disc_ = tmp_
-	}
-	if disc_ > 1 {
-		return nil, fmt.Errorf("invalid discriminant %d", disc_)
-	}
-	if disc_ == 0 {
-		var okVal_ []IncomingDatagram
-		if tmp_, err_ := toGoMemListIncomingDatagram(ctx, cc, h, resT_.Ok, ptr+4); err_ != nil {
-			return nil, err_
-		} else {
-			okVal_ = tmp_
-		}
-		return ResultListIncomingDatagramNetworkErrorCodeOk{Value: okVal_}, nil
-	}
-	var errVal_ network.ErrorCode
-	if tmp_, ok_ := cc.Memory().ReadByte(ptr + 4); !ok_ {
-		return nil, fmt.Errorf("wacogo/witgen: toGoMemResultListIncomingDatagramNetworkErrorCode: Err arm: bad memory read")
-	} else {
-		errVal_ = network.ErrorCode(tmp_)
-	}
-	return ResultListIncomingDatagramNetworkErrorCodeErr{Value: errVal_}, nil
-}
-
-func fromGoFlatResultListIncomingDatagramNetworkErrorCode(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, stack []uint64, v ResultListIncomingDatagramNetworkErrorCode) error {
-	switch x := normalizeResultListIncomingDatagramNetworkErrorCode(v).(type) {
-	case ResultListIncomingDatagramNetworkErrorCodeOk:
-		stack[0] = 0
-		if err_ := fromGoFlatListIncomingDatagram(ctx, cc, h, stack[1:3], x.Value); err_ != nil {
-			return err_
-		}
-	case ResultListIncomingDatagramNetworkErrorCodeErr:
-		stack[0] = 1
-		stack[1] = uint64(x.Value)
-		stack[2] = 0
-	default:
-		return fmt.Errorf("wacogo/witgen: fromGoFlatResultListIncomingDatagramNetworkErrorCode: unknown result case")
-	}
-	return nil
-}
-
 func fromGoMemResultListIncomingDatagramNetworkErrorCode(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ptr uint32, v ResultListIncomingDatagramNetworkErrorCode) error {
 	switch x := normalizeResultListIncomingDatagramNetworkErrorCode(v).(type) {
 	case ResultListIncomingDatagramNetworkErrorCodeOk:
@@ -2096,27 +1167,6 @@ func fromGoMemResultListIncomingDatagramNetworkErrorCode(ctx context.Context, cc
 		return fmt.Errorf("wacogo/witgen: fromGoMemResultListIncomingDatagramNetworkErrorCode: unknown result case")
 	}
 	return nil
-}
-
-func liftFlatResultListIncomingDatagramNetworkErrorCode(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, w_ *udpWrapper, ty wacogo.Type, stack []uint64) (ResultListIncomingDatagramNetworkErrorCode, error) {
-	resT_ := ty.(wacogo.TypeResult)
-	_ = resT_
-	disc_ := uint32(stack[0])
-	if disc_ > 1 {
-		return nil, fmt.Errorf("invalid discriminant %d", disc_)
-	}
-	if disc_ == 0 {
-		var okVal_ []IncomingDatagram
-		if tmp_, err_ := liftFlatListIncomingDatagram(ctx, caller, callee, h, w_, resT_.Ok, stack[1:3]); err_ != nil {
-			return nil, err_
-		} else {
-			okVal_ = tmp_
-		}
-		return ResultListIncomingDatagramNetworkErrorCodeOk{Value: okVal_}, nil
-	}
-	var errVal_ network.ErrorCode
-	errVal_ = network.ErrorCode(stack[1])
-	return ResultListIncomingDatagramNetworkErrorCodeErr{Value: errVal_}, nil
 }
 
 func liftMemResultListIncomingDatagramNetworkErrorCode(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, w_ *udpWrapper, ty wacogo.Type, ptr uint32) (ResultListIncomingDatagramNetworkErrorCode, error) {
@@ -2149,49 +1199,6 @@ func liftMemResultListIncomingDatagramNetworkErrorCode(ctx context.Context, call
 	return ResultListIncomingDatagramNetworkErrorCodeErr{Value: errVal_}, nil
 }
 
-func lowerFlatResultListIncomingDatagramNetworkErrorCode(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, stack []uint64, v ResultListIncomingDatagramNetworkErrorCode) error {
-	resT_ := ty.(wacogo.TypeResult)
-	_ = resT_
-	switch x := normalizeResultListIncomingDatagramNetworkErrorCode(v).(type) {
-	case ResultListIncomingDatagramNetworkErrorCodeOk:
-		stack[0] = 0
-		if err_ := lowerFlatListIncomingDatagram(ctx, caller, callee, h, resT_.Ok, stack[1:3], x.Value); err_ != nil {
-			return err_
-		}
-	case ResultListIncomingDatagramNetworkErrorCodeErr:
-		stack[0] = 1
-		stack[1] = uint64(x.Value)
-		stack[2] = 0
-	default:
-		return fmt.Errorf("wacogo/witgen: lowerFlatResultListIncomingDatagramNetworkErrorCode: unknown result case")
-	}
-	return nil
-}
-
-func lowerMemResultListIncomingDatagramNetworkErrorCode(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, ptr uint32, v ResultListIncomingDatagramNetworkErrorCode) error {
-	resT_ := ty.(wacogo.TypeResult)
-	_ = resT_
-	switch x := normalizeResultListIncomingDatagramNetworkErrorCode(v).(type) {
-	case ResultListIncomingDatagramNetworkErrorCodeOk:
-		if ok_ := callee.Memory().WriteByte(ptr, 0); !ok_ {
-			return fmt.Errorf("wacogo/witgen: lowerMemResultListIncomingDatagramNetworkErrorCode: discriminant: bad memory write")
-		}
-		if err_ := lowerMemListIncomingDatagram(ctx, caller, callee, h, resT_.Ok, ptr+4, x.Value); err_ != nil {
-			return err_
-		}
-	case ResultListIncomingDatagramNetworkErrorCodeErr:
-		if ok_ := callee.Memory().WriteByte(ptr, 1); !ok_ {
-			return fmt.Errorf("wacogo/witgen: lowerMemResultListIncomingDatagramNetworkErrorCode: discriminant: bad memory write")
-		}
-		if ok_ := callee.Memory().WriteByte(ptr+4, uint8(x.Value)); !ok_ {
-			return fmt.Errorf("wacogo/witgen: lowerMemResultListIncomingDatagramNetworkErrorCode: Err arm: bad memory write")
-		}
-	default:
-		return fmt.Errorf("wacogo/witgen: lowerMemResultListIncomingDatagramNetworkErrorCode: unknown result case")
-	}
-	return nil
-}
-
 func normalizeResultNetworkIpSocketAddressNetworkErrorCode(v ResultNetworkIpSocketAddressNetworkErrorCode) ResultNetworkIpSocketAddressNetworkErrorCode {
 	switch p := v.(type) {
 	case *ResultNetworkIpSocketAddressNetworkErrorCodeOk:
@@ -2204,84 +1211,6 @@ func normalizeResultNetworkIpSocketAddressNetworkErrorCode(v ResultNetworkIpSock
 		}
 	default:
 		return v
-	}
-	return nil
-}
-
-func toGoFlatResultNetworkIpSocketAddressNetworkErrorCode(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, stack []uint64) (ResultNetworkIpSocketAddressNetworkErrorCode, error) {
-	resT_ := ty.(wacogo.TypeResult)
-	_ = resT_
-	disc_ := uint32(stack[0])
-	if disc_ > 1 {
-		return nil, fmt.Errorf("invalid discriminant %d", disc_)
-	}
-	if disc_ == 0 {
-		var okVal_ network.IpSocketAddress
-		if tmp_, err_ := toGoFlatNetworkIpSocketAddress(ctx, cc, h, resT_.Ok, stack[1:13]); err_ != nil {
-			return nil, err_
-		} else {
-			okVal_ = tmp_
-		}
-		return ResultNetworkIpSocketAddressNetworkErrorCodeOk{Value: okVal_}, nil
-	}
-	var errVal_ network.ErrorCode
-	errVal_ = network.ErrorCode(stack[1])
-	return ResultNetworkIpSocketAddressNetworkErrorCodeErr{Value: errVal_}, nil
-}
-
-func toGoMemResultNetworkIpSocketAddressNetworkErrorCode(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, ptr uint32) (ResultNetworkIpSocketAddressNetworkErrorCode, error) {
-	resT_ := ty.(wacogo.TypeResult)
-	_ = resT_
-	var disc_ uint8
-	if tmp_, ok_ := cc.Memory().ReadByte(ptr); !ok_ {
-		return nil, fmt.Errorf("wacogo/witgen: toGoMemResultNetworkIpSocketAddressNetworkErrorCode: discriminant: bad memory read")
-	} else {
-		disc_ = tmp_
-	}
-	if disc_ > 1 {
-		return nil, fmt.Errorf("invalid discriminant %d", disc_)
-	}
-	if disc_ == 0 {
-		var okVal_ network.IpSocketAddress
-		if tmp_, err_ := toGoMemNetworkIpSocketAddress(ctx, cc, h, resT_.Ok, ptr+4); err_ != nil {
-			return nil, err_
-		} else {
-			okVal_ = tmp_
-		}
-		return ResultNetworkIpSocketAddressNetworkErrorCodeOk{Value: okVal_}, nil
-	}
-	var errVal_ network.ErrorCode
-	if tmp_, ok_ := cc.Memory().ReadByte(ptr + 4); !ok_ {
-		return nil, fmt.Errorf("wacogo/witgen: toGoMemResultNetworkIpSocketAddressNetworkErrorCode: Err arm: bad memory read")
-	} else {
-		errVal_ = network.ErrorCode(tmp_)
-	}
-	return ResultNetworkIpSocketAddressNetworkErrorCodeErr{Value: errVal_}, nil
-}
-
-func fromGoFlatResultNetworkIpSocketAddressNetworkErrorCode(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, stack []uint64, v ResultNetworkIpSocketAddressNetworkErrorCode) error {
-	switch x := normalizeResultNetworkIpSocketAddressNetworkErrorCode(v).(type) {
-	case ResultNetworkIpSocketAddressNetworkErrorCodeOk:
-		stack[0] = 0
-		if err_ := fromGoFlatNetworkIpSocketAddress(ctx, cc, h, stack[1:13], x.Value); err_ != nil {
-			return err_
-		}
-	case ResultNetworkIpSocketAddressNetworkErrorCodeErr:
-		stack[0] = 1
-		stack[1] = uint64(x.Value)
-		stack[2] = 0
-		stack[3] = 0
-		stack[4] = 0
-		stack[5] = 0
-		stack[6] = 0
-		stack[7] = 0
-		stack[8] = 0
-		stack[9] = 0
-		stack[10] = 0
-		stack[11] = 0
-		stack[12] = 0
-	default:
-		return fmt.Errorf("wacogo/witgen: fromGoFlatResultNetworkIpSocketAddressNetworkErrorCode: unknown result case")
 	}
 	return nil
 }
@@ -2306,27 +1235,6 @@ func fromGoMemResultNetworkIpSocketAddressNetworkErrorCode(ctx context.Context, 
 		return fmt.Errorf("wacogo/witgen: fromGoMemResultNetworkIpSocketAddressNetworkErrorCode: unknown result case")
 	}
 	return nil
-}
-
-func liftFlatResultNetworkIpSocketAddressNetworkErrorCode(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, w_ *udpWrapper, ty wacogo.Type, stack []uint64) (ResultNetworkIpSocketAddressNetworkErrorCode, error) {
-	resT_ := ty.(wacogo.TypeResult)
-	_ = resT_
-	disc_ := uint32(stack[0])
-	if disc_ > 1 {
-		return nil, fmt.Errorf("invalid discriminant %d", disc_)
-	}
-	if disc_ == 0 {
-		var okVal_ network.IpSocketAddress
-		if tmp_, err_ := liftFlatNetworkIpSocketAddress(ctx, caller, callee, h, w_, resT_.Ok, stack[1:13]); err_ != nil {
-			return nil, err_
-		} else {
-			okVal_ = tmp_
-		}
-		return ResultNetworkIpSocketAddressNetworkErrorCodeOk{Value: okVal_}, nil
-	}
-	var errVal_ network.ErrorCode
-	errVal_ = network.ErrorCode(stack[1])
-	return ResultNetworkIpSocketAddressNetworkErrorCodeErr{Value: errVal_}, nil
 }
 
 func liftMemResultNetworkIpSocketAddressNetworkErrorCode(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, w_ *udpWrapper, ty wacogo.Type, ptr uint32) (ResultNetworkIpSocketAddressNetworkErrorCode, error) {
@@ -2359,59 +1267,6 @@ func liftMemResultNetworkIpSocketAddressNetworkErrorCode(ctx context.Context, ca
 	return ResultNetworkIpSocketAddressNetworkErrorCodeErr{Value: errVal_}, nil
 }
 
-func lowerFlatResultNetworkIpSocketAddressNetworkErrorCode(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, stack []uint64, v ResultNetworkIpSocketAddressNetworkErrorCode) error {
-	resT_ := ty.(wacogo.TypeResult)
-	_ = resT_
-	switch x := normalizeResultNetworkIpSocketAddressNetworkErrorCode(v).(type) {
-	case ResultNetworkIpSocketAddressNetworkErrorCodeOk:
-		stack[0] = 0
-		if err_ := lowerFlatNetworkIpSocketAddress(ctx, caller, callee, h, resT_.Ok, stack[1:13], x.Value); err_ != nil {
-			return err_
-		}
-	case ResultNetworkIpSocketAddressNetworkErrorCodeErr:
-		stack[0] = 1
-		stack[1] = uint64(x.Value)
-		stack[2] = 0
-		stack[3] = 0
-		stack[4] = 0
-		stack[5] = 0
-		stack[6] = 0
-		stack[7] = 0
-		stack[8] = 0
-		stack[9] = 0
-		stack[10] = 0
-		stack[11] = 0
-		stack[12] = 0
-	default:
-		return fmt.Errorf("wacogo/witgen: lowerFlatResultNetworkIpSocketAddressNetworkErrorCode: unknown result case")
-	}
-	return nil
-}
-
-func lowerMemResultNetworkIpSocketAddressNetworkErrorCode(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, ptr uint32, v ResultNetworkIpSocketAddressNetworkErrorCode) error {
-	resT_ := ty.(wacogo.TypeResult)
-	_ = resT_
-	switch x := normalizeResultNetworkIpSocketAddressNetworkErrorCode(v).(type) {
-	case ResultNetworkIpSocketAddressNetworkErrorCodeOk:
-		if ok_ := callee.Memory().WriteByte(ptr, 0); !ok_ {
-			return fmt.Errorf("wacogo/witgen: lowerMemResultNetworkIpSocketAddressNetworkErrorCode: discriminant: bad memory write")
-		}
-		if err_ := lowerMemNetworkIpSocketAddress(ctx, caller, callee, h, resT_.Ok, ptr+4, x.Value); err_ != nil {
-			return err_
-		}
-	case ResultNetworkIpSocketAddressNetworkErrorCodeErr:
-		if ok_ := callee.Memory().WriteByte(ptr, 1); !ok_ {
-			return fmt.Errorf("wacogo/witgen: lowerMemResultNetworkIpSocketAddressNetworkErrorCode: discriminant: bad memory write")
-		}
-		if ok_ := callee.Memory().WriteByte(ptr+4, uint8(x.Value)); !ok_ {
-			return fmt.Errorf("wacogo/witgen: lowerMemResultNetworkIpSocketAddressNetworkErrorCode: Err arm: bad memory write")
-		}
-	default:
-		return fmt.Errorf("wacogo/witgen: lowerMemResultNetworkIpSocketAddressNetworkErrorCode: unknown result case")
-	}
-	return nil
-}
-
 func normalizeResultTupleIncomingDatagramStreamOutgoingDatagramStreamNetworkErrorCode(v ResultTupleIncomingDatagramStreamOutgoingDatagramStreamNetworkErrorCode) ResultTupleIncomingDatagramStreamOutgoingDatagramStreamNetworkErrorCode {
 	switch p := v.(type) {
 	case *ResultTupleIncomingDatagramStreamOutgoingDatagramStreamNetworkErrorCodeOk:
@@ -2424,74 +1279,6 @@ func normalizeResultTupleIncomingDatagramStreamOutgoingDatagramStreamNetworkErro
 		}
 	default:
 		return v
-	}
-	return nil
-}
-
-func toGoFlatResultTupleIncomingDatagramStreamOutgoingDatagramStreamNetworkErrorCode(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, stack []uint64) (ResultTupleIncomingDatagramStreamOutgoingDatagramStreamNetworkErrorCode, error) {
-	resT_ := ty.(wacogo.TypeResult)
-	_ = resT_
-	disc_ := uint32(stack[0])
-	if disc_ > 1 {
-		return nil, fmt.Errorf("invalid discriminant %d", disc_)
-	}
-	if disc_ == 0 {
-		var okVal_ TupleIncomingDatagramStreamOutgoingDatagramStream
-		if tmp_, err_ := toGoFlatTupleIncomingDatagramStreamOutgoingDatagramStream(ctx, cc, h, resT_.Ok, stack[1:3]); err_ != nil {
-			return nil, err_
-		} else {
-			okVal_ = tmp_
-		}
-		return ResultTupleIncomingDatagramStreamOutgoingDatagramStreamNetworkErrorCodeOk{Value: okVal_}, nil
-	}
-	var errVal_ network.ErrorCode
-	errVal_ = network.ErrorCode(stack[1])
-	return ResultTupleIncomingDatagramStreamOutgoingDatagramStreamNetworkErrorCodeErr{Value: errVal_}, nil
-}
-
-func toGoMemResultTupleIncomingDatagramStreamOutgoingDatagramStreamNetworkErrorCode(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, ptr uint32) (ResultTupleIncomingDatagramStreamOutgoingDatagramStreamNetworkErrorCode, error) {
-	resT_ := ty.(wacogo.TypeResult)
-	_ = resT_
-	var disc_ uint8
-	if tmp_, ok_ := cc.Memory().ReadByte(ptr); !ok_ {
-		return nil, fmt.Errorf("wacogo/witgen: toGoMemResultTupleIncomingDatagramStreamOutgoingDatagramStreamNetworkErrorCode: discriminant: bad memory read")
-	} else {
-		disc_ = tmp_
-	}
-	if disc_ > 1 {
-		return nil, fmt.Errorf("invalid discriminant %d", disc_)
-	}
-	if disc_ == 0 {
-		var okVal_ TupleIncomingDatagramStreamOutgoingDatagramStream
-		if tmp_, err_ := toGoMemTupleIncomingDatagramStreamOutgoingDatagramStream(ctx, cc, h, resT_.Ok, ptr+4); err_ != nil {
-			return nil, err_
-		} else {
-			okVal_ = tmp_
-		}
-		return ResultTupleIncomingDatagramStreamOutgoingDatagramStreamNetworkErrorCodeOk{Value: okVal_}, nil
-	}
-	var errVal_ network.ErrorCode
-	if tmp_, ok_ := cc.Memory().ReadByte(ptr + 4); !ok_ {
-		return nil, fmt.Errorf("wacogo/witgen: toGoMemResultTupleIncomingDatagramStreamOutgoingDatagramStreamNetworkErrorCode: Err arm: bad memory read")
-	} else {
-		errVal_ = network.ErrorCode(tmp_)
-	}
-	return ResultTupleIncomingDatagramStreamOutgoingDatagramStreamNetworkErrorCodeErr{Value: errVal_}, nil
-}
-
-func fromGoFlatResultTupleIncomingDatagramStreamOutgoingDatagramStreamNetworkErrorCode(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, stack []uint64, v ResultTupleIncomingDatagramStreamOutgoingDatagramStreamNetworkErrorCode) error {
-	switch x := normalizeResultTupleIncomingDatagramStreamOutgoingDatagramStreamNetworkErrorCode(v).(type) {
-	case ResultTupleIncomingDatagramStreamOutgoingDatagramStreamNetworkErrorCodeOk:
-		stack[0] = 0
-		if err_ := fromGoFlatTupleIncomingDatagramStreamOutgoingDatagramStream(ctx, cc, h, stack[1:3], x.Value); err_ != nil {
-			return err_
-		}
-	case ResultTupleIncomingDatagramStreamOutgoingDatagramStreamNetworkErrorCodeErr:
-		stack[0] = 1
-		stack[1] = uint64(x.Value)
-		stack[2] = 0
-	default:
-		return fmt.Errorf("wacogo/witgen: fromGoFlatResultTupleIncomingDatagramStreamOutgoingDatagramStreamNetworkErrorCode: unknown result case")
 	}
 	return nil
 }
@@ -2516,27 +1303,6 @@ func fromGoMemResultTupleIncomingDatagramStreamOutgoingDatagramStreamNetworkErro
 		return fmt.Errorf("wacogo/witgen: fromGoMemResultTupleIncomingDatagramStreamOutgoingDatagramStreamNetworkErrorCode: unknown result case")
 	}
 	return nil
-}
-
-func liftFlatResultTupleIncomingDatagramStreamOutgoingDatagramStreamNetworkErrorCode(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, w_ *udpWrapper, ty wacogo.Type, stack []uint64) (ResultTupleIncomingDatagramStreamOutgoingDatagramStreamNetworkErrorCode, error) {
-	resT_ := ty.(wacogo.TypeResult)
-	_ = resT_
-	disc_ := uint32(stack[0])
-	if disc_ > 1 {
-		return nil, fmt.Errorf("invalid discriminant %d", disc_)
-	}
-	if disc_ == 0 {
-		var okVal_ TupleIncomingDatagramStreamOutgoingDatagramStream
-		if tmp_, err_ := liftFlatTupleIncomingDatagramStreamOutgoingDatagramStream(ctx, caller, callee, h, w_, resT_.Ok, stack[1:3]); err_ != nil {
-			return nil, err_
-		} else {
-			okVal_ = tmp_
-		}
-		return ResultTupleIncomingDatagramStreamOutgoingDatagramStreamNetworkErrorCodeOk{Value: okVal_}, nil
-	}
-	var errVal_ network.ErrorCode
-	errVal_ = network.ErrorCode(stack[1])
-	return ResultTupleIncomingDatagramStreamOutgoingDatagramStreamNetworkErrorCodeErr{Value: errVal_}, nil
 }
 
 func liftMemResultTupleIncomingDatagramStreamOutgoingDatagramStreamNetworkErrorCode(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, w_ *udpWrapper, ty wacogo.Type, ptr uint32) (ResultTupleIncomingDatagramStreamOutgoingDatagramStreamNetworkErrorCode, error) {
@@ -2569,49 +1335,6 @@ func liftMemResultTupleIncomingDatagramStreamOutgoingDatagramStreamNetworkErrorC
 	return ResultTupleIncomingDatagramStreamOutgoingDatagramStreamNetworkErrorCodeErr{Value: errVal_}, nil
 }
 
-func lowerFlatResultTupleIncomingDatagramStreamOutgoingDatagramStreamNetworkErrorCode(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, stack []uint64, v ResultTupleIncomingDatagramStreamOutgoingDatagramStreamNetworkErrorCode) error {
-	resT_ := ty.(wacogo.TypeResult)
-	_ = resT_
-	switch x := normalizeResultTupleIncomingDatagramStreamOutgoingDatagramStreamNetworkErrorCode(v).(type) {
-	case ResultTupleIncomingDatagramStreamOutgoingDatagramStreamNetworkErrorCodeOk:
-		stack[0] = 0
-		if err_ := lowerFlatTupleIncomingDatagramStreamOutgoingDatagramStream(ctx, caller, callee, h, resT_.Ok, stack[1:3], x.Value); err_ != nil {
-			return err_
-		}
-	case ResultTupleIncomingDatagramStreamOutgoingDatagramStreamNetworkErrorCodeErr:
-		stack[0] = 1
-		stack[1] = uint64(x.Value)
-		stack[2] = 0
-	default:
-		return fmt.Errorf("wacogo/witgen: lowerFlatResultTupleIncomingDatagramStreamOutgoingDatagramStreamNetworkErrorCode: unknown result case")
-	}
-	return nil
-}
-
-func lowerMemResultTupleIncomingDatagramStreamOutgoingDatagramStreamNetworkErrorCode(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, ptr uint32, v ResultTupleIncomingDatagramStreamOutgoingDatagramStreamNetworkErrorCode) error {
-	resT_ := ty.(wacogo.TypeResult)
-	_ = resT_
-	switch x := normalizeResultTupleIncomingDatagramStreamOutgoingDatagramStreamNetworkErrorCode(v).(type) {
-	case ResultTupleIncomingDatagramStreamOutgoingDatagramStreamNetworkErrorCodeOk:
-		if ok_ := callee.Memory().WriteByte(ptr, 0); !ok_ {
-			return fmt.Errorf("wacogo/witgen: lowerMemResultTupleIncomingDatagramStreamOutgoingDatagramStreamNetworkErrorCode: discriminant: bad memory write")
-		}
-		if err_ := lowerMemTupleIncomingDatagramStreamOutgoingDatagramStream(ctx, caller, callee, h, resT_.Ok, ptr+4, x.Value); err_ != nil {
-			return err_
-		}
-	case ResultTupleIncomingDatagramStreamOutgoingDatagramStreamNetworkErrorCodeErr:
-		if ok_ := callee.Memory().WriteByte(ptr, 1); !ok_ {
-			return fmt.Errorf("wacogo/witgen: lowerMemResultTupleIncomingDatagramStreamOutgoingDatagramStreamNetworkErrorCode: discriminant: bad memory write")
-		}
-		if ok_ := callee.Memory().WriteByte(ptr+4, uint8(x.Value)); !ok_ {
-			return fmt.Errorf("wacogo/witgen: lowerMemResultTupleIncomingDatagramStreamOutgoingDatagramStreamNetworkErrorCode: Err arm: bad memory write")
-		}
-	default:
-		return fmt.Errorf("wacogo/witgen: lowerMemResultTupleIncomingDatagramStreamOutgoingDatagramStreamNetworkErrorCode: unknown result case")
-	}
-	return nil
-}
-
 func normalizeResultU64NetworkErrorCode(v ResultU64NetworkErrorCode) ResultU64NetworkErrorCode {
 	switch p := v.(type) {
 	case *ResultU64NetworkErrorCodeOk:
@@ -2624,67 +1347,6 @@ func normalizeResultU64NetworkErrorCode(v ResultU64NetworkErrorCode) ResultU64Ne
 		}
 	default:
 		return v
-	}
-	return nil
-}
-
-func toGoFlatResultU64NetworkErrorCode(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, stack []uint64) (ResultU64NetworkErrorCode, error) {
-	resT_ := ty.(wacogo.TypeResult)
-	_ = resT_
-	disc_ := uint32(stack[0])
-	if disc_ > 1 {
-		return nil, fmt.Errorf("invalid discriminant %d", disc_)
-	}
-	if disc_ == 0 {
-		var okVal_ uint64
-		okVal_ = stack[1]
-		return ResultU64NetworkErrorCodeOk{Value: okVal_}, nil
-	}
-	var errVal_ network.ErrorCode
-	errVal_ = network.ErrorCode(stack[1])
-	return ResultU64NetworkErrorCodeErr{Value: errVal_}, nil
-}
-
-func toGoMemResultU64NetworkErrorCode(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, ptr uint32) (ResultU64NetworkErrorCode, error) {
-	resT_ := ty.(wacogo.TypeResult)
-	_ = resT_
-	var disc_ uint8
-	if tmp_, ok_ := cc.Memory().ReadByte(ptr); !ok_ {
-		return nil, fmt.Errorf("wacogo/witgen: toGoMemResultU64NetworkErrorCode: discriminant: bad memory read")
-	} else {
-		disc_ = tmp_
-	}
-	if disc_ > 1 {
-		return nil, fmt.Errorf("invalid discriminant %d", disc_)
-	}
-	if disc_ == 0 {
-		var okVal_ uint64
-		if tmp_, ok_ := cc.Memory().ReadUint64Le(ptr + 8); !ok_ {
-			return nil, fmt.Errorf("wacogo/witgen: toGoMemResultU64NetworkErrorCode: OK arm: bad memory read")
-		} else {
-			okVal_ = tmp_
-		}
-		return ResultU64NetworkErrorCodeOk{Value: okVal_}, nil
-	}
-	var errVal_ network.ErrorCode
-	if tmp_, ok_ := cc.Memory().ReadByte(ptr + 8); !ok_ {
-		return nil, fmt.Errorf("wacogo/witgen: toGoMemResultU64NetworkErrorCode: Err arm: bad memory read")
-	} else {
-		errVal_ = network.ErrorCode(tmp_)
-	}
-	return ResultU64NetworkErrorCodeErr{Value: errVal_}, nil
-}
-
-func fromGoFlatResultU64NetworkErrorCode(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, stack []uint64, v ResultU64NetworkErrorCode) error {
-	switch x := normalizeResultU64NetworkErrorCode(v).(type) {
-	case ResultU64NetworkErrorCodeOk:
-		stack[0] = 0
-		stack[1] = x.Value
-	case ResultU64NetworkErrorCodeErr:
-		stack[0] = 1
-		stack[1] = uint64(x.Value)
-	default:
-		return fmt.Errorf("wacogo/witgen: fromGoFlatResultU64NetworkErrorCode: unknown result case")
 	}
 	return nil
 }
@@ -2709,23 +1371,6 @@ func fromGoMemResultU64NetworkErrorCode(ctx context.Context, cc *host.CallContex
 		return fmt.Errorf("wacogo/witgen: fromGoMemResultU64NetworkErrorCode: unknown result case")
 	}
 	return nil
-}
-
-func liftFlatResultU64NetworkErrorCode(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, w_ *udpWrapper, ty wacogo.Type, stack []uint64) (ResultU64NetworkErrorCode, error) {
-	resT_ := ty.(wacogo.TypeResult)
-	_ = resT_
-	disc_ := uint32(stack[0])
-	if disc_ > 1 {
-		return nil, fmt.Errorf("invalid discriminant %d", disc_)
-	}
-	if disc_ == 0 {
-		var okVal_ uint64
-		okVal_ = stack[1]
-		return ResultU64NetworkErrorCodeOk{Value: okVal_}, nil
-	}
-	var errVal_ network.ErrorCode
-	errVal_ = network.ErrorCode(stack[1])
-	return ResultU64NetworkErrorCodeErr{Value: errVal_}, nil
 }
 
 func liftMemResultU64NetworkErrorCode(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, w_ *udpWrapper, ty wacogo.Type, ptr uint32) (ResultU64NetworkErrorCode, error) {
@@ -2758,46 +1403,6 @@ func liftMemResultU64NetworkErrorCode(ctx context.Context, caller, callee *host.
 	return ResultU64NetworkErrorCodeErr{Value: errVal_}, nil
 }
 
-func lowerFlatResultU64NetworkErrorCode(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, stack []uint64, v ResultU64NetworkErrorCode) error {
-	resT_ := ty.(wacogo.TypeResult)
-	_ = resT_
-	switch x := normalizeResultU64NetworkErrorCode(v).(type) {
-	case ResultU64NetworkErrorCodeOk:
-		stack[0] = 0
-		stack[1] = x.Value
-	case ResultU64NetworkErrorCodeErr:
-		stack[0] = 1
-		stack[1] = uint64(x.Value)
-	default:
-		return fmt.Errorf("wacogo/witgen: lowerFlatResultU64NetworkErrorCode: unknown result case")
-	}
-	return nil
-}
-
-func lowerMemResultU64NetworkErrorCode(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, ptr uint32, v ResultU64NetworkErrorCode) error {
-	resT_ := ty.(wacogo.TypeResult)
-	_ = resT_
-	switch x := normalizeResultU64NetworkErrorCode(v).(type) {
-	case ResultU64NetworkErrorCodeOk:
-		if ok_ := callee.Memory().WriteByte(ptr, 0); !ok_ {
-			return fmt.Errorf("wacogo/witgen: lowerMemResultU64NetworkErrorCode: discriminant: bad memory write")
-		}
-		if ok_ := callee.Memory().WriteUint64Le(ptr+8, x.Value); !ok_ {
-			return fmt.Errorf("wacogo/witgen: lowerMemResultU64NetworkErrorCode: OK arm: bad memory write")
-		}
-	case ResultU64NetworkErrorCodeErr:
-		if ok_ := callee.Memory().WriteByte(ptr, 1); !ok_ {
-			return fmt.Errorf("wacogo/witgen: lowerMemResultU64NetworkErrorCode: discriminant: bad memory write")
-		}
-		if ok_ := callee.Memory().WriteByte(ptr+8, uint8(x.Value)); !ok_ {
-			return fmt.Errorf("wacogo/witgen: lowerMemResultU64NetworkErrorCode: Err arm: bad memory write")
-		}
-	default:
-		return fmt.Errorf("wacogo/witgen: lowerMemResultU64NetworkErrorCode: unknown result case")
-	}
-	return nil
-}
-
 func normalizeResultU8NetworkErrorCode(v ResultU8NetworkErrorCode) ResultU8NetworkErrorCode {
 	switch p := v.(type) {
 	case *ResultU8NetworkErrorCodeOk:
@@ -2810,67 +1415,6 @@ func normalizeResultU8NetworkErrorCode(v ResultU8NetworkErrorCode) ResultU8Netwo
 		}
 	default:
 		return v
-	}
-	return nil
-}
-
-func toGoFlatResultU8NetworkErrorCode(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, stack []uint64) (ResultU8NetworkErrorCode, error) {
-	resT_ := ty.(wacogo.TypeResult)
-	_ = resT_
-	disc_ := uint32(stack[0])
-	if disc_ > 1 {
-		return nil, fmt.Errorf("invalid discriminant %d", disc_)
-	}
-	if disc_ == 0 {
-		var okVal_ uint8
-		okVal_ = uint8(stack[1])
-		return ResultU8NetworkErrorCodeOk{Value: okVal_}, nil
-	}
-	var errVal_ network.ErrorCode
-	errVal_ = network.ErrorCode(stack[1])
-	return ResultU8NetworkErrorCodeErr{Value: errVal_}, nil
-}
-
-func toGoMemResultU8NetworkErrorCode(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, ptr uint32) (ResultU8NetworkErrorCode, error) {
-	resT_ := ty.(wacogo.TypeResult)
-	_ = resT_
-	var disc_ uint8
-	if tmp_, ok_ := cc.Memory().ReadByte(ptr); !ok_ {
-		return nil, fmt.Errorf("wacogo/witgen: toGoMemResultU8NetworkErrorCode: discriminant: bad memory read")
-	} else {
-		disc_ = tmp_
-	}
-	if disc_ > 1 {
-		return nil, fmt.Errorf("invalid discriminant %d", disc_)
-	}
-	if disc_ == 0 {
-		var okVal_ uint8
-		if tmp_, ok_ := cc.Memory().ReadByte(ptr + 1); !ok_ {
-			return nil, fmt.Errorf("wacogo/witgen: toGoMemResultU8NetworkErrorCode: OK arm: bad memory read")
-		} else {
-			okVal_ = tmp_
-		}
-		return ResultU8NetworkErrorCodeOk{Value: okVal_}, nil
-	}
-	var errVal_ network.ErrorCode
-	if tmp_, ok_ := cc.Memory().ReadByte(ptr + 1); !ok_ {
-		return nil, fmt.Errorf("wacogo/witgen: toGoMemResultU8NetworkErrorCode: Err arm: bad memory read")
-	} else {
-		errVal_ = network.ErrorCode(tmp_)
-	}
-	return ResultU8NetworkErrorCodeErr{Value: errVal_}, nil
-}
-
-func fromGoFlatResultU8NetworkErrorCode(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, stack []uint64, v ResultU8NetworkErrorCode) error {
-	switch x := normalizeResultU8NetworkErrorCode(v).(type) {
-	case ResultU8NetworkErrorCodeOk:
-		stack[0] = 0
-		stack[1] = uint64(x.Value)
-	case ResultU8NetworkErrorCodeErr:
-		stack[0] = 1
-		stack[1] = uint64(x.Value)
-	default:
-		return fmt.Errorf("wacogo/witgen: fromGoFlatResultU8NetworkErrorCode: unknown result case")
 	}
 	return nil
 }
@@ -2895,23 +1439,6 @@ func fromGoMemResultU8NetworkErrorCode(ctx context.Context, cc *host.CallContext
 		return fmt.Errorf("wacogo/witgen: fromGoMemResultU8NetworkErrorCode: unknown result case")
 	}
 	return nil
-}
-
-func liftFlatResultU8NetworkErrorCode(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, w_ *udpWrapper, ty wacogo.Type, stack []uint64) (ResultU8NetworkErrorCode, error) {
-	resT_ := ty.(wacogo.TypeResult)
-	_ = resT_
-	disc_ := uint32(stack[0])
-	if disc_ > 1 {
-		return nil, fmt.Errorf("invalid discriminant %d", disc_)
-	}
-	if disc_ == 0 {
-		var okVal_ uint8
-		okVal_ = uint8(stack[1])
-		return ResultU8NetworkErrorCodeOk{Value: okVal_}, nil
-	}
-	var errVal_ network.ErrorCode
-	errVal_ = network.ErrorCode(stack[1])
-	return ResultU8NetworkErrorCodeErr{Value: errVal_}, nil
 }
 
 func liftMemResultU8NetworkErrorCode(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, w_ *udpWrapper, ty wacogo.Type, ptr uint32) (ResultU8NetworkErrorCode, error) {
@@ -2944,46 +1471,6 @@ func liftMemResultU8NetworkErrorCode(ctx context.Context, caller, callee *host.C
 	return ResultU8NetworkErrorCodeErr{Value: errVal_}, nil
 }
 
-func lowerFlatResultU8NetworkErrorCode(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, stack []uint64, v ResultU8NetworkErrorCode) error {
-	resT_ := ty.(wacogo.TypeResult)
-	_ = resT_
-	switch x := normalizeResultU8NetworkErrorCode(v).(type) {
-	case ResultU8NetworkErrorCodeOk:
-		stack[0] = 0
-		stack[1] = uint64(x.Value)
-	case ResultU8NetworkErrorCodeErr:
-		stack[0] = 1
-		stack[1] = uint64(x.Value)
-	default:
-		return fmt.Errorf("wacogo/witgen: lowerFlatResultU8NetworkErrorCode: unknown result case")
-	}
-	return nil
-}
-
-func lowerMemResultU8NetworkErrorCode(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, ptr uint32, v ResultU8NetworkErrorCode) error {
-	resT_ := ty.(wacogo.TypeResult)
-	_ = resT_
-	switch x := normalizeResultU8NetworkErrorCode(v).(type) {
-	case ResultU8NetworkErrorCodeOk:
-		if ok_ := callee.Memory().WriteByte(ptr, 0); !ok_ {
-			return fmt.Errorf("wacogo/witgen: lowerMemResultU8NetworkErrorCode: discriminant: bad memory write")
-		}
-		if ok_ := callee.Memory().WriteByte(ptr+1, x.Value); !ok_ {
-			return fmt.Errorf("wacogo/witgen: lowerMemResultU8NetworkErrorCode: OK arm: bad memory write")
-		}
-	case ResultU8NetworkErrorCodeErr:
-		if ok_ := callee.Memory().WriteByte(ptr, 1); !ok_ {
-			return fmt.Errorf("wacogo/witgen: lowerMemResultU8NetworkErrorCode: discriminant: bad memory write")
-		}
-		if ok_ := callee.Memory().WriteByte(ptr+1, uint8(x.Value)); !ok_ {
-			return fmt.Errorf("wacogo/witgen: lowerMemResultU8NetworkErrorCode: Err arm: bad memory write")
-		}
-	default:
-		return fmt.Errorf("wacogo/witgen: lowerMemResultU8NetworkErrorCode: unknown result case")
-	}
-	return nil
-}
-
 func normalizeResult_NetworkErrorCode(v Result_NetworkErrorCode) Result_NetworkErrorCode {
 	switch p := v.(type) {
 	case *Result_NetworkErrorCodeOk:
@@ -2996,60 +1483,6 @@ func normalizeResult_NetworkErrorCode(v Result_NetworkErrorCode) Result_NetworkE
 		}
 	default:
 		return v
-	}
-	return nil
-}
-
-func toGoFlatResult_NetworkErrorCode(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, stack []uint64) (Result_NetworkErrorCode, error) {
-	resT_ := ty.(wacogo.TypeResult)
-	_ = resT_
-	disc_ := uint32(stack[0])
-	if disc_ > 1 {
-		return nil, fmt.Errorf("invalid discriminant %d", disc_)
-	}
-	if disc_ == 0 {
-		return Result_NetworkErrorCodeOk{}, nil
-	}
-	var errVal_ network.ErrorCode
-	errVal_ = network.ErrorCode(stack[1])
-	return Result_NetworkErrorCodeErr{Value: errVal_}, nil
-}
-
-func toGoMemResult_NetworkErrorCode(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, ptr uint32) (Result_NetworkErrorCode, error) {
-	resT_ := ty.(wacogo.TypeResult)
-	_ = resT_
-	var disc_ uint8
-	if tmp_, ok_ := cc.Memory().ReadByte(ptr); !ok_ {
-		return nil, fmt.Errorf("wacogo/witgen: toGoMemResult_NetworkErrorCode: discriminant: bad memory read")
-	} else {
-		disc_ = tmp_
-	}
-	if disc_ > 1 {
-		return nil, fmt.Errorf("invalid discriminant %d", disc_)
-	}
-	if disc_ == 0 {
-		return Result_NetworkErrorCodeOk{}, nil
-	}
-	var errVal_ network.ErrorCode
-	if tmp_, ok_ := cc.Memory().ReadByte(ptr + 1); !ok_ {
-		return nil, fmt.Errorf("wacogo/witgen: toGoMemResult_NetworkErrorCode: Err arm: bad memory read")
-	} else {
-		errVal_ = network.ErrorCode(tmp_)
-	}
-	return Result_NetworkErrorCodeErr{Value: errVal_}, nil
-}
-
-func fromGoFlatResult_NetworkErrorCode(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, stack []uint64, v Result_NetworkErrorCode) error {
-	switch x := normalizeResult_NetworkErrorCode(v).(type) {
-	case Result_NetworkErrorCodeOk:
-		stack[0] = 0
-		_ = x
-		stack[1] = 0
-	case Result_NetworkErrorCodeErr:
-		stack[0] = 1
-		stack[1] = uint64(x.Value)
-	default:
-		return fmt.Errorf("wacogo/witgen: fromGoFlatResult_NetworkErrorCode: unknown result case")
 	}
 	return nil
 }
@@ -3072,21 +1505,6 @@ func fromGoMemResult_NetworkErrorCode(ctx context.Context, cc *host.CallContext,
 		return fmt.Errorf("wacogo/witgen: fromGoMemResult_NetworkErrorCode: unknown result case")
 	}
 	return nil
-}
-
-func liftFlatResult_NetworkErrorCode(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, w_ *udpWrapper, ty wacogo.Type, stack []uint64) (Result_NetworkErrorCode, error) {
-	resT_ := ty.(wacogo.TypeResult)
-	_ = resT_
-	disc_ := uint32(stack[0])
-	if disc_ > 1 {
-		return nil, fmt.Errorf("invalid discriminant %d", disc_)
-	}
-	if disc_ == 0 {
-		return Result_NetworkErrorCodeOk{}, nil
-	}
-	var errVal_ network.ErrorCode
-	errVal_ = network.ErrorCode(stack[1])
-	return Result_NetworkErrorCodeErr{Value: errVal_}, nil
 }
 
 func liftMemResult_NetworkErrorCode(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, w_ *udpWrapper, ty wacogo.Type, ptr uint32) (Result_NetworkErrorCode, error) {
@@ -3113,149 +1531,6 @@ func liftMemResult_NetworkErrorCode(ctx context.Context, caller, callee *host.Ca
 	return Result_NetworkErrorCodeErr{Value: errVal_}, nil
 }
 
-func lowerFlatResult_NetworkErrorCode(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, stack []uint64, v Result_NetworkErrorCode) error {
-	resT_ := ty.(wacogo.TypeResult)
-	_ = resT_
-	switch x := normalizeResult_NetworkErrorCode(v).(type) {
-	case Result_NetworkErrorCodeOk:
-		stack[0] = 0
-		_ = x
-		stack[1] = 0
-	case Result_NetworkErrorCodeErr:
-		stack[0] = 1
-		stack[1] = uint64(x.Value)
-	default:
-		return fmt.Errorf("wacogo/witgen: lowerFlatResult_NetworkErrorCode: unknown result case")
-	}
-	return nil
-}
-
-func lowerMemResult_NetworkErrorCode(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, ptr uint32, v Result_NetworkErrorCode) error {
-	resT_ := ty.(wacogo.TypeResult)
-	_ = resT_
-	switch x := normalizeResult_NetworkErrorCode(v).(type) {
-	case Result_NetworkErrorCodeOk:
-		if ok_ := callee.Memory().WriteByte(ptr, 0); !ok_ {
-			return fmt.Errorf("wacogo/witgen: lowerMemResult_NetworkErrorCode: discriminant: bad memory write")
-		}
-		_ = x
-	case Result_NetworkErrorCodeErr:
-		if ok_ := callee.Memory().WriteByte(ptr, 1); !ok_ {
-			return fmt.Errorf("wacogo/witgen: lowerMemResult_NetworkErrorCode: discriminant: bad memory write")
-		}
-		if ok_ := callee.Memory().WriteByte(ptr+1, uint8(x.Value)); !ok_ {
-			return fmt.Errorf("wacogo/witgen: lowerMemResult_NetworkErrorCode: Err arm: bad memory write")
-		}
-	default:
-		return fmt.Errorf("wacogo/witgen: lowerMemResult_NetworkErrorCode: unknown result case")
-	}
-	return nil
-}
-
-func toGoFlatTupleIncomingDatagramStreamOutgoingDatagramStream(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, stack []uint64) (TupleIncomingDatagramStreamOutgoingDatagramStream, error) {
-	var v_ TupleIncomingDatagramStreamOutgoingDatagramStream
-	tupT_ := ty.(wacogo.TypeTuple)
-	_ = tupT_
-	{
-		oh_ := uint32(stack[0])
-		tbl_ := tupT_.Types[0].(wacogo.TypeOwn).ResourceType
-		rh_, lookupErr_ := cc.LookupBorrowable(tbl_, oh_)
-		if lookupErr_ != nil {
-			return TupleIncomingDatagramStreamOutgoingDatagramStream{}, lookupErr_
-		}
-		var impl_ IncomingDatagramStream
-		if obj_, ok_ := rh_.Type().Instance().LookupExtern(rh_.Rep()); ok_ {
-			if typed_, ok2_ := obj_.(IncomingDatagramStream); ok2_ {
-				impl_ = typed_
-			}
-		}
-		v_.F0 = NewIncomingDatagramStreamHandleFrom(rh_, impl_)
-	}
-	{
-		oh_ := uint32(stack[1])
-		tbl_ := tupT_.Types[1].(wacogo.TypeOwn).ResourceType
-		rh_, lookupErr_ := cc.LookupBorrowable(tbl_, oh_)
-		if lookupErr_ != nil {
-			return TupleIncomingDatagramStreamOutgoingDatagramStream{}, lookupErr_
-		}
-		var impl_ OutgoingDatagramStream
-		if obj_, ok_ := rh_.Type().Instance().LookupExtern(rh_.Rep()); ok_ {
-			if typed_, ok2_ := obj_.(OutgoingDatagramStream); ok2_ {
-				impl_ = typed_
-			}
-		}
-		v_.F1 = NewOutgoingDatagramStreamHandleFrom(rh_, impl_)
-	}
-	return v_, nil
-}
-
-func toGoMemTupleIncomingDatagramStreamOutgoingDatagramStream(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, ptr uint32) (TupleIncomingDatagramStreamOutgoingDatagramStream, error) {
-	var v_ TupleIncomingDatagramStreamOutgoingDatagramStream
-	tupT_ := ty.(wacogo.TypeTuple)
-	_ = tupT_
-	{
-		var oh_ uint32
-		if tmp_, ok_ := cc.Memory().ReadUint32Le(ptr); !ok_ {
-			return TupleIncomingDatagramStreamOutgoingDatagramStream{}, fmt.Errorf("wacogo/witgen: toGoMemTupleIncomingDatagramStreamOutgoingDatagramStream: field F0: handle: bad memory read")
-		} else {
-			oh_ = tmp_
-		}
-		tbl_ := tupT_.Types[0].(wacogo.TypeOwn).ResourceType
-		rh_, lookupErr_ := cc.LookupBorrowable(tbl_, oh_)
-		if lookupErr_ != nil {
-			return TupleIncomingDatagramStreamOutgoingDatagramStream{}, lookupErr_
-		}
-		var impl_ IncomingDatagramStream
-		if obj_, ok_ := rh_.Type().Instance().LookupExtern(rh_.Rep()); ok_ {
-			if typed_, ok2_ := obj_.(IncomingDatagramStream); ok2_ {
-				impl_ = typed_
-			}
-		}
-		v_.F0 = NewIncomingDatagramStreamHandleFrom(rh_, impl_)
-	}
-	{
-		var oh_ uint32
-		if tmp_, ok_ := cc.Memory().ReadUint32Le(ptr + 4); !ok_ {
-			return TupleIncomingDatagramStreamOutgoingDatagramStream{}, fmt.Errorf("wacogo/witgen: toGoMemTupleIncomingDatagramStreamOutgoingDatagramStream: field F1: handle: bad memory read")
-		} else {
-			oh_ = tmp_
-		}
-		tbl_ := tupT_.Types[1].(wacogo.TypeOwn).ResourceType
-		rh_, lookupErr_ := cc.LookupBorrowable(tbl_, oh_)
-		if lookupErr_ != nil {
-			return TupleIncomingDatagramStreamOutgoingDatagramStream{}, lookupErr_
-		}
-		var impl_ OutgoingDatagramStream
-		if obj_, ok_ := rh_.Type().Instance().LookupExtern(rh_.Rep()); ok_ {
-			if typed_, ok2_ := obj_.(OutgoingDatagramStream); ok2_ {
-				impl_ = typed_
-			}
-		}
-		v_.F1 = NewOutgoingDatagramStreamHandleFrom(rh_, impl_)
-	}
-	return v_, nil
-}
-
-func fromGoFlatTupleIncomingDatagramStreamOutgoingDatagramStream(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, stack []uint64, v TupleIncomingDatagramStreamOutgoingDatagramStream) error {
-	{
-		oh_, err_ := v.F0.bind(cc, h)
-		if err_ != nil {
-			return err_
-		}
-		v.F0.Invalidate()
-		stack[0] = uint64(oh_)
-	}
-	{
-		oh_, err_ := v.F1.bind(cc, h)
-		if err_ != nil {
-			return err_
-		}
-		v.F1.Invalidate()
-		stack[1] = uint64(oh_)
-	}
-	return nil
-}
-
 func fromGoMemTupleIncomingDatagramStreamOutgoingDatagramStream(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ptr uint32, v TupleIncomingDatagramStreamOutgoingDatagramStream) error {
 	{
 		oh_, err_ := v.F0.bind(cc, h)
@@ -3280,57 +1555,6 @@ func fromGoMemTupleIncomingDatagramStreamOutgoingDatagramStream(ctx context.Cont
 	return nil
 }
 
-func liftFlatTupleIncomingDatagramStreamOutgoingDatagramStream(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, w_ *udpWrapper, ty wacogo.Type, stack []uint64) (TupleIncomingDatagramStreamOutgoingDatagramStream, error) {
-	var v_ TupleIncomingDatagramStreamOutgoingDatagramStream
-	tupT_ := ty.(wacogo.TypeTuple)
-	_ = tupT_
-	{
-		calleeOh_ := uint32(stack[0])
-		tr_ := tupT_.Types[0].(wacogo.TypeOwn).ResourceType
-		srcH_, srcErr_ := callee.LookupOwn(tr_, calleeOh_)
-		if srcErr_ != nil {
-			return TupleIncomingDatagramStreamOutgoingDatagramStream{}, srcErr_
-		}
-		dstH_, dstErr_ := srcH_.TransferOwn(caller.TransferTarget())
-		if dstErr_ != nil {
-			return TupleIncomingDatagramStreamOutgoingDatagramStream{}, dstErr_
-		}
-		var impl_ IncomingDatagramStream
-		if obj_, ok_ := dstH_.Type().Instance().LookupExtern(dstH_.Rep()); ok_ {
-			if typed_, ok2_ := obj_.(IncomingDatagramStream); ok2_ {
-				impl_ = typed_
-			}
-		}
-		v_.F0 = NewIncomingDatagramStreamHandleFrom(dstH_, impl_)
-		if impl_ == nil {
-			v_.F0.IncomingDatagramStream = &incomingDatagramStreamRemote{w: w_, h: v_.F0}
-		}
-	}
-	{
-		calleeOh_ := uint32(stack[1])
-		tr_ := tupT_.Types[1].(wacogo.TypeOwn).ResourceType
-		srcH_, srcErr_ := callee.LookupOwn(tr_, calleeOh_)
-		if srcErr_ != nil {
-			return TupleIncomingDatagramStreamOutgoingDatagramStream{}, srcErr_
-		}
-		dstH_, dstErr_ := srcH_.TransferOwn(caller.TransferTarget())
-		if dstErr_ != nil {
-			return TupleIncomingDatagramStreamOutgoingDatagramStream{}, dstErr_
-		}
-		var impl_ OutgoingDatagramStream
-		if obj_, ok_ := dstH_.Type().Instance().LookupExtern(dstH_.Rep()); ok_ {
-			if typed_, ok2_ := obj_.(OutgoingDatagramStream); ok2_ {
-				impl_ = typed_
-			}
-		}
-		v_.F1 = NewOutgoingDatagramStreamHandleFrom(dstH_, impl_)
-		if impl_ == nil {
-			v_.F1.OutgoingDatagramStream = &outgoingDatagramStreamRemote{w: w_, h: v_.F1}
-		}
-	}
-	return v_, nil
-}
-
 func liftMemTupleIncomingDatagramStreamOutgoingDatagramStream(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, w_ *udpWrapper, ty wacogo.Type, ptr uint32) (TupleIncomingDatagramStreamOutgoingDatagramStream, error) {
 	var v_ TupleIncomingDatagramStreamOutgoingDatagramStream
 	tupT_ := ty.(wacogo.TypeTuple)
@@ -3343,11 +1567,7 @@ func liftMemTupleIncomingDatagramStreamOutgoingDatagramStream(ctx context.Contex
 			calleeOh_ = tmp_
 		}
 		tr_ := tupT_.Types[0].(wacogo.TypeOwn).ResourceType
-		srcH_, srcErr_ := callee.LookupOwn(tr_, calleeOh_)
-		if srcErr_ != nil {
-			return TupleIncomingDatagramStreamOutgoingDatagramStream{}, srcErr_
-		}
-		dstH_, dstErr_ := srcH_.TransferOwn(caller.TransferTarget())
+		dstH_, dstErr_ := callee.TransferOwnTo(caller, tr_, calleeOh_)
 		if dstErr_ != nil {
 			return TupleIncomingDatagramStreamOutgoingDatagramStream{}, dstErr_
 		}
@@ -3370,11 +1590,7 @@ func liftMemTupleIncomingDatagramStreamOutgoingDatagramStream(ctx context.Contex
 			calleeOh_ = tmp_
 		}
 		tr_ := tupT_.Types[1].(wacogo.TypeOwn).ResourceType
-		srcH_, srcErr_ := callee.LookupOwn(tr_, calleeOh_)
-		if srcErr_ != nil {
-			return TupleIncomingDatagramStreamOutgoingDatagramStream{}, srcErr_
-		}
-		dstH_, dstErr_ := srcH_.TransferOwn(caller.TransferTarget())
+		dstH_, dstErr_ := callee.TransferOwnTo(caller, tr_, calleeOh_)
 		if dstErr_ != nil {
 			return TupleIncomingDatagramStreamOutgoingDatagramStream{}, dstErr_
 		}
@@ -3390,90 +1606,6 @@ func liftMemTupleIncomingDatagramStreamOutgoingDatagramStream(ctx context.Contex
 		}
 	}
 	return v_, nil
-}
-
-func lowerFlatTupleIncomingDatagramStreamOutgoingDatagramStream(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, stack []uint64, v TupleIncomingDatagramStreamOutgoingDatagramStream) error {
-	tupT_ := ty.(wacogo.TypeTuple)
-	_ = tupT_
-	{
-		callerH_, err_ := v.F0.bind(caller, h)
-		if err_ != nil {
-			return err_
-		}
-		tr_ := tupT_.Types[0].(wacogo.TypeOwn).ResourceType
-		srcH_, err2_ := caller.LookupOwn(tr_, callerH_)
-		if err2_ != nil {
-			return err2_
-		}
-		dstH_, err3_ := srcH_.TransferOwn(callee.TransferTarget())
-		if err3_ != nil {
-			return err3_
-		}
-		stack[0] = uint64(dstH_.HandleID())
-		v.F0.Invalidate()
-	}
-	{
-		callerH_, err_ := v.F1.bind(caller, h)
-		if err_ != nil {
-			return err_
-		}
-		tr_ := tupT_.Types[1].(wacogo.TypeOwn).ResourceType
-		srcH_, err2_ := caller.LookupOwn(tr_, callerH_)
-		if err2_ != nil {
-			return err2_
-		}
-		dstH_, err3_ := srcH_.TransferOwn(callee.TransferTarget())
-		if err3_ != nil {
-			return err3_
-		}
-		stack[1] = uint64(dstH_.HandleID())
-		v.F1.Invalidate()
-	}
-	return nil
-}
-
-func lowerMemTupleIncomingDatagramStreamOutgoingDatagramStream(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, ptr uint32, v TupleIncomingDatagramStreamOutgoingDatagramStream) error {
-	tupT_ := ty.(wacogo.TypeTuple)
-	_ = tupT_
-	{
-		callerH_, err_ := v.F0.bind(caller, h)
-		if err_ != nil {
-			return err_
-		}
-		tr_ := tupT_.Types[0].(wacogo.TypeOwn).ResourceType
-		srcH_, err2_ := caller.LookupOwn(tr_, callerH_)
-		if err2_ != nil {
-			return err2_
-		}
-		dstH_, err3_ := srcH_.TransferOwn(callee.TransferTarget())
-		if err3_ != nil {
-			return err3_
-		}
-		v.F0.Invalidate()
-		if ok_ := callee.Memory().WriteUint32Le(ptr, dstH_.HandleID()); !ok_ {
-			return fmt.Errorf("wacogo/witgen: lowerMemTupleIncomingDatagramStreamOutgoingDatagramStream: field F0: handle: bad memory write")
-		}
-	}
-	{
-		callerH_, err_ := v.F1.bind(caller, h)
-		if err_ != nil {
-			return err_
-		}
-		tr_ := tupT_.Types[1].(wacogo.TypeOwn).ResourceType
-		srcH_, err2_ := caller.LookupOwn(tr_, callerH_)
-		if err2_ != nil {
-			return err2_
-		}
-		dstH_, err3_ := srcH_.TransferOwn(callee.TransferTarget())
-		if err3_ != nil {
-			return err3_
-		}
-		v.F1.Invalidate()
-		if ok_ := callee.Memory().WriteUint32Le(ptr+4, dstH_.HandleID()); !ok_ {
-			return fmt.Errorf("wacogo/witgen: lowerMemTupleIncomingDatagramStreamOutgoingDatagramStream: field F1: handle: bad memory write")
-		}
-	}
-	return nil
 }
 
 func wrapUdpSocketAddressFamily(f *Factory) host.Func {
@@ -3990,15 +2122,8 @@ type pollPollableForwarder struct {
 
 func (f *pollPollableForwarder) Block(ctx context.Context) error {
 	{
-		callErr_ := f.fns.fnBlock.CallRaw(ctx, f.caller,
-			func(caller, callee *host.CallContext, stack []uint64) error {
-				self_, err_ := f.rh.LendTo(callee.TransferTarget(), callee.Task())
-				if err_ != nil {
-					return err_
-				}
-				stack[0] = uint64(self_.HandleID())
-				return nil
-			},
+		callErr_ := f.fns.fnBlock.CallMethodRaw(ctx, f.caller, f.rh,
+			nil,
 			func(caller, callee *host.CallContext, stack []uint64) error {
 				return nil
 			},
@@ -4013,15 +2138,8 @@ func (f *pollPollableForwarder) Block(ctx context.Context) error {
 func (f *pollPollableForwarder) Ready(ctx context.Context) (bool, error) {
 	var resVal_ bool
 	{
-		callErr_ := f.fns.fnReady.CallRaw(ctx, f.caller,
-			func(caller, callee *host.CallContext, stack []uint64) error {
-				self_, err_ := f.rh.LendTo(callee.TransferTarget(), callee.Task())
-				if err_ != nil {
-					return err_
-				}
-				stack[0] = uint64(self_.HandleID())
-				return nil
-			},
+		callErr_ := f.fns.fnReady.CallMethodRaw(ctx, f.caller, f.rh,
+			nil,
 			func(caller, callee *host.CallContext, stack []uint64) error {
 				resVal_ = stack[0] != 0
 				return nil

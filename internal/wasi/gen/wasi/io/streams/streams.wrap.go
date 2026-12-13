@@ -251,14 +251,9 @@ func (d_ *inputStreamRemote) Subscribe(ctx context.Context) (*poll.PollableHandl
 			func(caller, callee *host.CallContext, stack []uint64) error {
 				{
 					tr_ := d_.w.fnInputStreamSubscribe.ResultType(0).(wacogo.TypeOwn).ResourceType
-					calleeH_ := uint32(stack[0])
-					srcH_, srcErr_ := callee.LookupOwn(tr_, calleeH_)
-					if srcErr_ != nil {
-						return srcErr_
-					}
-					dstH_, dstErr_ := srcH_.TransferOwn(caller.TransferTarget())
-					if dstErr_ != nil {
-						return dstErr_
+					dstH_, err_ := callee.TransferOwnTo(caller, tr_, uint32(stack[0]))
+					if err_ != nil {
+						return err_
 					}
 					state_ := d_.w.callerInst.UserState().(*instanceState)
 					fwd_ := &pollPollableForwarder{caller: d_.w.callerInst, rh: dstH_, fns: state_.pollPollableFwdFns}
@@ -622,14 +617,9 @@ func (d_ *outputStreamRemote) Subscribe(ctx context.Context) (*poll.PollableHand
 			func(caller, callee *host.CallContext, stack []uint64) error {
 				{
 					tr_ := d_.w.fnOutputStreamSubscribe.ResultType(0).(wacogo.TypeOwn).ResourceType
-					calleeH_ := uint32(stack[0])
-					srcH_, srcErr_ := callee.LookupOwn(tr_, calleeH_)
-					if srcErr_ != nil {
-						return srcErr_
-					}
-					dstH_, dstErr_ := srcH_.TransferOwn(caller.TransferTarget())
-					if dstErr_ != nil {
-						return dstErr_
+					dstH_, err_ := callee.TransferOwnTo(caller, tr_, uint32(stack[0]))
+					if err_ != nil {
+						return err_
 					}
 					state_ := d_.w.callerInst.UserState().(*instanceState)
 					fwd_ := &pollPollableForwarder{caller: d_.w.callerInst, rh: dstH_, fns: state_.pollPollableFwdFns}

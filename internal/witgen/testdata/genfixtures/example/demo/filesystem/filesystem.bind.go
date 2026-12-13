@@ -124,15 +124,8 @@ type streamsHandleForwarder struct {
 func (f *streamsHandleForwarder) Read(ctx context.Context) (uint32, error) {
 	var resVal_ uint32
 	{
-		callErr_ := f.fns.fnRead.CallRaw(ctx, f.caller,
-			func(caller, callee *host.CallContext, stack []uint64) error {
-				self_, err_ := f.rh.LendTo(callee.TransferTarget(), callee.Task())
-				if err_ != nil {
-					return err_
-				}
-				stack[0] = uint64(self_.HandleID())
-				return nil
-			},
+		callErr_ := f.fns.fnRead.CallMethodRaw(ctx, f.caller, f.rh,
+			nil,
 			func(caller, callee *host.CallContext, stack []uint64) error {
 				resVal_ = uint32(stack[0])
 				return nil
