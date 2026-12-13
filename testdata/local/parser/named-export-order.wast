@@ -221,10 +221,10 @@
   (component $wrap
     (import "s" (type $s (sub resource)))
     (import "c" (component $c
-      (alias outer 1 $s (type $s2))
+      (import "s" (type $s2 (sub resource)))
       (export "x" (type (eq $s2)))
       (export "y" (type (eq $s2)))))
-    (instance $i (instantiate $c))
+    (instance $i (instantiate $c (with "s" (type $s))))
     (alias export $i "x" (type $ix))
     (alias export $i "y" (type $iy))
     (component $need

@@ -12,5 +12,16 @@
 		{ "path": "values/trap-in-post-return.wast", "reason": "🔀 async — uses stream/future types" }
 	],
 
-	"assertions": []
+	"assertions": [
+		{
+			"path": "wasm-tools/resources.wast",
+			"lines": [779],
+			"reason": "aliases a resource across a component type boundary, which component-model #776 forbids"
+		},
+		{
+			"path": "wasm-tools/type-export-restrictions.wast",
+			"lines": [319],
+			"reason": "aliases a resource across a component type boundary, which component-model #776 forbids"
+		}
+	]
 }

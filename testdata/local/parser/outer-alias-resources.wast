@@ -1,7 +1,7 @@
 ;; Local-only tests: an outer alias crossing a component boundary can't carry any
 ;; free resource, wherever the resource came from. Resources a type defines itself
 ;; aren't free. Each valid case is nested so that its imports don't need a provider.
-;; Expectations were checked against wasm-tools 1.254.0.
+;; Expectations were checked against wasm-tools 1.264.0.
 
 ;; --- Resources from outside the component are rejected, whatever their origin.
 
@@ -295,7 +295,41 @@
   (component (alias outer 1 $c (type $x)))
 ))
 
-;; --- Entering a type declaration crosses no component boundary.
+;; --- A component type is a boundary too, wherever it is written.
+
+(assert_invalid
+  (component
+    (import "a" (instance $a (export "r" (type (sub resource)))))
+    (alias export $a "r" (type $r))
+    (type (component (alias outer 1 $r (type $x))))
+  )
+  "refers to resources not defined in the current component")
+
+(assert_invalid
+  (component
+    (import "a" (instance $a (export "r" (type (sub resource)))))
+    (alias export $a "r" (type $r))
+    (type (component (type (instance (alias outer 2 $r (type $x))))))
+  )
+  "refers to resources not defined in the current component")
+
+(assert_invalid
+  (component
+    (import "a" (instance $a (export "r" (type (sub resource)))))
+    (alias export $a "r" (type $r))
+    (type (instance (type (component (alias outer 2 $r (type $x))))))
+  )
+  "refers to resources not defined in the current component")
+
+(assert_invalid
+  (component
+    (import "a" (instance $a (export "r" (type (sub resource)))))
+    (alias export $a "r" (type $r))
+    (import "c" (component (alias outer 1 $r (type $x))))
+  )
+  "refers to resources not defined in the current component")
+
+;; --- Instance type boundaries are transparent.
 
 (component (component
   (import "a" (instance $a (export "r" (type (sub resource)))))
@@ -309,8 +343,17 @@
 (component (component
   (import "a" (instance $a (export "r" (type (sub resource)))))
   (alias export $a "r" (type $r))
-  (type (component (type (instance (alias outer 2 $r (type $x))))))
+  (type (instance (type (instance (alias outer 2 $r (type $x))))))
 ))
+
+;; --- A component type may alias the resources it declares itself.
+
+(component
+  (type (component
+    (import "r" (type $r (sub resource)))
+    (type (instance (alias outer 1 $r (type $x))))
+  ))
+)
 
 (component
   (component
