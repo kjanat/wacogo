@@ -144,14 +144,11 @@ func (v *Validator) instantiateFromExports(cs *ComponentState, inst InstantiateF
 			}
 			return fmt.Errorf("`%s` is not a valid export name: %s", exp.Name.Name, err)
 		}
-		lower := strings.ToLower(exp.Name.Name)
-		if prev, ok := exportNames[lower]; ok {
-			if prev == exp.Name.Name {
-				return fmt.Errorf("export name `%s` conflicts with previous name `%s`", exp.Name.Name, exp.Name.Name)
-			}
+		key := stronglyUniqueNameKey(exp.Name.Name)
+		if prev, ok := exportNames[key]; ok {
 			return fmt.Errorf("export name `%s` conflicts with previous name `%s`", exp.Name.Name, prev)
 		}
-		exportNames[lower] = exp.Name.Name
+		exportNames[key] = exp.Name.Name
 
 		// Validate bracket-prefixed names using the outer component's export context.
 		// Resources must have names in the component's context, not just the instance.

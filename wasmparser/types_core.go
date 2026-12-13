@@ -39,7 +39,7 @@ func readComponentExternalKind(r *BinaryReader) (ComponentExternalKind, error) {
 	case 0x05:
 		return ExternalKindInstance, nil
 	default:
-		return 0, errfAt(r.Offset()-1, "unknown component external kind: 0x%02x", b)
+		return 0, errfAt(r.Offset()-1, "invalid leading byte (0x%x) for component external kind", b)
 	}
 }
 
@@ -183,9 +183,42 @@ func readCoreType(r *BinaryReader) (CoreType, error) {
 	case 0x50:
 		// Module type
 		return readCoreModuleType(r)
+	case 0x00:
+		// A non-final subtype is prefixed with 0x00 here because a bare 0x50
+		// is a module type (Binary.md core:deftype).
+		sub, err := r.ReadByte()
+		if err != nil {
+			return nil, err
+		}
+		if sub != 0x50 {
+			return nil, errfAt(r.Offset()-1, "invalid leading byte (0x%x) for core subtype", sub)
+		}
+		return readCoreSubTypeFunc(r)
+	case 0x4f:
+		return readCoreSubTypeFunc(r)
 	default:
-		return nil, errfAt(r.Offset()-1, "unknown core type kind: 0x%02x", b)
+		return nil, errfAt(r.Offset()-1, "invalid leading byte (0x%x) for core type", b)
 	}
+}
+
+// readCoreSubTypeFunc accepts function subtype wrappers whose supertype list is empty.
+func readCoreSubTypeFunc(r *BinaryReader) (CoreType, error) {
+	offset := r.Offset()
+	count, err := r.ReadU32()
+	if err != nil {
+		return nil, err
+	}
+	if count != 0 {
+		return nil, errfAt(offset, "core function subtypes with explicit supertypes are not supported")
+	}
+	b, err := r.ReadByte()
+	if err != nil {
+		return nil, err
+	}
+	if b != 0x60 {
+		return nil, errfAt(r.Offset()-1, "invalid leading byte (0x%x) for core function type", b)
+	}
+	return readCoreFuncType(r)
 }
 
 func readCoreValParam(r *BinaryReader) (CoreValParam, error) {
@@ -281,7 +314,7 @@ func readModuleTypeDeclaration(r *BinaryReader) (ModuleTypeDeclaration, error) {
 		// Export
 		return readModuleDeclExport(r)
 	default:
-		return nil, errfAt(r.Offset()-1, "unknown module type declaration kind: 0x%02x", b)
+		return nil, errfAt(r.Offset()-1, "invalid leading byte (0x%x) for type definition", b)
 	}
 }
 
@@ -321,12 +354,12 @@ func readModuleDeclType(r *BinaryReader) (*ModuleDeclType, error) {
 			return nil, errfAt(r.Offset(), "empty rec group")
 		}
 		return last, nil
-	case 0x4f:
-		// Sub type without rec group wrapper
+	case 0x4f, 0x50:
+		// Final or non-final sub type without rec group wrapper
 		_, _ = r.ReadByte() // already validated by Peek
 		return readSubTypeBody(r)
 	default:
-		return nil, errfAt(r.Offset(), "expected function type (0x60) or rec group, got 0x%02x", b)
+		return nil, errfAt(r.Offset(), "invalid leading byte (0x%x) for core type", b)
 	}
 }
 
@@ -336,12 +369,12 @@ func readSubType(r *BinaryReader) (*ModuleDeclType, error) {
 		return nil, err
 	}
 	switch b {
-	case 0x4f:
+	case 0x4f, 0x50:
 		return readSubTypeBody(r)
 	case 0x60:
 		return readModuleDeclFuncType(r)
 	default:
-		return nil, errfAt(r.Offset()-1, "expected sub type (0x4f) or function type (0x60), got 0x%02x", b)
+		return nil, errfAt(r.Offset()-1, "invalid leading byte (0x%x) for core subtype", b)
 	}
 }
 
@@ -367,7 +400,7 @@ func readSubTypeBody(r *BinaryReader) (*ModuleDeclType, error) {
 	case 0x60:
 		return readModuleDeclFuncType(r)
 	default:
-		return nil, errfAt(r.Offset()-1, "expected function type in sub type, got 0x%02x", b)
+		return nil, errfAt(r.Offset()-1, "invalid leading byte (0x%x) for core function type", b)
 	}
 }
 
@@ -441,14 +474,14 @@ func readModuleDeclOuterAlias2(r *BinaryReader) (*ModuleDeclOuterAlias, error) {
 		return nil, err
 	}
 	if kindByte != 0x10 {
-		return nil, errfAt(r.Offset()-1, "expected outer alias kind 0x10 (type), got 0x%02x", kindByte)
+		return nil, errfAt(r.Offset()-1, "invalid leading byte (0x%x) for outer alias kind", kindByte)
 	}
 	targetByte, err := r.ReadByte()
 	if err != nil {
 		return nil, err
 	}
 	if targetByte != 0x01 {
-		return nil, errfAt(r.Offset()-1, "expected outer alias target 0x01, got 0x%02x", targetByte)
+		return nil, errfAt(r.Offset()-1, "invalid leading byte (0x%x) for outer alias target", targetByte)
 	}
 	count, err := r.ReadU32()
 	if err != nil {

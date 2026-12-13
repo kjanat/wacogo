@@ -131,7 +131,7 @@ func callRealloc(ctx context.Context, r ReallocFunc, mem api.Memory, origPtr, or
 // Check allocator results the same way for individual and batched calls.
 func checkReallocResult(mem api.Memory, ptr, align, size uint32) {
 	if align != 0 && ptr%align != 0 {
-		trapf("realloc returned unaligned pointer %d (align %d)", ptr, align)
+		trapf("realloc return: result not aligned: unaligned pointer %d for alignment %d", ptr, align)
 	}
 	if uint64(ptr)+uint64(size) > uint64(mem.Size()) {
 		trapf("realloc return: beyond end of memory: pointer %d+%d (mem size %d)", ptr, size, mem.Size())

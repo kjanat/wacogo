@@ -144,7 +144,7 @@ func (v *Validator) resolveDefinedType(cs *ComponentState, dt ComponentDefinedTy
 		names := make(map[string]string)
 		for i, f := range t.Fields {
 			if f.Name == "" {
-				return DefinedTypeDesc{}, fmt.Errorf("name cannot be empty")
+				return DefinedTypeDesc{}, fmt.Errorf("record field name cannot be empty")
 			}
 			if !IsKebabCase(f.Name) {
 				return DefinedTypeDesc{}, fmt.Errorf("record field name `%s` is not in kebab case", f.Name)
@@ -172,7 +172,7 @@ func (v *Validator) resolveDefinedType(cs *ComponentState, dt ComponentDefinedTy
 		names := make(map[string]string)
 		for i, c := range t.Cases {
 			if c.Name == "" {
-				return DefinedTypeDesc{}, fmt.Errorf("name cannot be empty")
+				return DefinedTypeDesc{}, fmt.Errorf("variant case name cannot be empty")
 			}
 			if !IsKebabCase(c.Name) {
 				return DefinedTypeDesc{}, fmt.Errorf("variant case name `%s` is not in kebab case", c.Name)
@@ -190,12 +190,7 @@ func (v *Validator) resolveDefinedType(cs *ComponentState, dt ComponentDefinedTy
 				}
 				caseType = Some(ivt)
 			}
-			if c.Refines.Valid {
-				if c.Refines.Value >= uint32(i) {
-					return DefinedTypeDesc{}, fmt.Errorf("variant case refines index out of bounds")
-				}
-			}
-			cases[i] = VariantCaseDesc{Name: c.Name, Type: caseType, Refines: c.Refines}
+			cases[i] = VariantCaseDesc{Name: c.Name, Type: caseType}
 		}
 		return DefinedTypeDesc{
 			Kind:    DefinedKindVariant,
@@ -230,7 +225,7 @@ func (v *Validator) resolveDefinedType(cs *ComponentState, dt ComponentDefinedTy
 		flagNames := make(map[string]string)
 		for _, l := range t.Labels {
 			if l == "" {
-				return DefinedTypeDesc{}, fmt.Errorf("name cannot be empty")
+				return DefinedTypeDesc{}, fmt.Errorf("flag name cannot be empty")
 			}
 			if !IsKebabCase(l) {
 				return DefinedTypeDesc{}, fmt.Errorf("flag name `%s` is not in kebab case", l)
@@ -249,7 +244,7 @@ func (v *Validator) resolveDefinedType(cs *ComponentState, dt ComponentDefinedTy
 		enumNames := make(map[string]string)
 		for _, l := range t.Labels {
 			if l == "" {
-				return DefinedTypeDesc{}, fmt.Errorf("name cannot be empty")
+				return DefinedTypeDesc{}, fmt.Errorf("enum tag name cannot be empty")
 			}
 			if !IsKebabCase(l) {
 				return DefinedTypeDesc{}, fmt.Errorf("enum tag name `%s` is not in kebab case", l)

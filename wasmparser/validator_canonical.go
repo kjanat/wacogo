@@ -656,6 +656,9 @@ func (v *Validator) checkCanonOptions(cs *ComponentState, opts []CanonicalOption
 			out.postReturnFuncID = id
 		}
 	}
+	if out.hasRealloc && !out.hasMemory {
+		return out, fmt.Errorf("canonical option `realloc` requires `memory` to also be specified")
+	}
 	return out, nil
 }
 

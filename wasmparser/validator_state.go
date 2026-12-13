@@ -42,11 +42,8 @@ type ComponentState struct {
 	importOrder   []string // preserves insertion order
 	exports       map[string]ComponentEntityType
 	exportOrder   []string          // preserves insertion order
-	importNameSet map[string]string // lowercase name -> original name for conflict detection
-	exportNameSet map[string]string // lowercase name -> original name for conflict detection
-	// importResourceNames tracks resource names referenced by bracket-prefixed imports.
-	// Maps lowercase resource name -> original import name that introduced it.
-	importResourceNames map[string]string
+	importNameSet map[string]string // strongly-unique name key -> original name
+	exportNameSet map[string]string // strongly-unique name key -> original name
 
 	// localResources tracks resource IDs that were locally defined (via resource type)
 	// as opposed to imported.
@@ -102,7 +99,6 @@ func newComponentState(features FeatureSet, arena *TypeArena, kind ComponentKind
 		exports:                    make(map[string]ComponentEntityType),
 		importNameSet:              make(map[string]string),
 		exportNameSet:              make(map[string]string),
-		importResourceNames:        make(map[string]string),
 		localResources:             make(map[ResourceID]bool),
 		locallyDefinedSubResources: make(map[ResourceID]bool),
 		definedResources:           make(map[ResourceID]bool),
@@ -220,8 +216,7 @@ func (cs *ComponentState) getComponent(idx uint32) (ComponentTypeID, error) {
 // ---------- Name validation ----------
 
 // importNameKey returns the key used for import name uniqueness checking.
-// Import-only name formats (integrity, URL, dep) are case-sensitive.
-// Other names (kebab, interface, bracket) are case-insensitive.
+// Import-only name formats (integrity, URL, dep) are compared as written.
 func importNameKey(name string) string {
 	if strings.HasPrefix(name, "integrity=") ||
 		strings.HasPrefix(name, "url=") ||
@@ -229,75 +224,50 @@ func importNameKey(name string) string {
 		strings.HasPrefix(name, "unlocked-dep=") {
 		return name
 	}
-	return strings.ToLower(name)
+	return stronglyUniqueNameKey(name)
 }
 
-// checkImportName validates import name uniqueness and format.
+// stronglyUniqueNameKey returns the canonical form of a name from
+// Text.md#name-uniqueness. Two names conflict exactly when their keys are equal.
+func stronglyUniqueNameKey(name string) string {
+	canonical := strings.ToLower(strings.ReplaceAll(name, "-", ""))
+	var keptAnnotations strings.Builder
+	hasAnnotations := false
+	for strings.HasPrefix(canonical, "[") {
+		end := strings.IndexByte(canonical, ']')
+		if end < 0 {
+			break
+		}
+		annotation := canonical[:end+1]
+		if annotation == "[constructor]" || annotation == "[set]" {
+			keptAnnotations.WriteString(annotation)
+		}
+		hasAnnotations = true
+		canonical = canonical[end+1:]
+	}
+	if resource, function, ok := strings.Cut(canonical, "."); hasAnnotations && ok && resource == function {
+		return resource
+	}
+	return keptAnnotations.String() + canonical
+}
+
+// checkImportName validates import name uniqueness.
 func (cs *ComponentState) checkImportName(name string) error {
 	key := importNameKey(name)
 	if prev, ok := cs.importNameSet[key]; ok {
 		return fmt.Errorf("import name `%s` conflicts with previous name `%s`", name, prev)
 	}
-
-	// Check resource/method name conflicts per Component Model spec:
-	// A plain label "x" conflicts with [method]x.x or [static]x.x
-	// (when both the resource name and method name equal the label).
-	resName, methodName := extractMethodResourceNames(name)
-	if resName != "" && methodName != "" {
-		lowerRes := strings.ToLower(resName)
-		lowerMethod := strings.ToLower(methodName)
-		// [method]R.M or [static]R.M conflicts with plain label if R==M==label
-		if lowerRes == lowerMethod {
-			if prev, ok := cs.importNameSet[lowerRes]; ok {
-				return fmt.Errorf("import name `%s` conflicts with previous name `%s`", name, prev)
-			}
-		}
-		// Register for reverse lookups
-		if lowerRes == lowerMethod {
-			cs.importResourceNames[lowerRes] = name
-		}
-	} else if !strings.HasPrefix(name, "[") &&
-		!strings.HasPrefix(name, "integrity=") &&
-		!strings.HasPrefix(name, "url=") &&
-		!strings.HasPrefix(name, "locked-dep=") &&
-		!strings.HasPrefix(name, "unlocked-dep=") {
-		// Plain name — check if any [method]x.x or [static]x.x was previously imported
-		lower := strings.ToLower(name)
-		if prev, ok := cs.importResourceNames[lower]; ok {
-			return fmt.Errorf("import name `%s` conflicts with previous name `%s`", name, prev)
-		}
-	}
-
 	cs.importNameSet[key] = name
 	return nil
 }
 
-// extractMethodResourceNames extracts the resource and method names from a
-// bracket-prefixed [method] or [static] import name. Returns ("", "") for
-// non-method/static names (including [constructor]).
-func extractMethodResourceNames(name string) (resource, method string) {
-	var rest string
-	if strings.HasPrefix(name, "[method]") {
-		rest = name[len("[method]"):]
-	} else if strings.HasPrefix(name, "[static]") {
-		rest = name[len("[static]"):]
-	} else {
-		return "", ""
-	}
-	resource, method, ok := strings.Cut(rest, ".")
-	if !ok {
-		return "", ""
-	}
-	return resource, method
-}
-
 // checkExportName validates export name uniqueness and format.
 func (cs *ComponentState) checkExportName(name string) error {
-	lower := strings.ToLower(name)
-	if prev, ok := cs.exportNameSet[lower]; ok {
+	key := stronglyUniqueNameKey(name)
+	if prev, ok := cs.exportNameSet[key]; ok {
 		return fmt.Errorf("export name `%s` conflicts with previous name `%s`", name, prev)
 	}
-	cs.exportNameSet[lower] = name
+	cs.exportNameSet[key] = name
 	return nil
 }
 
