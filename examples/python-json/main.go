@@ -5,39 +5,61 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"github.com/kjanat/wazero"
+	"github.com/kjanat/wazero/api"
+	"github.com/kjanat/wazero/experimental"
 	"io"
 	"log"
 	"os"
+	"time"
 
 	"github.com/kjanat/wacogo"
 )
 
 const formatterInterface = "example:python-json/formatter@0.1.0"
 
-func formatJSON(ctx context.Context, guest io.Reader, source []byte) ([]byte, error) {
-	engine := wacogo.NewEngine(ctx)
+const maxInput = 1 << 20
+
+func readInput(r io.Reader) ([]byte, error) {
+	b, err := io.ReadAll(io.LimitReader(r, maxInput+1))
+	if err != nil {
+		return nil, err
+	}
+	if len(b) > maxInput {
+		return nil, errors.New("JSON input exceeds 1 MiB")
+	}
+	return b, nil
+}
+
+// The export stays live only during use. Calls on this instance are serial.
+func withFormatter(ctx context.Context, guest io.Reader, use func(*wacogo.ExportedFunc) error) error {
+	cfg := wazero.NewRuntimeConfig().WithCoreFeatures(api.CoreFeaturesV2 | experimental.CoreFeaturesExtendedConst).WithMemoryLimitPages(4096).WithCloseOnContextDone(true)
+	engine := wacogo.NewEngine(ctx, wacogo.WithRuntimeConfig(cfg), wacogo.WithLiftLimits(wacogo.LiftLimits{MaxValues: 8 << 20, MaxBytes: 64 << 20}))
 	defer engine.Close(ctx)
 
 	component, err := engine.LoadComponent(ctx, guest)
 	if err != nil {
-		return nil, fmt.Errorf("load Python component: %w", err)
+		return fmt.Errorf("load Python component: %w", err)
 	}
 	defer component.Close(ctx)
 	instance, err := component.Instantiate(ctx)
 	if err != nil {
-		return nil, fmt.Errorf("instantiate Python component: %w", err)
+		return fmt.Errorf("instantiate Python component: %w", err)
 	}
 	defer instance.Close(ctx)
 
 	formatter := instance.ExportedInstance(formatterInterface)
 	if formatter == nil {
-		return nil, fmt.Errorf("missing exported interface %q", formatterInterface)
+		return fmt.Errorf("missing exported interface %q", formatterInterface)
 	}
 	format := formatter.ExportedFunc("format-json")
 	if format == nil {
-		return nil, errors.New("missing format-json export")
+		return errors.New("missing format-json export")
 	}
 
+	return use(format)
+}
+func formatJSON(ctx context.Context, format *wacogo.ExportedFunc, source []byte) ([]byte, error) {
 	input := make([]wacogo.ValU8, len(source))
 	for i, b := range source {
 		input[i] = wacogo.ValU8(b)
@@ -90,14 +112,18 @@ func run(path string) error {
 		return err
 	}
 	defer guest.Close()
-	source, err := io.ReadAll(os.Stdin)
+	source, err := readInput(os.Stdin)
 	if err != nil {
 		return err
 	}
-	output, err := formatJSON(context.Background(), guest, source)
-	if err != nil {
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+	return withFormatter(ctx, guest, func(format *wacogo.ExportedFunc) error {
+		output, err := formatJSON(ctx, format, source)
+		if err != nil {
+			return err
+		}
+		_, err = os.Stdout.Write(output)
 		return err
-	}
-	_, err = os.Stdout.Write(output)
-	return err
+	})
 }

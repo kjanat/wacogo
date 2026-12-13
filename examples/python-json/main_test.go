@@ -4,38 +4,56 @@ import (
 	"os"
 	"strings"
 	"testing"
+
+	"github.com/kjanat/wacogo"
 )
 
+func TestInputLimit(t *testing.T) {
+	for _, n := range []int{maxInput, maxInput + 1} {
+		b, err := readInput(strings.NewReader(strings.Repeat("x", n)))
+		if (err == nil) != (n == maxInput) || len(b) > maxInput {
+			t.Fatalf("size %d: %v", n, err)
+		}
+	}
+}
 func TestPythonJSON(t *testing.T) {
 	path := os.Getenv("PYTHON_JSON_COMPONENT")
 	if path == "" {
 		t.Skip("set PYTHON_JSON_COMPONENT to a component built from guest/formatter.py")
 	}
-
-	call := func(t *testing.T, source string) ([]byte, error) {
-		t.Helper()
-		guest, err := os.Open(path)
-		if err != nil {
-			t.Fatal(err)
-		}
-		defer guest.Close()
-		return formatJSON(t.Context(), guest, []byte(source))
+	guest, err := os.Open(path)
+	if err != nil {
+		t.Fatal(err)
 	}
-
-	t.Run("formats UTF-8 JSON", func(t *testing.T) {
-		output, err := call(t, `{"name":"café 🦉","valid":true}`)
+	defer guest.Close()
+	err = withFormatter(t.Context(), guest, func(f *wacogo.ExportedFunc) error {
+		call := func(s string) ([]byte, error) { return formatJSON(t.Context(), f, []byte(s)) }
+		first, err := call(`{"name":"café 🦉","valid":true}`)
 		if err != nil {
-			t.Fatal(err)
+			return err
 		}
-		want := "{\n  \"name\": \"café 🦉\",\n  \"valid\": true\n}\n"
-		if string(output) != want {
-			t.Fatalf("format-json = %q, want %q", output, want)
+		const want = "{\n  \"name\": \"café 🦉\",\n  \"valid\": true\n}\n"
+		if string(first) != want {
+			t.Errorf("first = %q", first)
 		}
+		for _, s := range []string{"{", "\xff", "NaN", "1e400", `"\ud800"`, strings.Repeat("[", 2000) + strings.Repeat("]", 2000)} {
+			b, err := call(s)
+			if b != nil || err == nil || !strings.HasPrefix(err.Error(), "format-json: ") {
+				t.Fatalf("expected WIT error, got %q, %v", b, err)
+			}
+			for _, v := range []string{"null", "42", "[]", "{}", `"🦉"`} {
+				b, err = call(v)
+				if err != nil || string(b) != v+"\n" {
+					t.Fatalf("reuse %s: %q, %v", v, b, err)
+				}
+			}
+		}
+		if string(first) != want {
+			t.Errorf("prior result changed to %q", first)
+		}
+		return nil
 	})
-	t.Run("lifts a guest error without trapping", func(t *testing.T) {
-		output, err := call(t, "{")
-		if output != nil || err == nil || !strings.Contains(err.Error(), "format-json: Expecting property name") {
-			t.Fatalf("format-json = %q, %v; want a Python JSON parse error", output, err)
-		}
-	})
+	if err != nil {
+		t.Fatal(err)
+	}
 }
