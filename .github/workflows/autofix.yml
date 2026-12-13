@@ -12,7 +12,7 @@ jobs:
     name: autofix
     if: github.event.pull_request.stack == null
     runs-on: ubuntu-latest
-    timeout-minutes: 2
+    timeout-minutes: 5
     cancel-timeout-minutes: 1
     steps:
       - uses: actions/checkout@v7
@@ -20,6 +20,10 @@ jobs:
         with:
           go-version-file: "go.mod"
           check-latest: true
+      - name: Regenerate WIT bindings
+        run: |
+          go test -count=1 -run '^TestGolden$' ./internal/witgen -update
+          go generate ./examples/calculator ./examples/host-imports ./wasi
       - name: Modernize (go)
         run: go run golang.org/x/tools/go/analysis/passes/modernize/cmd/modernize@latest -fix ./...
       - name: Gomod tidy
