@@ -22,3 +22,20 @@ func TestRegenerateIgnoresSyncWorkspaces(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestBusyMirrorPreservesOutput(t *testing.T) {
+	in, out := t.TempDir(), t.TempDir()
+	if err := os.Mkdir(filepath.Join(in, ".syncspec-lock"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	prior := filepath.Join(out, "old.json")
+	if err := os.WriteFile(prior, []byte("previous"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := regenerate(in, out, nil); err == nil {
+		t.Fatal("generated during publication")
+	}
+	if b, err := os.ReadFile(prior); err != nil || string(b) != "previous" {
+		t.Fatal(string(b), err)
+	}
+}

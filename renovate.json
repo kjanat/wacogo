@@ -2,6 +2,17 @@
 	"$schema": "https://docs.renovatebot.com/renovate-schema.json",
 	"extends": ["github>kjanat/kjanat//configs/renovate/nice"],
 	"forkProcessing": "enabled",
+	"customManagers": [
+		{
+			"customType": "regex",
+			"managerFilePatterns": ["/^testdata\\/spec\\/UPSTREAM\\.txt$/"],
+			"matchStrings": ["(?:^|\\n)commit:[ \\t]+(?<currentDigest>[a-f0-9]{40})\\b"],
+			"currentValueTemplate": "main",
+			"depNameTemplate": "WebAssembly/component-model",
+			"packageNameTemplate": "https://github.com/WebAssembly/component-model",
+			"datasourceTemplate": "git-refs"
+		}
+	],
 	"packageRules": [
 		{
 			"description": "Keep the Python version in mise.toml until it is bumped by hand",

@@ -31,8 +31,20 @@ func main() {
 	}
 }
 
+func checkedPin(dir string) (pin string, err error) {
+	root, err := os.OpenRoot(dir)
+	if err != nil {
+		return "", err
+	}
+	defer closeInto(&err, root)
+	if err := checkMetadata(root); err != nil {
+		return "", err
+	}
+	return readCommit(filepath.Join(dir, "UPSTREAM.txt"))
+}
+
 func run(specDir string) (err error) {
-	commit, err := readCommit(filepath.Join(specDir, "UPSTREAM.txt"))
+	commit, err := checkedPin(specDir)
 	if err != nil {
 		return fmt.Errorf("read UPSTREAM.txt: %w", err)
 	}
@@ -49,7 +61,7 @@ func run(specDir string) (err error) {
 		return fmt.Errorf("download: HTTP %d", resp.StatusCode)
 	}
 
-	count, err := extract(resp.Body, commit, specDir)
+	count, err := install(resp.Body, commit, specDir, true)
 	if err != nil {
 		return err
 	}
@@ -64,6 +76,10 @@ func closeInto(err *error, c io.Closer) {
 var metadataFiles = []string{"UPSTREAM.txt", "skip.json"}
 
 func extract(archive io.Reader, commit, specDir string) (count int, err error) {
+	return install(archive, commit, specDir, false)
+}
+
+func install(archive io.Reader, commit, specDir string, recheck bool) (count int, err error) {
 	root, err := os.OpenRoot(specDir)
 	if err != nil {
 		return 0, fmt.Errorf("open mirror: %w", err)
@@ -91,11 +107,25 @@ func extract(archive io.Reader, commit, specDir string) (count int, err error) {
 		return 0, err
 	}
 
+	if count == 0 {
+		return 0, fmt.Errorf("no fixtures under component-model-%s/test/", commit)
+	}
 	backupPath, err := os.MkdirTemp(specDir, spectest.SyncBackupPrefix)
 	if err != nil {
 		return 0, fmt.Errorf("create backup directory: %w", err)
 	}
 	backupName := filepath.Base(backupPath)
+	unlock, lockErr := spectest.LockMirror(specDir)
+	if lockErr != nil {
+		return 0, errors.Join(lockErr, root.Remove(backupName))
+	}
+	defer func() { err = errors.Join(err, unlock()) }()
+	if recheck {
+		pin, e := checkedPin(specDir)
+		if e != nil || pin != commit {
+			return 0, errors.Join(fmt.Errorf("UPSTREAM.txt changed during sync of %s", commit), e, root.Remove(backupName))
+		}
+	}
 	if err := replaceMirror(root, stageName, backupName, root.Rename); err != nil {
 		return 0, errors.Join(err, root.Remove(backupName))
 	}

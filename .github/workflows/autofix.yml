@@ -16,10 +16,20 @@ jobs:
     cancel-timeout-minutes: 1
     steps:
       - uses: actions/checkout@v7
+        with: { fetch-depth: 2 }
       - uses: actions/setup-go@v7
         with:
           go-version-file: "go.mod"
           check-latest: true
+      - name: Sync the spec mirror when its pin changes
+        if: github.event_name == 'pull_request'
+        shell: bash
+        run: |
+          pin=testdata/spec/UPSTREAM.txt
+          previous=$(git show "HEAD^1:$pin" | grep '^commit:')
+          if [[ $(grep '^commit:' "$pin") != "$previous" ]]; then
+          	go run ./tools/syncspec
+          fi
       - name: Regenerate WIT bindings
         run: go generate ./internal/witgen ./examples/calculator ./examples/host-imports ./wasi
       - name: Modernize (go)

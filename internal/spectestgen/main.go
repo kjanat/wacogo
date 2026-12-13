@@ -12,6 +12,7 @@
 package main
 
 import (
+	"errors"
 	"flag"
 	"fmt"
 	"io/fs"
@@ -71,7 +72,12 @@ func main() {
 	fmt.Println("done")
 }
 
-func regenerate(in, out string, manifest *spectest.SkipManifest) error {
+func regenerate(in, out string, manifest *spectest.SkipManifest) (err error) {
+	unlock, err := spectest.LockMirror(in)
+	if err != nil {
+		return err
+	}
+	defer func() { err = errors.Join(err, unlock()) }()
 	if err := os.RemoveAll(out); err != nil {
 		return fmt.Errorf("clear out dir: %w", err)
 	}
