@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build the unmodified default Preview 3 profile outside the source tree.
+# Build the default Preview 3 profile outside the source tree.
 set -euo pipefail
 
 if (($# < 1 || $# > 2)) || [[ $# == 2 && $2 != --sync ]]; then
@@ -29,6 +29,16 @@ export BINDGEN_EXTRA_CLANG_ARGS_wasm32_wasip2="-resource-dir=\"$resource_dir\""
 wasm-rquickjs --version | grep -Fx 'wasm-rquickjs-cli 0.5.7'
 wasm-rquickjs generate-wrapper-crate --target wasi-p3 \
 	--wit "$wit" --js "$js" --output "$temp/guest"
+
+# The 0.5.7 template always includes futures-concurrency (unused) and
+# rand_core_06 (only used by crypto-full). Optional dependencies keep the
+# shipped lockfile valid without compiling them for the default profile.
+sed -i.bak '
+	/^crypto-full = \[$/a\
+  "dep:rand_core_06",
+	s/^futures-concurrency = \("[^"]*"\)$/futures-concurrency = { version = \1, optional = true }/
+	/^rand_core_06 = /s/ }$/, optional = true }/
+' "$temp/guest/Cargo.toml"
 
 # The generated crate ships its lockfile. Rust's std imports P2 while
 # the generated bindings target P3.

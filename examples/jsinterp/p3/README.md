@@ -10,7 +10,7 @@ and exercises callback lifts, clocks, streams and futures.
 On Linux x86-64, the [QuickJS mise environment](../../../mise.quickjs.toml)
 installs Rust, the WASI SDK and wasm-rquickjs-cli for the
 [CI job](../../../.github/workflows/test-examples.yml). Bindgen needs the host
-libclang shared library, which is already present on Ubuntu 24.04 GitHub
+libclang shared library, which is already present on GitHub's Ubuntu
 runners. The Rust target `wasm32-wasip2` is intentional. The generated code
 uses Preview 3 bindings alongside Rust's Preview 2 imports.
 
