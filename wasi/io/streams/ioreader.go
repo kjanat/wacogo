@@ -35,7 +35,8 @@ func (o BufferSizeOption) applyToReader(c *ioReaderConfig) { c.bufferSize = o.n 
 // subsequent calls return closed.
 //
 // If the underlying reader implements io.Closer, Drop invokes Close
-// after stopping the pumper.
+// before waiting for the pumper, which releases a Read the pumper is
+// blocked in.
 //
 // Construct with NewIOReaderInputStream and wrap the result in
 // NewInputStreamHandle (or NewInputStreamHandleIn) before passing it
@@ -113,11 +114,12 @@ func (s *IOReaderInputStream) destroy() error {
 	s.stopReq.Store(true)
 	s.closed.Store(true)
 	s.signal(s.wake)
-	s.pumperWG.Wait()
+	var err error
 	if c, ok := s.r.(io.Closer); ok {
-		return c.Close()
+		err = c.Close()
 	}
-	return nil
+	s.pumperWG.Wait()
+	return err
 }
 
 func (s *IOReaderInputStream) signal(ch chan struct{}) {
@@ -150,6 +152,9 @@ func (s *IOReaderInputStream) pump() {
 		}
 		chunk := s.buf[startIdx : startIdx+n]
 		rn, err := s.r.Read(chunk)
+		if s.stopReq.Load() {
+			return
+		}
 		if rn > 0 {
 			s.tail.Store(tail + uint64(rn))
 			s.subscriptions.notify()

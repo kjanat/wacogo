@@ -6,6 +6,7 @@ import (
 	"strings"
 	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/kjanat/wacogo"
 	"github.com/kjanat/wacogo/wasi"
@@ -189,5 +190,21 @@ func TestNewInstanceClosesTheReaderWhenInstantiationFails(t *testing.T) {
 	}
 	if got := reader.closes.Load(); got != 1 {
 		t.Fatalf("reader closed %d times after a failed NewInstance, want 1", got)
+	}
+}
+
+func TestWorldCloseReleasesAnIdleStdinPipe(t *testing.T) {
+	pr, pw := io.Pipe()
+	defer pw.Close()
+	w := newStdinWorld(t, pr)
+	done := make(chan error, 1)
+	go func() { done <- w.world.Close(w.ctx) }()
+	select {
+	case err := <-done:
+		if err != nil {
+			t.Fatalf("World.Close: %v", err)
+		}
+	case <-time.After(10 * time.Second):
+		t.Fatal("World.Close blocked on an idle stdin pipe")
 	}
 }
