@@ -92,6 +92,11 @@ type Engine struct {
 	asyncCalls uint64
 }
 
+// DefaultRuntimeConfig returns the runtime settings used by NewEngine.
+func DefaultRuntimeConfig() wazero.RuntimeConfig {
+	return wazero.NewRuntimeConfig().WithCoreFeatures(api.CoreFeaturesV2 | experimental.CoreFeaturesExtendedConst)
+}
+
 // NewEngine creates a new Engine with the given options.
 func NewEngine(ctx context.Context, opts ...EngineOption) *Engine {
 	cfg := &engineConfig{}
@@ -100,7 +105,7 @@ func NewEngine(ctx context.Context, opts ...EngineOption) *Engine {
 	}
 	cnf := cfg.runtimeConfig
 	if cnf == nil {
-		cnf = wazero.NewRuntimeConfig().WithCoreFeatures(api.CoreFeaturesV2 | experimental.CoreFeaturesExtendedConst)
+		cnf = DefaultRuntimeConfig()
 	}
 	rt := wazero.NewRuntimeWithConfig(ctx, cnf)
 	features := wasmparser.DefaultFeatures()

@@ -4,8 +4,6 @@ import (
 	"os"
 	"strings"
 	"testing"
-
-	"github.com/kjanat/wacogo"
 )
 
 func TestInputLimit(t *testing.T) {
@@ -27,8 +25,8 @@ func TestPythonJSON(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer guest.Close()
-	err = withFormatter(t.Context(), guest, func(f *wacogo.ExportedFunc) error {
-		call := func(s string) ([]byte, error) { return formatJSON(t.Context(), f, []byte(s)) }
+	err = withFormatter(t.Context(), guest, func(format formatter) error {
+		call := func(s string) ([]byte, error) { return format([]byte(s)) }
 		first, err := call(`{"name":"café 🦉","valid":true}`)
 		if err != nil {
 			return err
