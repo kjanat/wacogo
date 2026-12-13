@@ -52,6 +52,27 @@ func (r listResolver) resolve(rc *resolverCtx) Type {
 	return TypeList{Elem: elem}
 }
 
+// asyncResolver represents a stream or future. A missing element is distinct
+// from one that has not resolved yet (such as an unsatisfied type import).
+type asyncResolver struct {
+	stream bool
+	elem   typeResolver
+}
+
+func (r asyncResolver) resolve(rc *resolverCtx) Type {
+	var elem Type
+	if r.elem != nil {
+		elem = r.elem.resolve(rc)
+		if elem == nil {
+			return nil
+		}
+	}
+	if r.stream {
+		return TypeStream{Elem: elem}
+	}
+	return TypeFuture{Elem: elem}
+}
+
 type mapResolver struct{ key, value typeResolver }
 
 func (r mapResolver) resolve(rc *resolverCtx) Type {
@@ -162,6 +183,7 @@ type funcResolverParam struct {
 	t    typeResolver
 }
 type funcResolver struct {
+	async           bool
 	params, results []funcResolverParam
 }
 
@@ -187,7 +209,7 @@ func (r funcResolver) resolve(rc *resolverCtx) Type {
 		}
 		results[i] = ResultType{Name: p.name, Type: t}
 	}
-	return &FuncType{Params: params, Results: results}
+	return &FuncType{Async: r.async, Params: params, Results: results}
 }
 
 type ownResolver struct{ resource uint32 }

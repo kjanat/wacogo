@@ -114,6 +114,16 @@ func (lt *ListType) unmarshalBinary(r *BinaryReader) error {
 	return nil
 }
 
+// FutureType describes the readable end of a single-value transfer.
+type FutureType struct{ Element Optional[ComponentValType] }
+
+func (*FutureType) componentDefinedType() {}
+
+// StreamType describes the readable end of a sequence of values.
+type StreamType struct{ Element Optional[ComponentValType] }
+
+func (*StreamType) componentDefinedType() {}
+
 // MapType is a map from a key type to a value type.
 type MapType struct {
 	Key   ComponentValType
@@ -321,6 +331,8 @@ const (
 	opcodeOwn     = 0x69
 	opcodeBorrow  = 0x68
 	opcodeMap     = 0x63
+	opcodeStream  = 0x66
+	opcodeFuture  = 0x65
 )
 
 // readComponentDefinedType reads a ComponentDefinedType from the reader.
@@ -339,6 +351,27 @@ func readComponentDefinedType(r *BinaryReader) (ComponentDefinedType, error) {
 	// Consume the opcode byte (already validated by Peek above)
 	_, _ = r.ReadByte()
 	switch b {
+	case opcodeFuture, opcodeStream:
+		present, err := r.ReadByte()
+		if err != nil {
+			return nil, err
+		}
+		var element Optional[ComponentValType]
+		switch present {
+		case 0:
+		case 1:
+			val, err := readComponentValType(r)
+			if err != nil {
+				return nil, err
+			}
+			element = Some(val)
+		default:
+			return nil, errfAt(r.Offset()-1, "invalid async payload flag: 0x%02x", present)
+		}
+		if b == opcodeFuture {
+			return &FutureType{Element: element}, nil
+		}
+		return &StreamType{Element: element}, nil
 	case opcodeMap:
 		mt := &MapType{}
 		if err := mt.unmarshalBinary(r); err != nil {

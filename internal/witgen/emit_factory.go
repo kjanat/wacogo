@@ -292,6 +292,11 @@ const (
 // function for type t in the given mode. Output is raw — go/format
 // normalises whitespace later.
 func helperBody(t Type, mode emitMode) string {
+	if _, ok := t.(*TypeAsyncHandle); ok {
+		// Only the readable end crosses the ABI. Its payload is described by the
+		// host type, but the canonical representation is always one i32.
+		t = PrimU32
+	}
 	var w strings.Builder
 	switch mode {
 	case modeToGoFlat:
@@ -1225,7 +1230,7 @@ func emitForwarderBody(w *strings.Builder, ir ImportedResource, m ResourceMethod
 	// read closure: result lift
 	fmt.Fprint(w, "\t\t\tfunc(caller, callee *host.CallContext, stack []uint64) error {\n")
 	if m.Result != nil {
-		emitWrapResultRead(w, m.Result, "nil", "f.caller", fnExpr)
+		emitWrapResultRead(w, m.Result, "nil", "f.caller", fnExpr, m.Async)
 	}
 	fmt.Fprint(w, "\t\t\t\treturn nil\n\t\t\t},\n")
 	fmt.Fprint(w, "\t\t)\n")
@@ -2750,6 +2755,8 @@ func nominalAddTypeStmts(iface *Interface) []string {
 			if d, ok := byVar[hostTypeExpr(v)]; ok {
 				visit(d)
 			}
+		case *TypeAsyncHandle:
+			visitRefs(v.Elem)
 		case *TypeList:
 			visitRefs(v.Elem)
 		case *TypeOption:

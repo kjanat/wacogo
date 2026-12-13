@@ -202,22 +202,55 @@ func reserveCoreTables(ctx context.Context, tables []CoreTable) (func(), error) 
 // Operations include canonical calls and component teardown. Wazero can close
 // a module directly during cancellation; its notifier runs before teardown.
 // Keeping the owner's reservation charged until unwind covers that path too.
-func (i *ComponentInstance) beginOperation() {
-	if i.engine == nil {
-		return
+func (i *ComponentInstance) beginOperation(transfer bool) error {
+	e := i.engine
+	if e == nil {
+		return nil
 	}
-	i.engine.lifecycleMu.Lock()
+	e.lifecycleMu.Lock()
+	defer e.lifecycleMu.Unlock()
+	if i.async != nil {
+		if e.closed.Load() {
+			return ErrEngineClosed
+		}
+		if !transfer {
+			e.asyncCalls++
+		}
+	}
 	i.activeOperations++
-	i.engine.lifecycleMu.Unlock()
+	return nil
 }
 
-func (i *ComponentInstance) endOperation() error {
+// Claim scheduler teardown at the same time as the instance close operation.
+// Engine.Close may already have taken ownership of the suspended tasks.
+func (i *ComponentInstance) beginClose() (stopScheduler bool) {
+	e := i.engine
+	if e == nil {
+		return i.async != nil
+	}
+	e.lifecycleMu.Lock()
+	defer e.lifecycleMu.Unlock()
+	i.activeOperations++
+	if i.async == nil {
+		return false
+	}
+	e.asyncCalls++
+	_, stopScheduler = e.schedulers[i.async]
+	delete(e.schedulers, i.async)
+	return stopScheduler
+}
+
+func (i *ComponentInstance) endOperation(transfer bool) error {
 	e := i.engine
 	if e == nil {
 		return nil
 	}
 	e.lifecycleMu.Lock()
 	i.activeOperations--
+	if i.async != nil && !transfer {
+		e.asyncCalls--
+	}
+	schedulers := e.takeSchedulersLocked()
 	var pending []*accountedModule
 	if i.activeOperations == 0 && (i.refundPending || e.runtimeClosed) {
 		i.refundPending = false
@@ -228,6 +261,7 @@ func (i *ComponentInstance) endOperation() error {
 		}
 	}
 	e.lifecycleMu.Unlock()
+	closeSchedulers(schedulers)
 	slices.SortFunc(pending, func(a, b *accountedModule) int { return cmp.Compare(a.id, b.id) })
 	var errs []error
 	for _, m := range slices.Backward(pending) {

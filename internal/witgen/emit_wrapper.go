@@ -143,7 +143,7 @@ func emitWrapperFile(iface *Interface, sourceFile string) ([]byte, error) {
 func emitParentWrapperFunc(w *strings.Builder, ifaceWrapName string, f *Func, reserved map[string]bool) {
 	sig := buildMethodSignature(f.GoName, f.Params, f.Result, reserved)
 	fmt.Fprintf(w, "func (w *%sWrapper) %s {\n", lcfirst(ifaceWrapName), sig)
-	emitWrapBody(w, "w.fn"+f.GoName, "w.callerInst", "w", f.Params, f.Result, nil, "", reserved)
+	emitWrapBody(w, "w.fn"+f.GoName, "w.callerInst", "w", f.Params, f.Result, f.Async, nil, "", reserved)
 	fmt.Fprint(w, "}\n\n")
 }
 
@@ -152,7 +152,7 @@ func emitParentWrapperFunc(w *strings.Builder, ifaceWrapName string, f *Func, re
 func emitParentWrapperCtor(w *strings.Builder, ifaceWrapName string, rt *TypeResource) {
 	fmt.Fprintf(w, "func (w *%sWrapper) %s {\n",
 		lcfirst(ifaceWrapName), ctorSigForSide(false, rt))
-	emitWrapBody(w, "w.fnNew"+rt.WrapName, "w.callerInst", "w", rt.Ctor.Params, rt.Ctor.ResultType(rt), nil, "")
+	emitWrapBody(w, "w.fnNew"+rt.WrapName, "w.callerInst", "w", rt.Ctor.Params, rt.Ctor.ResultType(rt), false, nil, "")
 	fmt.Fprint(w, "}\n\n")
 }
 
@@ -163,7 +163,7 @@ func emitRemoteDispatcher(w *strings.Builder, ifaceWrapName string, rt *TypeReso
 	fmt.Fprintf(w, "type %s struct {\n\tw *%sWrapper\n\th *%sHandle\n}\n\n", name, lcfirst(ifaceWrapName), rt.WrapName)
 	for _, m := range rt.Methods {
 		fmt.Fprintf(w, "func (d_ *%s) %s {\n", name, buildMethodSignature(m.GoName, m.Params, m.Result, reserved))
-		emitWrapBody(w, "d_.w.fn"+rt.WrapName+m.GoName, "d_.w.callerInst", "d_.w", m.Params, m.Result, rt, "d_.h", reserved)
+		emitWrapBody(w, "d_.w.fn"+rt.WrapName+m.GoName, "d_.w.callerInst", "d_.w", m.Params, m.Result, m.Async, rt, "d_.h", reserved)
 		fmt.Fprint(w, "}\n\n")
 	}
 }
@@ -173,7 +173,7 @@ func emitRemoteDispatcher(w *strings.Builder, ifaceWrapName string, rt *TypeReso
 func emitParentWrapperStatic(w *strings.Builder, ifaceWrapName string, rt *TypeResource, s ResourceStatic, reserved map[string]bool) {
 	sig := buildMethodSignature(s.GoName, s.Params, s.Result, reserved)
 	fmt.Fprintf(w, "func (w *%sWrapper) %s {\n", lcfirst(ifaceWrapName), sig)
-	emitWrapBody(w, "w.fn"+s.GoName, "w.callerInst", "w", s.Params, s.Result, nil, "", reserved)
+	emitWrapBody(w, "w.fn"+s.GoName, "w.callerInst", "w", s.Params, s.Result, s.Async, nil, "", reserved)
 	fmt.Fprint(w, "}\n\n")
 }
 
@@ -226,7 +226,7 @@ func buildMethodSignature(goName string, params []*Param, result Type, reserved 
 // returns its error to CallRaw, which stops before calling the guest on a
 // lowering failure and skips post-return on a lifting failure. A successful
 // method returns the captured result along with nil.
-func emitWrapBody(w *strings.Builder, fnExpr, callerInstExpr, wrapExpr string, params []*Param, result Type, selfRT *TypeResource, selfExpr string, reserved ...map[string]bool) {
+func emitWrapBody(w *strings.Builder, fnExpr, callerInstExpr, wrapExpr string, params []*Param, result Type, async bool, selfRT *TypeResource, selfExpr string, reserved ...map[string]bool) {
 	emitWrapResultDecls(w, result)
 
 	// Build the reserved set from the optional parameter.
@@ -272,7 +272,7 @@ func emitWrapBody(w *strings.Builder, fnExpr, callerInstExpr, wrapExpr string, p
 	// read closure: callee-side lift of result.
 	fmt.Fprint(w, "\t\t\tfunc(caller, callee *host.CallContext, stack []uint64) error {\n")
 	if result != nil {
-		emitWrapResultRead(w, result, wrapExpr, callerInstExpr, fnExpr)
+		emitWrapResultRead(w, result, wrapExpr, callerInstExpr, fnExpr, async)
 	}
 	fmt.Fprint(w, "\t\t\t\treturn nil\n\t\t\t},\n")
 
@@ -412,15 +412,22 @@ func emitBindOrHandleValueFor(w *strings.Builder, outVar, argRef string, rt *Typ
 }
 
 // emitWrapResultRead emits the result lift inside the read closure.
-// Mem-mode (FlatSlots > 1) goes through liftMem<Name> against callee
-// memory; flat results lift directly off the stack. Helper failures
+// Results beyond the selected ABI's flat slot limit go through liftMem<Name>
+// against callee memory. Flat results lift directly off the stack. Helper failures
 // return the error to CallRaw. *TypeResult lifts directly to the
 // sealed interface value — the inner business outcome flows out via
 // resVal_ and the outer error is reserved for trap/infrastructure.
-func emitWrapResultRead(w *strings.Builder, result Type, wrapExpr, callerInstExpr, fnExpr string) {
-	if FlatSlots(result) > 1 {
+func emitWrapResultRead(w *strings.Builder, result Type, wrapExpr, callerInstExpr, fnExpr string, async bool) {
+	if n := FlatSlots(result); n > 1 {
+		if !async || n > 16 {
+			emitWrapResultReadMem(w, result, wrapExpr, callerInstExpr, fnExpr)
+			return
+		}
+		// A WIT async function may still use the synchronous canonical ABI.
+		// Only a callback or stackful async lift delivers flat task.return values.
+		fmt.Fprintf(w, "if !%s.AsyncLift() {\n", fnExpr)
 		emitWrapResultReadMem(w, result, wrapExpr, callerInstExpr, fnExpr)
-		return
+		fmt.Fprint(w, "return nil\n}\n")
 	}
 	switch ty := result.(type) {
 	case Prim:

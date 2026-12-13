@@ -274,6 +274,8 @@ func collectImports(iface *Interface, all []*Interface, packageRoot string) {
 			addEnum(v)
 		case *TypeFlags:
 			addFlags(v)
+		case *TypeAsyncHandle:
+			walk(v.Elem)
 		case *TypeList:
 			walk(v.Elem)
 		case *TypeOption:
@@ -498,6 +500,8 @@ func rewriteImports(iface *Interface) {
 			}
 		case *TypeOption:
 			return &TypeOption{Elem: rewrite(v.Elem)}
+		case *TypeAsyncHandle:
+			return &TypeAsyncHandle{Future: v.Future, Elem: rewrite(v.Elem)}
 		case *TypeList:
 			return &TypeList{Elem: rewrite(v.Elem)}
 		case *TypeTuple:
@@ -596,6 +600,7 @@ func rewriteImports(iface *Interface) {
 			qm := make([]ResourceMethod, len(ir.Source.Methods))
 			for i, m := range ir.Source.Methods {
 				cp := ResourceMethod{
+					Async:  m.Async,
 					Name:   m.Name,
 					GoName: m.GoName,
 					Docs:   m.Docs,
@@ -694,6 +699,8 @@ func findImportedResource(iface *Interface, name, wrapName string) *TypeResource
 			if v.Err != nil {
 				return findInType(v.Err)
 			}
+		case *TypeAsyncHandle:
+			return findInType(v.Elem)
 		case *TypeList:
 			return findInType(v.Elem)
 		case *TypeTuple:
@@ -1060,12 +1067,20 @@ func lowerInterface(wif *wit.Interface, globalTypeDefIR map[*wit.TypeDef]Type) (
 	sort.Slice(fns, func(i, j int) bool { return fns[i].name < fns[j].name })
 
 	for _, e := range fns {
+		kind, async := e.f.Kind.(asyncKind)
+		if async {
+			// Keep the shared resolve immutable.
+			f := *e.f
+			f.Kind = kind.FunctionKind
+			e.f = &f
+		}
 		switch k := e.f.Kind.(type) {
 		case *wit.Freestanding:
 			f, err := lowerFunc(e.name, e.f, typeDefIR)
 			if err != nil {
 				return nil, fmt.Errorf("func %q: %w", e.name, err)
 			}
+			f.Async = async
 			iface.Funcs = append(iface.Funcs, f)
 		case *wit.Constructor:
 			rt, err := resolveResourceTypeDef(k.Type, typeDefIR, "constructor", e.name)
@@ -1086,6 +1101,7 @@ func lowerInterface(wif *wit.Interface, globalTypeDefIR map[*wit.TypeDef]Type) (
 			if err != nil {
 				return nil, fmt.Errorf("method %q: %w", e.name, err)
 			}
+			m.Async = async
 			rt.Methods = append(rt.Methods, m)
 		case *wit.Static:
 			rt, err := resolveResourceTypeDef(k.Type, typeDefIR, "static", e.name)
@@ -1096,6 +1112,7 @@ func lowerInterface(wif *wit.Interface, globalTypeDefIR map[*wit.TypeDef]Type) (
 			if err != nil {
 				return nil, fmt.Errorf("static %q: %w", e.name, err)
 			}
+			s.Async = async
 			rt.Statics = append(rt.Statics, s)
 		default:
 			return nil, fmt.Errorf("unknown function kind %T for %q", k, e.name)
@@ -1323,6 +1340,10 @@ func lowerType(t wit.Type, typeDefIR map[*wit.TypeDef]Type) (Type, error) {
 
 func lowerTypeDefKind(k wit.TypeDefKind, typeDefIR map[*wit.TypeDef]Type) (Type, error) {
 	switch v := k.(type) {
+	case *wit.Stream:
+		return lowerAsyncHandle(v.Type, false, typeDefIR)
+	case *wit.Future:
+		return lowerAsyncHandle(v.Type, true, typeDefIR)
 	case *wit.List:
 		elem, err := lowerType(v.Type, typeDefIR)
 		if err != nil {

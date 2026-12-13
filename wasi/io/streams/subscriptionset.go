@@ -1,6 +1,9 @@
 package streams
 
-import "sync"
+import (
+	"slices"
+	"sync"
+)
 
 type subscriptionSet struct {
 	mu            sync.Mutex
@@ -23,6 +26,12 @@ func (s *subscriptionSet) subscribe(cond func() bool) chan struct{} {
 	s.subscriptions = append(s.subscriptions, &subscription{cond: cond, ch: ch})
 	s.mu.Unlock()
 	return ch
+}
+
+func (s *subscriptionSet) unsubscribe(ch chan struct{}) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.subscriptions = slices.DeleteFunc(s.subscriptions, func(sub *subscription) bool { return sub.ch == ch })
 }
 
 func (s *subscriptionSet) notify() {

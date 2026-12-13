@@ -79,6 +79,8 @@ type World struct {
 	HttpOutgoing       *host.ComponentInstance
 
 	closeOrder []*host.ComponentInstance
+	preview3   []wacogo.InstantiateOption
+	stdin      *streams.IOReaderInputStream
 }
 
 // NewWorld instantiates every host import in topological dependency
@@ -160,7 +162,9 @@ func NewWorld(ctx context.Context, e *wacogo.Engine, cfg *Config) (*World, error
 			return fstypes.NewInstance(ctx, e, w.Error, w.Poll, w.Streams, w.WallClock, opts...)
 		}, func(i *host.ComponentInstance) { w.FilesystemTypes = i }},
 		{"cli.stdin", func(opts ...host.InstantiateOption) (*host.ComponentInstance, error) {
-			return stdin.NewInstance(ctx, e, w.Streams, w.Error, w.Poll, cfg.Stdin, opts...)
+			inst, stream, err := stdin.NewSharedInstance(ctx, e, w.Streams, w.Error, w.Poll, cfg.Stdin, opts...)
+			w.stdin = stream
+			return inst, err
 		}, func(i *host.ComponentInstance) { w.Stdin = i }},
 		{"cli.stdout", func(opts ...host.InstantiateOption) (*host.ComponentInstance, error) {
 			return stdout.NewInstance(ctx, e, w.Streams, w.Error, w.Poll, cfg.Stdout, opts...)
@@ -230,7 +234,7 @@ func NewWorld(ctx context.Context, e *wacogo.Engine, cfg *Config) (*World, error
 // (*wacogo.Component).Instantiate when wiring a component that imports
 // the wasi:cli/imports + wasi:http/imports worlds.
 func (w *World) Imports() []wacogo.InstantiateOption {
-	return []wacogo.InstantiateOption{
+	return append([]wacogo.InstantiateOption{
 		wacogo.WithInstanceImport(wioerror.InterfaceName, w.Error.Core()),
 		wacogo.WithInstanceImport(poll.InterfaceName, w.Poll.Core()),
 		wacogo.WithInstanceImport(streams.InterfaceName, w.Streams.Core()),
@@ -261,7 +265,7 @@ func (w *World) Imports() []wacogo.InstantiateOption {
 		wacogo.WithInstanceImport(terminalstderr.InterfaceName, w.TerminalStderr.Core()),
 		wacogo.WithInstanceImport(httptypes.InterfaceName, w.HttpTypes.Core()),
 		wacogo.WithInstanceImport(httpoutgoing.InterfaceName, w.HttpOutgoing.Core()),
-	}
+	}, w.preview3...)
 }
 
 // Close releases every component instance in reverse construction order,
@@ -273,6 +277,7 @@ func (w *World) Close(ctx context.Context) error {
 			errs = append(errs, err)
 		}
 	}
+	w.stdin = nil
 	w.closeOrder = nil
 	return errors.Join(errs...)
 }

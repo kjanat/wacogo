@@ -12,6 +12,7 @@ import (
 // pre-bound to a Callee. Constructed once per exported Func, invoked many
 // times.
 type CallBinding struct {
+	results    []Type
 	plan       *gocallPlan
 	callee     Callee
 	side       *transferSide  // precomputed at construction
@@ -32,20 +33,27 @@ type CallBinding struct {
 // allocations.
 func NewCallBinding(params, results []Type, callee Callee) *CallBinding {
 	side := &transferSide{
+		Scheduler:      callee.Scheduler,
 		Instance:       callee.Instance,
 		Memory:         callee.Memory,
 		Realloc:        callee.realloc(),
 		StringEncoding: callee.StringEncoding,
 		ResourceTable:  callee.Instance.ResourceTable(),
 	}
+	limit := uint32(maxFlatResults)
+	if callee.Async {
+		limit = maxFlatParams
+	}
 	cb := &CallBinding{
-		plan:       compileGocallPlan(params, results),
+		results:    results,
+		plan:       compileGocallPlanWithLimit(params, results, limit),
 		callee:     callee,
 		side:       side,
 		postReturn: wrapPostReturn(callee.PostReturn),
 		core:       callee.core(),
 	}
 	cb.gcc.callee = side
+	cb.gcc.asyncType = callee.AsyncType
 	cb.gcc.limits = callee.LiftLimits
 	return cb
 }
@@ -61,7 +69,9 @@ func (cb *CallBinding) Callee() Callee { return cb.callee }
 func (cb *CallBinding) Call(ctx context.Context, args []Val) (results []Val, err error) {
 	defer cb.recoverTrap(&err)
 
-	cb.gcc.Task.NumBorrows = 0
+	if cb.callee.Async {
+		return cb.callAsync(ctx, args)
+	}
 	return runGocallPlan(ctx, cb.plan, &cb.gcc, args, cb.core, cb.postReturn)
 }
 
@@ -94,6 +104,9 @@ func (cb *CallBinding) CallRawWithFinalizer(
 ) (err error) {
 	defer cb.recoverTrap(&err)
 
+	if cb.callee.Async {
+		return cb.callAsyncRaw(ctx, writeArgs, readResult, finish)
+	}
 	if err := cb.callee.Instance.Enter(ctx); err != nil {
 		return err
 	}
@@ -101,6 +114,10 @@ func (cb *CallBinding) CallRawWithFinalizer(
 	defer poisonOnFailure(cb.callee.Instance, &err, nil)
 	if finish != nil {
 		defer finalizeRawCall(&err, finish)
+	}
+	if s := cb.callee.Scheduler; s != nil {
+		ctx = s.callContext(ctx, cb.callee.AsyncType)
+		defer s.FinishSync(ctx, &err)
 	}
 
 	stack := cb.plan.coreStack

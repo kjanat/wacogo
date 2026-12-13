@@ -48,6 +48,8 @@ func (v *Validator) walkDefinedType(dt *DefinedTypeDesc, visit func(*DefinedType
 				}
 			}
 		}
+	case DefinedKindFuture, DefinedKindStream:
+		return dt.Payload.Valid && v.walkValType(dt.Payload.Value, visit)
 	case DefinedKindList:
 		return v.walkValType(dt.List, visit)
 	case DefinedKindMap:
@@ -293,6 +295,8 @@ func (v *Validator) allValTypesNamedInDefined(id ComponentDefinedTypeID, defined
 			}
 		}
 		return true
+	case DefinedKindFuture, DefinedKindStream:
+		return !dt.Payload.Valid || v.typeNamedValType(dt.Payload.Value, definedSet, resourceSet)
 	case DefinedKindList:
 		return v.typeNamedValType(dt.List, definedSet, resourceSet)
 	case DefinedKindMap:
@@ -385,6 +389,8 @@ func (v *Validator) typeNamedTypeID(id ComponentDefinedTypeID, definedSet map[Co
 		return true
 	case DefinedKindFlags, DefinedKindEnum, DefinedKindRecord, DefinedKindVariant:
 		return definedSet[id]
+	case DefinedKindFuture, DefinedKindStream:
+		return !dt.Payload.Valid || v.typeNamedValType(dt.Payload.Value, definedSet, resourceSet)
 	case DefinedKindList:
 		return v.typeNamedValType(dt.List, definedSet, resourceSet)
 	case DefinedKindMap:

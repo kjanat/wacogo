@@ -13,7 +13,7 @@ func (h *Host) BuildResourceNew(inst Instance, rt ResourceType) *CallAdapter {
 	tbl := inst.ResourceTable()
 	fn := api.GoModuleFunc(func(_ context.Context, _ api.Module, stack []uint64) {
 		if !inst.CanLeave() {
-			trapf("resource.new: may_leave violation")
+			trapf("resource.new: may_leave violation: cannot leave component instance")
 		}
 		rep := uint32(stack[0])
 		dst := tbl.IssueOwn(rt, rep)
@@ -34,7 +34,7 @@ func (h *Host) BuildResourceDrop(inst Instance, rt ResourceType) *CallAdapter {
 	tbl := inst.ResourceTable()
 	fn := api.GoModuleFunc(func(callCtx context.Context, _ api.Module, stack []uint64) {
 		if !inst.CanLeave() {
-			trapf("resource.drop: may_leave violation")
+			trapf("resource.drop: may_leave violation: cannot leave component instance")
 		}
 		handle := uint32(stack[0])
 		h, err := tbl.LookupBorrowable(rt, handle)

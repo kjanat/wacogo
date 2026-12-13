@@ -21,6 +21,12 @@ type Func struct {
 // Type returns the component model function type.
 func (f *Func) Type() *FuncType { return f.funcType }
 
+// AsyncLift reports whether CallRaw uses the async lift ABI. This may be
+// false for an async component function implemented with a synchronous lift.
+func (f *Func) AsyncLift() bool {
+	return f.binding != nil && f.binding.Callee().Async
+}
+
 // Call invokes the function.
 func (f *Func) Call(ctx context.Context, args ...Val) ([]Val, error) {
 	if f.funcType == nil {
@@ -109,6 +115,14 @@ func (f *Func) CallRaw(
 			return nil
 		},
 		func(stack []uint64) error {
+			// Async results become visible at task.return. Validate and
+			// release the argument borrows first. The deferred finalizer
+			// still cleans up any new transfers made by the read callback.
+			if callee.Async {
+				if err := resources.finishTask(); err != nil {
+					return err
+				}
+			}
 			resources.phase = rawReading
 			return read(callerCC, calleeCC, stack)
 		},

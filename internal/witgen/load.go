@@ -4,6 +4,7 @@ package witgen
 
 import (
 	"fmt"
+	"strings"
 
 	"github.com/kjanat/go-modules/wit"
 )
@@ -15,6 +16,9 @@ import (
 // can be walked without further name lookup.
 func Load(path string) (*wit.Resolve, error) {
 	res, err := wit.LoadWIT(path)
+	if err != nil && strings.Contains(err.Error(), `unsupported WIT function kind "async-`) {
+		res, err = loadAsyncWIT(path)
+	}
 	if err != nil {
 		return nil, fmt.Errorf("witgen: load %s: %w", path, err)
 	}

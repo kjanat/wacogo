@@ -187,3 +187,9 @@ type ResultType = core.ResultType
 
 // FuncType is a component-model function signature.
 type FuncType = core.FuncType
+
+// TypeStream describes a readable stream of component values.
+type TypeStream = core.TypeStream
+
+// TypeFuture describes a single future component value.
+type TypeFuture = core.TypeFuture

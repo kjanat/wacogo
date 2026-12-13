@@ -85,6 +85,10 @@ func buildDefinedTypeResolver(dt wasmparser.ComponentDefinedType) typeResolver {
 		return variantResolver{cases: cases}
 	case *wasmparser.ListType:
 		return listResolver{elem: componentValTypeResolver(t.Element)}
+	case *wasmparser.FutureType:
+		return asyncTypeResolver(false, t.Element)
+	case *wasmparser.StreamType:
+		return asyncTypeResolver(true, t.Element)
 	case *wasmparser.MapType:
 		return mapResolver{key: componentValTypeResolver(t.Key), value: componentValTypeResolver(t.Value)}
 	case *wasmparser.TupleType:
@@ -118,6 +122,14 @@ func buildDefinedTypeResolver(dt wasmparser.ComponentDefinedType) typeResolver {
 	panic(fmt.Sprintf("wacogo: unhandled ComponentDefinedType %T", dt))
 }
 
+func asyncTypeResolver(stream bool, elem wasmparser.Optional[wasmparser.ComponentValType]) asyncResolver {
+	r := asyncResolver{stream: stream}
+	if elem.Valid {
+		r.elem = componentValTypeResolver(elem.Value)
+	}
+	return r
+}
+
 // buildComponentTypeResolver translates a top-level wasmparser.ComponentTypeDef
 // (the union over defined types, func types, resource types, and component/
 // instance type decls) into a typeResolver. Used by processTypeSection.
@@ -134,7 +146,7 @@ func buildComponentTypeResolver(ct wasmparser.ComponentTypeDef) typeResolver {
 		for i, r := range t.Results {
 			results[i] = funcResolverParam{name: r.Name, t: componentValTypeResolver(r.Type)}
 		}
-		return funcResolver{params: params, results: results}
+		return funcResolver{async: t.Async, params: params, results: results}
 	case *wasmparser.ResourceType:
 		rr := resourceResolver{}
 		if t.Dtor.Valid {
@@ -166,7 +178,7 @@ func (l *componentLoader) arenaTypeResolver(arena *wasmparser.TypeArena, ref was
 		if !ok {
 			return nil, false
 		}
-		return funcResolver{params: params, results: results}, true
+		return funcResolver{async: ft.Async, params: params, results: results}, true
 	case wasmparser.AnyTypeInstance:
 		return instanceTypeResolver{}, true
 	case wasmparser.AnyTypeComponent:
@@ -248,6 +260,12 @@ func (l *componentLoader) buildArenaDefinedType(arena *wasmparser.TypeArena, dt 
 		r = variantResolver{cases: cases}
 	case wasmparser.DefinedKindList:
 		r = listResolver{elem: val(dt.List)}
+	case wasmparser.DefinedKindFuture, wasmparser.DefinedKindStream:
+		ar := asyncResolver{stream: dt.Kind == wasmparser.DefinedKindStream}
+		if dt.Payload.Valid {
+			ar.elem = val(dt.Payload.Value)
+		}
+		r = ar
 	case wasmparser.DefinedKindMap:
 		r = mapResolver{key: val(dt.MapKey), value: val(dt.MapValue)}
 	case wasmparser.DefinedKindTuple:

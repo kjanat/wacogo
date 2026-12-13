@@ -268,7 +268,8 @@ type CoreInstanceTypeDesc struct {
 
 // DefinedTypeDesc is the resolved form of a defined type.
 type DefinedTypeDesc struct {
-	Kind ComponentDefinedTypeKind
+	Payload Optional[ValTypeDesc] // only for futures and streams
+	Kind    ComponentDefinedTypeKind
 	// Fields depend on Kind
 	Primitive PrimitiveValType // only valid when Kind == DefinedKindPrimitive
 	Record    *RecordTypeDesc
@@ -301,6 +302,8 @@ const (
 	DefinedKindOwn
 	DefinedKindBorrow
 	DefinedKindMap
+	DefinedKindFuture
+	DefinedKindStream
 )
 
 type RecordTypeDesc struct {
@@ -323,6 +326,7 @@ type VariantCaseDesc struct {
 
 // FuncTypeDesc is the resolved form of a component function type.
 type FuncTypeDesc struct {
+	Async   bool
 	Params  []FuncParamDesc
 	Results []FuncParamDesc
 }
@@ -576,6 +580,11 @@ func (a *TypeArena) computeDefinedTypeSize(t *DefinedTypeDesc) uint32 {
 		return size
 	case DefinedKindList:
 		return satAddU32(1, a.valTypeSize(t.List))
+	case DefinedKindFuture, DefinedKindStream:
+		if t.Payload.Valid {
+			return satAddU32(1, a.valTypeSize(t.Payload.Value))
+		}
+		return 1
 	case DefinedKindMap:
 		return satAddU32(1, satAddU32(a.valTypeSize(t.MapKey), a.valTypeSize(t.MapValue)))
 	case DefinedKindTuple:

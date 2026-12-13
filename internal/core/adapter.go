@@ -13,42 +13,10 @@ import (
 // using a pre-compiled transfer plan. Caller options come from the lower step;
 // the callee side comes from fn.Callee().
 func (s *instantiationState) execLowerWithGoAdapter(ctx context.Context, step planLower, fn *ExportedFunc) error {
-	var callerMem api.Memory
-	if step.options.hasMemory {
-		if int(step.options.memory) >= len(s.coreMemories) {
-			return fmt.Errorf("wacogo: lower: memory option index %d out of range", step.options.memory)
-		}
-		cm := s.coreMemories[step.options.memory]
-		callerMem = cm.instance.ExportedMemory(cm.name)
-		if callerMem == nil {
-			return fmt.Errorf("wacogo: lower: memory %q not exported by module", cm.name)
-		}
+	caller, err := s.resolveCallSide(step.options, "lower")
+	if err != nil {
+		return err
 	}
-
-	var callerRealloc api.Function
-	var callerReallocModName, callerReallocFnExport string
-	if step.options.hasRealloc {
-		if int(step.options.realloc) >= len(s.coreFuncs) {
-			return fmt.Errorf("wacogo: lower: realloc option index %d out of range", step.options.realloc)
-		}
-		rf := s.coreFuncs[step.options.realloc]
-		callerRealloc = rf.instance.ExportedFunction(rf.name)
-		if callerRealloc == nil {
-			return fmt.Errorf("wacogo: lower: realloc %q not exported by module", rf.name)
-		}
-		callerReallocModName = rf.instance.Name()
-		callerReallocFnExport = rf.name
-	}
-
-	caller := canon.CallSide{
-		Instance:        canonInstanceView{i: s.inst},
-		Memory:          callerMem,
-		Realloc:         callerRealloc,
-		StringEncoding:  step.options.stringEncoding,
-		ReallocModName:  callerReallocModName,
-		ReallocFnExport: callerReallocFnExport,
-	}
-
 	callee := fn.binding.Callee()
 
 	adapter, err := s.inst.engine.canonHost.BuildAdapter(ctx,
@@ -88,4 +56,52 @@ func (step *planResourceDrop) execute(_ context.Context, s *instantiationState) 
 func (step *planResourceRep) execute(_ context.Context, s *instantiationState) error {
 	rtype := lookupResourceType(s, step.typeID)
 	return s.bindHostFunc(step.hostFuncIndex, s.inst.engine.canonHost.BuildResourceRep(canonInstanceView{i: s.inst}, resourceType{rt: rtype}))
+}
+
+func (s *instantiationState) canonicalFunc(index uint32, description string) (api.Function, error) {
+	if uint64(index) >= uint64(len(s.coreFuncs)) {
+		return nil, fmt.Errorf("wacogo: %s index %d out of range", description, index)
+	}
+	f := s.coreFuncs[index]
+	fn := f.instance.ExportedFunction(f.name)
+	if fn == nil {
+		return nil, fmt.Errorf("wacogo: %s %q not exported by module", description, f.name)
+	}
+	if s.inst.async != nil {
+		fn = f.reentrant(fn, nil)
+	}
+	return fn, nil
+}
+
+// resolveCallSide uses the component's core index spaces for all canonical
+// functions, including builtins. The importing core module need not own the
+// memory or allocator named by the canonical options.
+func (s *instantiationState) resolveCallSide(options canonicalOptions, op string) (canon.CallSide, error) {
+	side := canon.CallSide{
+		Instance:       canonInstanceView{i: s.inst},
+		StringEncoding: options.stringEncoding,
+		Async:          options.async,
+		Scheduler:      s.inst.async,
+	}
+	if options.hasMemory {
+		if uint64(options.memory) >= uint64(len(s.coreMemories)) {
+			return canon.CallSide{}, fmt.Errorf("wacogo: %s: memory index %d out of range", op, options.memory)
+		}
+		m := s.coreMemories[options.memory]
+		side.Memory = m.instance.ExportedMemory(m.name)
+		if side.Memory == nil {
+			return canon.CallSide{}, fmt.Errorf("wacogo: %s: memory %q not exported by module", op, m.name)
+		}
+	}
+	if options.hasRealloc {
+		realloc, err := s.canonicalFunc(options.realloc, op+": realloc")
+		if err != nil {
+			return canon.CallSide{}, err
+		}
+		f := s.coreFuncs[options.realloc]
+		side.Realloc = realloc
+		side.ReallocModName = f.instance.Name()
+		side.ReallocFnExport = f.name
+	}
+	return side, nil
 }

@@ -8,6 +8,11 @@ read-only at `/script.js`. The wrapper exports `eval-path` (see
 [`wrapper/wrapper.wit`](wrapper/wrapper.wit)), which imports and runs that
 module.
 
+The embedded component uses Preview 2. To run a newly built Preview 3
+wrapper, set `JSINTERP_WRAPPER` to its absolute path. Both versions use
+the same `eval-path` call. See [the Preview 3 integration test](p3/) for an
+async export, timers, and HTTP requests with a local test client.
+
 ## Files
 
 - `main.go`: the host, which loads the wrapper and calls `eval-path`

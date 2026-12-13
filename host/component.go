@@ -232,6 +232,7 @@ func (c *Component) buildFuncExports(
 			h.validateArgs[fr] = validator
 		}
 		callee := canon.Callee{
+			AsyncType:      coreFT.Async,
 			LiftLimits:     limits,
 			Arguments:      validator,
 			Instance:       core.InstanceAsCanon(inst),
@@ -473,6 +474,7 @@ func (c *Component) resolveResourceRefs(opts []resourceFromOpt) (map[*ResourceTy
 func buildComponentWpType(c *Component) (*wasmparser.ComponentType, error) {
 	htb := c.arena.HostTypeBuilder()
 	xt := newInstTranslator(htb)
+	xt.allowAsync = core.Features(c.engine).Has(wasmparser.FeatureAsync)
 
 	for _, rr := range c.allResources {
 		xt.resResID[rr.rt] = htb.AllocResourceID()

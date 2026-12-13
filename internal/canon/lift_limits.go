@@ -150,8 +150,11 @@ func (gcc *gocallContext) takeOwn(rt ResourceType, handle uint32) (Val, error) {
 
 // finishLift runs after post-return, task releases and callee Exit. Resource
 // destructors may reenter their defining instance, so Exit must run first.
-func finishLift(ctx context.Context, owned []*ValOwnHandle, results *[]Val, err *error, panicked bool) {
+func finishLift(ctx context.Context, owned []*ValOwnHandle, readables []*readableValue, results *[]Val, err *error, panicked bool) {
 	if *err != nil || panicked {
+		for _, r := range slices.Backward(readables) {
+			*err = errors.Join(*err, r.close())
+		}
 		for _, o := range slices.Backward(owned) {
 			func() {
 				defer func() {

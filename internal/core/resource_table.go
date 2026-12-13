@@ -89,6 +89,16 @@ func (t *ResourceTable) alloc(tr *TypeResource, rep uint32, kind resourceKind) u
 	}
 	t.generation++
 	entry := resourceEntry{generation: t.generation, rep: rep, tr: tr, kind: kind, occupied: true}
+	// Async components use a shared handle namespace, so a table slot can
+	// be reserved for another kind of handle. Such holes are never occupied.
+	if t.owner != nil && t.owner.async != nil {
+		idx := t.owner.async.ReserveHandle() - 1
+		if n := int(idx) + 1 - len(t.entries); n > 0 {
+			t.entries = append(t.entries, make([]resourceEntry, n)...)
+		}
+		t.entries[idx] = entry
+		return idx
+	}
 	if t.freeList != freeListNone {
 		idx := uint32(t.freeList)
 		t.freeList = int32(t.entries[idx].rep)
@@ -146,6 +156,10 @@ func (t *ResourceTable) free(idx uint32) {
 	t.entries[idx].kind = 0
 	t.entries[idx].numLends = 0
 	t.entries[idx].borrowScope = nil
+	if t.owner != nil && t.owner.async != nil {
+		t.owner.async.ReleaseHandle(idx + 1)
+		return
+	}
 	t.entries[idx].rep = uint32(t.freeList)
 	t.freeList = int32(idx)
 }

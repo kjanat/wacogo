@@ -3,6 +3,7 @@ package core
 import (
 	"context"
 	"fmt"
+	"strings"
 
 	"github.com/kjanat/wacogo/internal/canon"
 )
@@ -21,6 +22,51 @@ import (
 type canonInstanceView struct{ i *ComponentInstance }
 
 func (v canonInstanceView) Enter(ctx context.Context) error { return v.i.Enter(ctx) }
+
+// ParkHostCall releases only the reentrance lock of a suspended Go host
+// function. Its operation remains charged until the matching Exit. The
+// scheduler serializes resumes and never enters a suspended guest this way.
+func (v canonInstanceView) ParkHostCall() func() error {
+	i := v.i.runtimeOwner()
+	if i == nil || !i.entered || !i.canLeave {
+		panic("invalid host suspension")
+	}
+	i.entered = false
+	return func() error {
+		if i.entered {
+			panic("host call resumed during another entry")
+		}
+		i.entered = true
+		if i.closed {
+			return fmt.Errorf("host instance closed while suspended")
+		}
+		if i.poisoned != nil {
+			return fmt.Errorf("component instance unusable: %w", i.poisoned)
+		}
+		return nil
+	}
+}
+
+// TransferView marks calls whose scratch belongs to the scheduler. They may
+// remain suspended across multiple public calls and need a separate exit.
+func (v canonInstanceView) TransferView() canon.Instance {
+	if i := v.i.runtimeOwner(); i != nil && i.async != nil {
+		return transferInstanceView{v}
+	}
+	return v
+}
+
+type transferInstanceView struct{ canonInstanceView }
+
+func (v transferInstanceView) Enter(ctx context.Context) error { return v.i.enter(ctx, true) }
+func (v transferInstanceView) Exit(context.Context) {
+	original := recover()
+	defer finishTableCleanup(nil, v.i.finishTransfer)
+	if original != nil {
+		panic(original)
+	}
+}
+
 func (v canonInstanceView) Exit(ctx context.Context) {
 	// Canon defers this adapter, so recover here and rethrow through the
 	// directly deferred component Exit, which joins any refund failure.
@@ -230,6 +276,13 @@ var _ canon.ResourceHandle = canonResourceHandleView{}
 // public Type* types free of canon-specific methods.
 type canonType struct{ t Type }
 
+func optionalCanonType(t Type) canon.Type {
+	if t == nil {
+		return nil
+	}
+	return canonType{t: t}
+}
+
 // Accept drives a canon.TypeVisitor for the wrapped type.
 func (ct canonType) Accept(v canon.TypeVisitor) {
 	switch t := ct.t.(type) {
@@ -269,6 +322,10 @@ func (ct canonType) Accept(v canon.TypeVisitor) {
 		v.VisitBorrow(resourceType{rt: t.ResourceType})
 	case TypeList:
 		v.VisitList(canonType{t: t.Elem})
+	case TypeFuture:
+		canon.VisitAsyncHandle(v, false, optionalCanonType(t.Elem))
+	case TypeStream:
+		canon.VisitAsyncHandle(v, true, optionalCanonType(t.Elem))
 	case TypeMap:
 		// CanonicalABI.md despecializes (map K V) to (list (tuple K V)).
 		v.VisitList(canonType{t: TypeTuple{Types: []Type{t.Key, t.Value}}})
@@ -332,4 +389,68 @@ func FuncTypeResultsAsCanon(ft *FuncType) []canon.Type {
 		out[i] = canonType{t: r.Type}
 	}
 	return out
+}
+
+// AsyncElementKind identifies a payload across component type index spaces.
+// The primitive spellings are also used by host-created channels. Composite
+// types use their structural Go representation, which includes case names and
+// the identity of any nominal resource pointers nested in handle descriptors.
+func (ct canonType) AsyncElementKind() string {
+	switch t := ct.t.(type) {
+	case TypeBool:
+		return "bool"
+	case TypeU8:
+		return "u8"
+	case TypeU16:
+		return "u16"
+	case TypeU32:
+		return "u32"
+	case TypeU64:
+		return "u64"
+	case TypeS8:
+		return "s8"
+	case TypeS16:
+		return "s16"
+	case TypeS32:
+		return "s32"
+	case TypeS64:
+		return "s64"
+	case TypeF32:
+		return "f32"
+	case TypeF64:
+		return "f64"
+	case TypeChar:
+		return "char"
+	case TypeString:
+		return "string"
+	case TypeEnum:
+		// Component label syntax excludes commas and angle brackets.
+		return "enum<" + strings.Join(t.Cases, ",") + ">"
+	case TypeResult:
+		return "result<" + asyncKind(t.Ok) + "," + asyncKind(t.Err) + ">"
+	}
+	return fmt.Sprintf("%#v", ct.t)
+}
+
+func asyncKind(t Type) string {
+	if t == nil {
+		return "_"
+	}
+	return canonType{t: t}.AsyncElementKind()
+}
+
+// SameAsyncType checks a task.return payload against the lifted signature.
+// Distinct resources are never interchangeable, even with identical fields.
+func (ct canonType) SameAsyncType(other canon.Type) bool {
+	o, ok := other.(canonType)
+	return ok && ct.AsyncElementKind() == o.AsyncElementKind()
+}
+
+// AsyncElementKind returns the structural payload key used by canonical
+// stream and future transfers. A payload-less end uses the empty string.
+func AsyncElementKind(t Type) string {
+	if t == nil {
+		return ""
+	}
+	return canonType{t: t}.AsyncElementKind()
 }

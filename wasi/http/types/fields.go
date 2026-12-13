@@ -275,3 +275,10 @@ func headerFromEntries(entries []TupleStringListU8) http.Header {
 	}
 	return h
 }
+
+// NewFieldsFromHeader creates an independent field collection with the same
+// validation as WASI HTTP requests. An immutable collection is suitable for
+// returning a snapshot of response headers.
+func NewFieldsFromHeader(h http.Header, immutable bool) Fields {
+	return fieldsFromHeader(h, immutable)
+}

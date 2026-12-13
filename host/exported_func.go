@@ -49,3 +49,7 @@ func (f *ExportedFunc) CallRaw(
 ) error {
 	return f.fn.CallRaw(ctx, caller.Core(), write, read)
 }
+
+// AsyncLift reports whether CallRaw uses the async lift ABI. The component
+// type alone does not determine the ABI of the underlying core function.
+func (f *ExportedFunc) AsyncLift() bool { return f.fn.AsyncLift() }

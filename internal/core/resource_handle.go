@@ -226,10 +226,17 @@ func runDtor(ctx context.Context, tr *TypeResource, rep uint32, caller *Componen
 	if defining != nil && defining.poisoned != nil {
 		return fmt.Errorf("component instance unusable: %w", defining.poisoned)
 	}
-	if caller == defining && defining != nil && defining.entered {
+	if caller == defining && defining != nil && (defining.entered || defining.transfers != 0) {
 		return dtor(ctx, rep)
 	}
 	if defining == nil {
+		return dtor(ctx, rep)
+	}
+	if defining.async != nil {
+		if err := defining.enter(ctx, true); err != nil {
+			return err
+		}
+		defer finishTableCleanup(&err, defining.finishTransfer)
 		return dtor(ctx, rep)
 	}
 	if err := defining.Enter(ctx); err != nil {

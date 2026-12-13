@@ -33,6 +33,7 @@ type FuncParam struct {
 
 // ComponentFuncType represents a component function type with params and results.
 type ComponentFuncType struct {
+	Async   bool
 	Params  []FuncParam
 	Results []FuncParam
 }
@@ -351,10 +352,9 @@ func readComponentTypeDef(r *BinaryReader) (ComponentTypeDef, error) {
 		return nil, err
 	}
 	switch b {
-	case 0x40:
-		// Sync func type
+	case 0x40, 0x43:
 		_, _ = r.ReadByte() // already validated by Peek
-		ft := &ComponentFuncType{}
+		ft := &ComponentFuncType{Async: b == 0x43}
 		if err := ft.unmarshalBinary(r); err != nil {
 			return nil, err
 		}

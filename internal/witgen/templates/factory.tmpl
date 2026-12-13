@@ -47,6 +47,8 @@ func NewFactory(ctx context.Context, e *wacogo.Engine) (*Factory, error) {
 {{range nominalAddTypeStmts .}}	{{.}}
 {{end}}
 {{range .Funcs}}	b_.AddFunction("{{.WitName}}", &host.FuncType{
+{{- if .Async}}
+		Async: true,{{end}}
 		Params:  []host.Param{ {{range $i, $p := .Params}}{{if $i}}, {{end}}{Name: {{printf "%q" $p.GoName}}, Type: {{$p.Type.HostTypeExpr}}}{{end}} },
 		Results: []host.ResultDecl{ {{if ne .Result nil}}{Name: "", Type: {{.Result.HostTypeExpr}}}{{end}} },
 	}, wrap{{.GoName}}(f_))
@@ -60,12 +62,16 @@ func NewFactory(ctx context.Context, e *wacogo.Engine) (*Factory, error) {
 
 {{end}}
 {{- range $m := $rt.Methods}}	b_.AddFunction("[method]{{$rt.Name}}.{{$m.Name}}", &host.FuncType{
+{{- if $m.Async}}
+		Async: true,{{end}}
 		Params:  []host.Param{ {Name: "self", Type: f_.{{resourceFieldName $rt}}.Borrow()}{{range $m.Params}}, {Name: {{printf "%q" .GoName}}, Type: {{.Type.HostTypeExpr}}}{{end}} },
 		Results: []host.ResultDecl{ {{if ne $m.Result nil}}{Name: "", Type: {{$m.Result.HostTypeExpr}}}{{end}} },
 	}, wrap{{$rt.GoName}}{{$m.GoName}}(f_))
 
 {{end}}
 {{- range $s := $rt.Statics}}	b_.AddFunction("[static]{{$rt.Name}}.{{$s.Name}}", &host.FuncType{
+{{- if $s.Async}}
+		Async: true,{{end}}
 		Params:  []host.Param{ {{range $i, $p := $s.Params}}{{if $i}}, {{end}}{Name: {{printf "%q" $p.GoName}}, Type: {{$p.Type.HostTypeExpr}}}{{end}} },
 		Results: []host.ResultDecl{ {{if ne $s.Result nil}}{Name: "", Type: {{$s.Result.HostTypeExpr}}}{{end}} },
 	}, wrap{{$s.GoName}}(f_))

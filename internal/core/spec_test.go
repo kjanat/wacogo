@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"math"
@@ -84,6 +85,31 @@ type specTestState struct {
 	// lastInstance is the most recently instantiated module, named or
 	// anonymous. Cleared whenever a new module directive is processed.
 	lastInstance *core.ComponentInstance
+
+	// A later entry can fail because an earlier trap poisoned this instance.
+	// Keep the verified cause so an unrelated failure cannot satisfy it.
+	traps map[*core.ComponentInstance]error
+}
+
+// Keep the default engine under test. Some upstream fixtures outside the
+// async directory mix proposals with synchronous components in one file.
+func specEngineOptions(rel string) []core.EngineOption {
+	var opts []core.EngineOption
+	switch rel {
+	case "binary/binary.wast", "validation/map.wast", "values/concat.wast", "parser/map-types.wast":
+		opts = append(opts, core.WithMapTypes())
+	}
+	switch rel {
+	case "binary/binary.wast", "validation/indicies.wast", "values/post-return.wast":
+		opts = append(opts, core.WithAsyncThreads())
+	case "validation/map.wast", "values/variants.wast":
+		opts = append(opts, core.WithAsync())
+	default:
+		if strings.HasPrefix(rel, "async/") {
+			opts = append(opts, core.WithAsyncThreads())
+		}
+	}
+	return opts
 }
 
 func TestSpecConformance(t *testing.T) {
@@ -124,7 +150,7 @@ func TestSpecConformance(t *testing.T) {
 			}
 
 			ctx := context.Background()
-			engine := core.NewEngine(ctx, core.WithMapTypes())
+			engine := core.NewEngine(ctx, specEngineOptions(f.Rel)...)
 			defer engine.Close(ctx)
 
 			hostOpts, err := buildSpecHost(ctx, engine)
@@ -169,7 +195,7 @@ func (s *specTestState) dispatch(t *testing.T, wasmDir string, cmd specCommand) 
 		s.handleModuleDefinition(t, wasmDir, cmd)
 	case "module_instance":
 		s.handleModuleInstance(t, cmd)
-	case "assert_return":
+	case "assert_return", "action":
 		s.handleAssertReturn(t, cmd)
 	case "assert_trap":
 		s.handleAssertTrap(t, cmd)
@@ -415,9 +441,20 @@ func (s *specTestState) handleAssertTrap(t *testing.T, cmd specCommand) {
 	if err == nil {
 		t.Fatalf("line %d: expected trap calling %q, but succeeded (resource semantics not yet complete)", cmd.Line, cmd.Action.Field)
 	}
-	if cmd.Text != "" && !strings.Contains(err.Error(), cmd.Text) {
+	if cmd.Text == "cannot enter component instance" && strings.HasPrefix(err.Error(), "component instance unusable:") {
+		// Enter wraps the cause directly. The first call may have joined
+		// that cause with errors from cleanup.
+		if cause := errors.Unwrap(err); cause != nil && errors.Is(s.traps[inst], cause) {
+			return
+		}
+	}
+	if cmd.Text != "" && !matchesTrap(err, cmd.Text) {
 		t.Fatalf("line %d: trap error %q does not contain %q", cmd.Line, err.Error(), cmd.Text)
 	}
+	if s.traps == nil {
+		s.traps = make(map[*core.ComponentInstance]error)
+	}
+	s.traps[inst] = err
 }
 
 func (s *specTestState) handleAssertInvalid(t *testing.T, wasmDir string, cmd specCommand) {
@@ -1006,4 +1043,17 @@ func optionalValEqual(a, b core.Val) bool {
 		return a == nil && b == nil
 	}
 	return valEqual(a, b)
+}
+
+// The official fixtures use Wasmtime's wording. Match the corresponding
+// wazero and wacogo diagnostics without accepting unrelated traps.
+func matchesTrap(err error, want string) bool {
+	if strings.HasPrefix(err.Error(), "component instance unusable:") {
+		return false
+	}
+	if strings.Contains(err.Error(), want) {
+		return true
+	}
+	return want == "wasm trap: wasm `unreachable` instruction executed" &&
+		strings.HasPrefix(err.Error(), "wasm error: unreachable")
 }

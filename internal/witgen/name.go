@@ -72,6 +72,8 @@ func TypeName(t Type) string {
 		return primName(v)
 	case TypeString:
 		return "String"
+	case *TypeAsyncHandle:
+		return v.kind() + resultArmName(v.Elem)
 	case *TypeList:
 		return "List" + TypeName(v.Elem)
 	case *TypeTuple:
@@ -162,6 +164,8 @@ func localTypeNameRel(t Type, ownerPkg string) string {
 			return GoName(v.GoPackageQualifier, true) + v.GoName
 		}
 		return v.GoName
+	case *TypeAsyncHandle:
+		return v.kind() + localResultArmNameRel(v.Elem, ownerPkg)
 	case *TypeList:
 		return "List" + localTypeNameRel(v.Elem, ownerPkg)
 	case *TypeOption:
@@ -282,6 +286,8 @@ func GoTypeOf(t Type) string {
 		return v.GoType()
 	case TypeString:
 		return "string"
+	case *TypeAsyncHandle:
+		return v.GoType()
 	case *TypeList:
 		return "[]" + GoTypeOf(v.Elem)
 	case *TypeTuple:
@@ -383,6 +389,8 @@ func ZeroValueExpr(t Type) string {
 			return "0"
 		}
 		return "0" // numeric primitives
+	case *TypeAsyncHandle:
+		return "0"
 	case TypeString:
 		return `""`
 	case *TypeList:

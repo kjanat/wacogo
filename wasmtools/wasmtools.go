@@ -190,3 +190,33 @@ func (t *Tool) JsonFromWast(ctx context.Context, wastPath, outDir string) error 
 	}
 	return nil
 }
+
+// WITJSON resolves a WIT file or package with the embedded wasm-tools. It
+// returns the canonical JSON so consumers can inspect features beyond those
+// currently understood by the go-modules WIT decoder.
+func (t *Tool) WITJSON(ctx context.Context, path string) ([]byte, error) {
+	abs, err := filepath.Abs(path)
+	if err != nil {
+		return nil, err
+	}
+	info, err := os.Stat(abs)
+	if err != nil {
+		return nil, err
+	}
+	mount, guest := abs, "/wit"
+	if !info.IsDir() {
+		mount = filepath.Dir(abs)
+		guest += "/" + filepath.Base(abs)
+	}
+	var out, stderr bytes.Buffer
+	err = t.run(ctx, runConfig{
+		args:   []string{"component", "wit", "--all-features", "-j", guest},
+		stdout: &out,
+		stderr: &stderr,
+		fs:     wazero.NewFSConfig().WithReadOnlyDirMount(mount, "/wit"),
+	})
+	if err != nil {
+		return nil, fmt.Errorf("%w\n%s", err, stderr.String())
+	}
+	return out.Bytes(), nil
+}

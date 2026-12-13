@@ -69,7 +69,7 @@ func Size(t Type) uint32 {
 			return alignUp(1, Align(t)) // disc only, aligned to overall
 		}
 		return alignUp(alignUp(1, payloadAlign)+maxPayloadSize, Align(t))
-	case *TypeResource, *TypeOwn, *TypeBorrow:
+	case *TypeResource, *TypeOwn, *TypeBorrow, *TypeAsyncHandle:
 		return 4
 	}
 	panic("witgen: Size: unhandled type")
@@ -110,7 +110,7 @@ func Align(t Type) uint32 {
 		return a
 	case *TypeVariant:
 		return variantPayloadAlign(v)
-	case *TypeResource, *TypeOwn, *TypeBorrow:
+	case *TypeResource, *TypeOwn, *TypeBorrow, *TypeAsyncHandle:
 		return 4
 	}
 	panic("witgen: Align: unhandled type")
@@ -154,7 +154,7 @@ func FlatSlots(t Type) int {
 			}
 		}
 		return 1 + maxSlots
-	case *TypeResource, *TypeOwn, *TypeBorrow:
+	case *TypeResource, *TypeOwn, *TypeBorrow, *TypeAsyncHandle:
 		return 1
 	}
 	panic("witgen: FlatSlots: unhandled type")
