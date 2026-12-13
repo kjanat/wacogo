@@ -1,19 +1,19 @@
 #!/usr/bin/env bash
-# Build the default Preview 3 profile outside the source tree.
+#USAGE arg "<output>" help="Destination .wasm file"
+#USAGE flag "--sync" help="Build the synchronous eval-path export"
 set -euo pipefail
 
-if (($# < 1 || $# > 2)) || [[ $# == 2 && $2 != --sync ]]; then
-	echo 'usage: build.sh path/to/wrapper.wasm [--sync]' >&2
-	exit 2
+if [[ ! -v usage_output ]]; then
+	exec mise -E quickjs run build-preview3 "$@"
 fi
-output=$1
+
 here=$(cd "$(dirname "$0")" && pwd)
 temp=$(mktemp -d)
 trap 'rm -rf "$temp"' EXIT
 
 wit="$here/wit"
 js="$here/wrapper.js"
-if [[ ${2:-} == --sync ]]; then
+if [[ ${usage_sync:-false} == true ]]; then
 	wit="$temp/wit"
 	mkdir "$wit"
 	cp "$here/../wrapper/wrapper.wit" "$wit/"
@@ -40,4 +40,4 @@ CARGO_PROFILE_DEV_DEBUG=0 cargo build --locked --target wasm32-wasip2 \
 	--manifest-path "$temp/guest/Cargo.toml" --target-dir "$temp/target"
 component="$temp/target/wasm32-wasip2/debug/component.wasm"
 wasm-tools validate --features all "$component"
-cp "$component" "$output"
+cp -- "$component" "${usage_output:?}"

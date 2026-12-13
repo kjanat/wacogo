@@ -20,5 +20,10 @@ From the repository root, run
 mise -E quickjs run test-preview3
 ```
 
-To reuse an existing build, set `JSINTERP_P3_WRAPPER` to its absolute path
-and run `go test -count=1 -v ./examples/jsinterp/p3`.
+To build once and rerun a single test, pass an output path to `build-preview3`.
+Add `--sync` to build the [synchronous wrapper](../wrapper/) instead.
+
+```bash
+mise -E quickjs run build-preview3 /tmp/quickjs.wasm
+JSINTERP_P3_WRAPPER=/tmp/quickjs.wasm go test -count=1 -v ./examples/jsinterp/p3
+```

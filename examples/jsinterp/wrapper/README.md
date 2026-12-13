@@ -13,3 +13,6 @@ without replacing `wrapper.wasm`, run
 ```bash
 mise -E quickjs run test-wrapper
 ```
+
+Both tasks forward extra arguments to `go test`, for example
+`mise -E quickjs run test-wrapper -run TestRun_ScriptThrows`.
