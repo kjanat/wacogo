@@ -124,7 +124,7 @@ func TestSpecConformance(t *testing.T) {
 			}
 
 			ctx := context.Background()
-			engine := core.NewEngine(ctx, core.WithMapTypes())
+			engine := core.NewEngine(ctx, core.WithMapTypes(), core.WithAsyncThreads())
 			defer engine.Close(ctx)
 
 			hostOpts, err := buildSpecHost(ctx, engine)
@@ -169,7 +169,7 @@ func (s *specTestState) dispatch(t *testing.T, wasmDir string, cmd specCommand) 
 		s.handleModuleDefinition(t, wasmDir, cmd)
 	case "module_instance":
 		s.handleModuleInstance(t, cmd)
-	case "assert_return":
+	case "assert_return", "action":
 		s.handleAssertReturn(t, cmd)
 	case "assert_trap":
 		s.handleAssertTrap(t, cmd)
@@ -415,7 +415,7 @@ func (s *specTestState) handleAssertTrap(t *testing.T, cmd specCommand) {
 	if err == nil {
 		t.Fatalf("line %d: expected trap calling %q, but succeeded (resource semantics not yet complete)", cmd.Line, cmd.Action.Field)
 	}
-	if cmd.Text != "" && !strings.Contains(err.Error(), cmd.Text) {
+	if cmd.Text != "" && !matchesTrap(err, cmd.Text) {
 		t.Fatalf("line %d: trap error %q does not contain %q", cmd.Line, err.Error(), cmd.Text)
 	}
 }
@@ -1006,4 +1006,19 @@ func optionalValEqual(a, b core.Val) bool {
 		return a == nil && b == nil
 	}
 	return valEqual(a, b)
+}
+
+// The official fixtures use Wasmtime's wording. Match the corresponding
+// wazero and wacogo diagnostics without accepting unrelated traps.
+func matchesTrap(err error, want string) bool {
+	if strings.Contains(err.Error(), want) {
+		return true
+	}
+	switch want {
+	case "wasm trap: wasm `unreachable` instruction executed":
+		return strings.HasPrefix(err.Error(), "wasm error: unreachable")
+	case "cannot enter component instance":
+		return strings.HasPrefix(err.Error(), "component instance unusable:")
+	}
+	return false
 }

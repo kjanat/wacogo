@@ -14,6 +14,7 @@ import (
 
 	"github.com/kjanat/wacogo/host"
 	"github.com/kjanat/wacogo/internal/core"
+	"github.com/kjanat/wacogo/wasmparser"
 	"github.com/kjanat/wazero"
 )
 
@@ -30,6 +31,12 @@ type Engine struct {
 // NewEngine creates a new Engine with the given options.
 func NewEngine(ctx context.Context, opts ...EngineOption) *Engine {
 	return &Engine{core: core.NewEngine(ctx, opts...)}
+}
+
+// AsyncEnabled reports whether the engine supports async component functions,
+// futures and streams via WithAsync or WithAsyncThreads.
+func (e *Engine) AsyncEnabled() bool {
+	return core.Features(e.core).Has(wasmparser.FeatureAsync)
 }
 
 // Close releases all resources held by the engine, including the

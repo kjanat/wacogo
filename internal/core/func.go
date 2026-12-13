@@ -21,6 +21,12 @@ type Func struct {
 // Type returns the component model function type.
 func (f *Func) Type() *FuncType { return f.funcType }
 
+// AsyncLift reports whether CallRaw uses the async lift ABI. This may be
+// false for an async component function implemented with a synchronous lift.
+func (f *Func) AsyncLift() bool {
+	return f.binding != nil && f.binding.Callee().Async
+}
+
 // Call invokes the function.
 func (f *Func) Call(ctx context.Context, args ...Val) ([]Val, error) {
 	if f.funcType == nil {

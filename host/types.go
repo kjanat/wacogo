@@ -99,6 +99,17 @@ type List struct {
 	Elem TypeExpr
 }
 
+// Stream describes a stream of Elem. A nil Elem means stream without payload.
+// Its canonical ABI value is a readable endpoint.
+type Stream struct{ Elem TypeExpr }
+
+// Future describes a single asynchronous value of Elem. A nil Elem means
+// future without payload. Its canonical ABI value is a readable endpoint.
+type Future struct{ Elem TypeExpr }
+
+func (Stream) isTypeExpr() {}
+func (Future) isTypeExpr() {}
+
 // Tuple declares a fixed-arity heterogeneous sequence. Tuple is
 // structural and may be used inline or registered with
 // Builder.AddType.
@@ -161,6 +172,9 @@ type Case struct {
 // Params and Results may each reference any TypeExpr subject to the
 // same nominal/structural/inline rules as elsewhere.
 type FuncType struct {
+	// Async declares an async WIT function. The Go implementation still
+	// uses the normal host ABI and may block until its result is ready.
+	Async   bool
 	Params  []Param
 	Results []ResultDecl
 }

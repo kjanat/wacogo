@@ -21,10 +21,12 @@ var ErrEngineClosed = errors.New("engine is closed")
 type EngineOption func(*engineConfig)
 
 type engineConfig struct {
+	asyncThreads  bool
 	runtimeConfig wazero.RuntimeConfig
 	liftLimits    canon.LiftLimits
 	parseLimits   wasmparser.ParseLimits
 	mapTypes      bool
+	async         bool
 }
 
 type LiftLimits = canon.LiftLimits
@@ -63,6 +65,12 @@ func WithMapTypes() EngineOption {
 	return func(c *engineConfig) { c.mapTypes = true }
 }
 
+// WithAsync enables the asynchronous component model, including future and
+// stream types and the asynchronous canonical ABI.
+func WithAsync() EngineOption {
+	return func(c *engineConfig) { c.async = true }
+}
+
 // Engine owns the wazero runtime and is the entry point for loading components.
 type Engine struct {
 	runtime     wazero.Runtime
@@ -76,6 +84,12 @@ type Engine struct {
 	runtimeClosed   bool
 	tableModules    map[uint64]*accountedModule
 	nextTableModule uint64
+
+	// Each real guest instance owns one scheduler. Its exported views share
+	// that state. A parked cross-instance call may retain table reservations
+	// even after its originating public call has finished.
+	schedulers map[*canon.AsyncState]struct{}
+	asyncCalls uint64
 }
 
 // NewEngine creates a new Engine with the given options.
@@ -90,6 +104,12 @@ func NewEngine(ctx context.Context, opts ...EngineOption) *Engine {
 	}
 	rt := wazero.NewRuntimeWithConfig(ctx, cnf)
 	features := wasmparser.DefaultFeatures()
+	if cfg.asyncThreads {
+		features[wasmparser.FeatureThreads] = struct{}{}
+	}
+	if cfg.async {
+		features[wasmparser.FeatureAsync] = struct{}{}
+	}
 	if cfg.mapTypes {
 		features[wasmparser.FeatureMap] = struct{}{}
 	}
@@ -112,7 +132,9 @@ func (e *Engine) Close(ctx context.Context) error {
 		e.lifecycleMu.Unlock()
 		return nil
 	}
+	schedulers := e.takeSchedulersLocked()
 	e.lifecycleMu.Unlock()
+	closeSchedulers(schedulers)
 	runtimeErr := e.runtime.Close(ctx)
 	e.lifecycleMu.Lock()
 	e.runtimeClosed = true
@@ -137,6 +159,40 @@ func (e *Engine) Close(ctx context.Context) error {
 	return errors.Join(errs...)
 }
 
+func (e *Engine) newScheduler() (*canon.AsyncState, error) {
+	e.lifecycleMu.Lock()
+	defer e.lifecycleMu.Unlock()
+	if e.closed.Load() {
+		return nil, ErrEngineClosed
+	}
+	if e.schedulers == nil {
+		e.schedulers = make(map[*canon.AsyncState]struct{})
+	}
+	s := new(canon.AsyncState)
+	e.schedulers[s] = struct{}{}
+	return s, nil
+}
+
+// An in-flight callback may itself close the engine. Stop continuations
+// only after the last external entry unwinds. Transfers may be suspended
+// on another instance's queue and must not prevent this cleanup.
+func (e *Engine) takeSchedulersLocked() map[*canon.AsyncState]struct{} {
+	if !e.closed.Load() || e.asyncCalls != 0 {
+		return nil
+	}
+	states := e.schedulers
+	e.schedulers = nil
+	return states
+}
+
+// Stopping a continuation can run arbitrary defers and finish transfers.
+// Never hold lifecycleMu across it.
+func closeSchedulers(states map[*canon.AsyncState]struct{}) {
+	for s := range states {
+		s.Close()
+	}
+}
+
 // IsClosed reports whether the engine has been closed.
 func (e *Engine) IsClosed() bool { return e.closed.Load() }
 
@@ -151,3 +207,8 @@ func EngineLiftLimits(e *Engine) LiftLimits { return e.liftLimits }
 // Features returns the engine's parser feature set. Package-level
 // function (not a method) for the same reason as WazeroRuntime.
 func Features(e *Engine) wasmparser.FeatureSet { return e.features }
+
+// WithAsyncThreads additionally enables cooperative Component Model threads.
+func WithAsyncThreads() EngineOption {
+	return func(c *engineConfig) { c.async = true; c.asyncThreads = true }
+}

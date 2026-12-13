@@ -1,0 +1,254 @@
+package core
+
+import (
+	"bytes"
+	"context"
+	"testing"
+	"time"
+
+	"github.com/kjanat/wacogo/internal/async"
+	"github.com/kjanat/wacogo/internal/canon"
+)
+
+// A task that yields once and returns the input + 1 via the callback. Its
+// context must persist across the yield and be fresh for each new invocation.
+const asyncIncrement = `(component
+    (canon task.return (result u32) (core func $done))
+    (canon context.get i32 0 (core func $get))
+    (canon context.set i32 0 (core func $set))
+    (core module $m
+        (import "" "done" (func $done (param i32)))
+        (import "" "get" (func $get (result i32)))
+        (import "" "set" (func $set (param i32)))
+        (func (export "start") (param i32) (result i32)
+            (if (call $get) (then unreachable))
+            (call $set (local.get 0))
+            (i32.const 1))
+        (func (export "resume") (param i32 i32 i32) (result i32)
+            (call $done (i32.add (call $get) (i32.const 1)))
+            (i32.const 0)))
+    (core instance $i (instantiate $m (with "" (instance
+        (export "done" (func $done))
+        (export "get" (func $get))
+        (export "set" (func $set))))))
+    (func (export "inc") async (param "x" u32) (result u32)
+        (canon lift (core func $i "start") async (callback (core func $i "resume")))))`
+
+func TestAsyncCallbackLift(t *testing.T) {
+	ctx := t.Context()
+	wasm := buildComponentBytes(t, asyncIncrement)
+	syncEngine := NewEngine(ctx)
+	defer syncEngine.Close(ctx)
+	if _, err := syncEngine.LoadComponent(ctx, bytes.NewReader(wasm)); err == nil {
+		t.Fatal("async component loaded without opt-in")
+	}
+	engine := NewEngine(ctx, WithAsync())
+	defer engine.Close(ctx)
+	c, err := engine.LoadComponent(ctx, bytes.NewReader(wasm))
+	if err != nil {
+		t.Fatal(err)
+	}
+	first, err := c.Instantiate(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	second, err := c.Instantiate(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if first.async == nil || first.async == second.async {
+		t.Fatal("expected independent async states")
+	}
+	for i, inst := range []*ComponentInstance{first, second, first} {
+		fn := inst.ExportedFunc("inc")
+		if !fn.Type().Async || !fn.AsyncLift() {
+			t.Fatal("missing async function type")
+		}
+		arg := ValU32(i + 40)
+		got, err := fn.Call(ctx, arg)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(got) != 1 || got[0] != arg+1 {
+			t.Fatalf("inc(%d) = %v", arg, got)
+		}
+	}
+}
+
+func TestAsyncTypeWithSyncABI(t *testing.T) {
+	ctx := t.Context()
+	engine := NewEngine(ctx, WithAsync())
+	defer engine.Close(ctx)
+	wasm := buildComponentBytes(t, `(component
+      (core module $m (func (export "run") (result i32) (i32.const 42)))
+      (core instance $i (instantiate $m))
+      (func (export "run") async (result u32) (canon lift (core func $i "run"))))`)
+	c, err := engine.LoadComponent(ctx, bytes.NewReader(wasm))
+	if err != nil {
+		t.Fatal(err)
+	}
+	inst, err := c.Instantiate(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	fn := inst.ExportedFunc("run")
+	if !fn.Type().Async || fn.AsyncLift() {
+		t.Fatal("mixed up component function type and core ABI")
+	}
+	got, err := fn.Call(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(got) != 1 || got[0] != ValU32(42) {
+		t.Fatalf("run() = %v", got)
+	}
+}
+
+func TestAsyncPayloadTypeIdentity(t *testing.T) {
+	a, b := NewTypeResource(nil, nil), NewTypeResource(nil, nil)
+	ty := func(r *TypeResource) canonType {
+		return canonType{t: TypeFuture{Elem: TypeTuple{Types: []Type{TypeString{}, TypeOwn{ResourceType: r}}}}}
+	}
+	if !ty(a).SameAsyncType(ty(a)) || ty(a).SameAsyncType(ty(b)) {
+		t.Fatal("task.return must preserve resource identity")
+	}
+}
+
+func TestAsyncResourceIDsDoNotAliasWaitables(t *testing.T) {
+	ctx := t.Context()
+	i := &ComponentInstance{async: new(canon.AsyncState)}
+	defer i.Close(ctx)
+	table := NewResourceTable(i)
+	rt := NewTypeResource(i, nil)
+	set := i.async.NewSet()
+	first := table.IssueOwn(rt, 42)
+	if _, err := table.LookupOwn(rt, set); err == nil {
+		t.Fatal("waitable set is also a resource handle")
+	}
+	id := first.HandleID()
+	alias, err := table.LookupOwn(rt, id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err = first.Drop(ctx); err != nil {
+		t.Fatal(err)
+	}
+	otherSet := i.async.NewSet()
+	if otherSet != id {
+		t.Fatalf("expected released resource slot %d, got %d", id, otherSet)
+	}
+	if _, err = table.LookupOwn(rt, id); err == nil {
+		t.Fatal("stale handle can access live waitable set")
+	}
+	if err = i.async.DropSet(otherSet); err != nil {
+		t.Fatal(err)
+	}
+	next := table.IssueOwn(rt, 7)
+	if next.HandleID() != id || alias.(*liveResourceHandle).isValid() {
+		t.Fatal("recycled slot must invalidate previous aliases")
+	}
+}
+
+func TestAsyncEnterOnlyFromScheduledTransfer(t *testing.T) {
+	i := &ComponentInstance{async: new(canon.AsyncState), canLeave: true}
+	ctx := i.async.SyncContext(t.Context())
+	defer i.async.EndSync(ctx)
+	if err := i.Enter(ctx); err != nil {
+		t.Fatal(err)
+	}
+	defer i.Exit(ctx)
+	if err := i.Enter(ctx); err == nil {
+		t.Fatal("public reentry succeeded")
+	}
+	view := canonInstanceView{i: i}.TransferView()
+	if err := view.Enter(t.Context()); err == nil {
+		t.Fatal("reentry without a scheduler succeeded")
+	}
+	prior := i.SuspendLeave()
+	if err := view.Enter(ctx); err == nil {
+		t.Fatal("reentry during canonical lowering succeeded")
+	}
+	i.RestoreLeave(prior)
+	if err := view.Enter(ctx); err != nil {
+		t.Fatal(err)
+	}
+	view.Exit(ctx)
+	if !i.entered || i.transfers != 0 {
+		t.Fatal("nested transfer released outer entry")
+	}
+}
+
+func TestAsyncEngineCloseParkedTransfer(t *testing.T) {
+	wasm := buildComponentBytes(t, `(component
+		(core module $m (table 1 2 funcref))
+		(core instance (instantiate $m)))`)
+	for _, mode := range []string{"engine", "instance", "reentrant"} {
+		t.Run(mode, func(t *testing.T) {
+			admission := &tableAdmission{limit: 2}
+			ctx := WithCoreTableAllocator(t.Context(), admission.allocate)
+			engine := NewEngine(ctx, WithAsync())
+			defer engine.Close(ctx)
+			component, err := engine.LoadComponent(ctx, bytes.NewReader(wasm))
+			if err != nil {
+				t.Fatal(err)
+			}
+			caller, err := component.Instantiate(ctx)
+			if err != nil {
+				t.Fatal(err)
+			}
+			callee, err := component.Instantiate(ctx)
+			if err != nil {
+				t.Fatal(err)
+			}
+			// A continuation is parked on the caller's scheduler while the
+			// callee's transfer and its table reservation remain active.
+			view := canonInstanceView{i: callee}.TransferView()
+			stopped := false
+			_, err = caller.async.Lower(ctx, func(ctx context.Context) error {
+				if err := view.Enter(ctx); err != nil {
+					return err
+				}
+				defer view.Exit(ctx)
+				defer func() { stopped = true }()
+				return async.WaitFor(ctx, time.Hour)
+			})
+			if err != nil || stopped || callee.activeOperations != 1 || admission.live != 2 {
+				t.Fatalf("failed to park transfer: err=%v stopped=%v live=%d", err, stopped, admission.live)
+			}
+			switch mode {
+			case "instance":
+				if err := caller.Close(ctx); err != nil {
+					t.Fatal(err)
+				}
+				if !stopped || len(engine.schedulers) != 1 || admission.live != 1 {
+					t.Fatal("instance close must unregister only its own scheduler")
+				}
+			case "reentrant":
+				if err := caller.RunInComponent(ctx, func() error {
+					err := engine.Close(ctx)
+					if stopped {
+						t.Error("engine stopped a scheduler during its active call")
+					}
+					return err
+				}); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if err := engine.Close(ctx); err != nil {
+				t.Fatal(err)
+			}
+			if !stopped || callee.activeOperations != 0 || len(engine.schedulers) != 0 {
+				t.Fatal("engine shutdown retained a parked transfer")
+			}
+			if admission.live != 0 || admission.releases != 2 {
+				t.Fatalf("table reservations leaked: %+v", admission)
+			}
+			if err := caller.Close(ctx); err != nil {
+				t.Fatal(err)
+			}
+			if err := callee.Close(ctx); err != nil {
+				t.Fatal(err)
+			}
+		})
+	}
+}

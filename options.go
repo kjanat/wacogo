@@ -81,3 +81,15 @@ func WithComponentImport(name string, c *Component) InstantiateOption {
 func WithResourceTypeImport(name string, lender *ComponentInstance, export string) InstantiateOption {
 	return core.WithResourceTypeImport(name, lender, export)
 }
+
+// WithAsync enables experimental Component Model async functions, futures,
+// streams and canonical concurrency operations. A single instance must still
+// be driven by one caller at a time.
+func WithAsync() EngineOption { return core.WithAsync() }
+
+// WithAsyncThreads enables WithAsync and experimental cooperative component
+// threads. The scheduler serializes guest execution and preserves each
+// suspended worker's stack and context. Thread creation may return the ABI
+// failure sentinel at 1,024 registered threads per component instance.
+// Core shared-memory threads and 64-bit thread arguments are unsupported.
+func WithAsyncThreads() EngineOption { return core.WithAsyncThreads() }

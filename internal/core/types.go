@@ -46,6 +46,17 @@ type TypeList struct{ Elem Type }
 
 func (TypeList) typ() {}
 
+// TypeFuture is a single asynchronous value. A nil Elem denotes future<()>.
+type TypeFuture struct{ Elem Type }
+
+func (TypeFuture) typ() {}
+
+// TypeStream is a sequence of asynchronous values. A nil Elem denotes a
+// stream without an element payload.
+type TypeStream struct{ Elem Type }
+
+func (TypeStream) typ() {}
+
 // TypeMap is a map from Key to Value. Its values are lists of (key, value)
 // tuples, which may repeat a key.
 type TypeMap struct {
@@ -187,6 +198,9 @@ type ResultType struct {
 
 // FuncType is a component model function type.
 type FuncType struct {
+	// Async describes the component function type. Its core ABI can be
+	// synchronous even for an async component function.
+	Async   bool
 	Params  []ParamType
 	Results []ResultType
 }

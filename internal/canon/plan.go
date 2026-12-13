@@ -110,6 +110,10 @@ func pickFlat(ts []Type, max uint32) bool {
 // instance equals the callee) is handled inside LendTo on the ResourceHandle,
 // so no calleeInstance parameter is needed here.
 func compileTransferPlan(params, results []Type, _ Instance) *transferPlan {
+	return compileTransferPlanWithLimit(params, results, maxFlatResults)
+}
+
+func compileTransferPlanWithLimit(params, results []Type, resultLimit uint32) *transferPlan {
 	plan := &transferPlan{}
 
 	if pickFlat(params, maxFlatParams) {
@@ -134,7 +138,7 @@ func compileTransferPlan(params, results []Type, _ Instance) *transferPlan {
 		plan.nParamRegs = 1 // just the callee-side param block pointer
 	}
 
-	if pickFlat(results, maxFlatResults) {
+	if pickFlat(results, resultLimit) {
 		fv := &flatTransferVisitor{}
 		for _, t := range results {
 			t.Accept(fv)
@@ -166,6 +170,10 @@ func compileTransferPlan(params, results []Type, _ Instance) *transferPlan {
 // visitor's out slice, so paramSteps and resultSteps parallel params and
 // results element-for-element.
 func compileGocallPlan(params, results []Type) *gocallPlan {
+	return compileGocallPlanWithLimit(params, results, maxFlatResults)
+}
+
+func compileGocallPlanWithLimit(params, results []Type, resultLimit uint32) *gocallPlan {
 	plan := &gocallPlan{}
 
 	if pickFlat(params, maxFlatParams) {
@@ -190,7 +198,7 @@ func compileGocallPlan(params, results []Type) *gocallPlan {
 		plan.nParamRegs = 1 // just the callee-side param block pointer
 	}
 
-	if pickFlat(results, maxFlatResults) {
+	if pickFlat(results, resultLimit) {
 		fv := &flatToValVisitor{}
 		for _, t := range results {
 			t.Accept(fv)

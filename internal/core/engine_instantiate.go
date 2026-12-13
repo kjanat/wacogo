@@ -264,6 +264,12 @@ func (e *Engine) instantiateWithParentCfg(ctx context.Context, component *Compon
 		wpInstance: wpInst,
 	}
 	inst.resources = NewResourceTable(inst)
+	if e.features.Has(wasmparser.FeatureAsync) {
+		inst.async, err = e.newScheduler()
+		if err != nil {
+			return nil, err
+		}
+	}
 	defer func() {
 		if result == nil {
 			if closeErr := inst.Close(ctx); closeErr != nil {
@@ -499,6 +505,11 @@ func (step *planInstantiateModule) execute(ctx context.Context, s *instantiation
 	})
 	if err != nil {
 		return fmt.Errorf("wacogo: core table allocation: %w", err)
+	}
+	if s.inst.async != nil {
+		// A core module start function executes as a fresh synchronous task.
+		resolverCtx = s.inst.async.SyncContext(resolverCtx)
+		defer s.inst.async.EndSync(resolverCtx)
 	}
 	inst, err := s.inst.engine.runtime.InstantiateModule(resolverCtx, cm.module, modCfg)
 	if err != nil {
@@ -793,52 +804,31 @@ func (s *instantiationState) buildLiftedFunc(
 	if coreFn == nil {
 		return nil, fmt.Errorf("wacogo: lift: core function %q not found in instance", cf.name)
 	}
-	var mem api.Memory
-	if options.hasMemory {
-		if int(options.memory) >= len(s.coreMemories) {
-			return nil, fmt.Errorf("wacogo: lift: memory index %d out of range (have %d)", options.memory, len(s.coreMemories))
-		}
-		cm := s.coreMemories[options.memory]
-		mem = cm.instance.ExportedMemory(cm.name)
-		if mem == nil {
-			return nil, fmt.Errorf("wacogo: lift: memory %q not exported by module", cm.name)
-		}
+	side, err := s.resolveCallSide(options, "lift")
+	if err != nil {
+		return nil, err
 	}
-	var reallocFn api.Function
-	var reallocModName, reallocFnExport string
-	if options.hasRealloc {
-		if int(options.realloc) >= len(s.coreFuncs) {
-			return nil, fmt.Errorf("wacogo: lift: realloc index %d out of range (have %d)", options.realloc, len(s.coreFuncs))
-		}
-		rf := s.coreFuncs[options.realloc]
-		reallocFn = rf.instance.ExportedFunction(rf.name)
-		if reallocFn == nil {
-			return nil, fmt.Errorf("wacogo: lift: realloc %q not exported by module", rf.name)
-		}
-		reallocModName = rf.instance.Name()
-		reallocFnExport = rf.name
-	}
-	var postReturnFn api.Function
-	if options.hasPostReturn {
-		if int(options.postReturn) >= len(s.coreFuncs) {
-			return nil, fmt.Errorf("wacogo: lift: post-return index %d out of range (have %d)", options.postReturn, len(s.coreFuncs))
-		}
-		pf := s.coreFuncs[options.postReturn]
-		postReturnFn = pf.instance.ExportedFunction(pf.name)
-		if postReturnFn == nil {
-			return nil, fmt.Errorf("wacogo: lift: post-return %q not exported by module", pf.name)
-		}
+	if side.Scheduler != nil {
+		coreFn = cf.reentrant(coreFn, nil)
 	}
 	callee := canon.Callee{
-		Instance:        canonInstanceView{i: s.inst},
-		Memory:          mem,
-		Realloc:         reallocFn,
-		StringEncoding:  options.stringEncoding,
-		ReallocModName:  reallocModName,
-		ReallocFnExport: reallocFnExport,
-		CoreFunc:        coreFn,
-		PostReturn:      postReturnFn,
-		LiftLimits:      s.inst.engine.liftLimits,
+		CallSide:   side,
+		CoreFunc:   coreFn,
+		Async:      options.async,
+		AsyncType:  funcType != nil && funcType.Async,
+		LiftLimits: s.inst.engine.liftLimits,
+	}
+	if options.hasPostReturn {
+		callee.PostReturn, err = s.canonicalFunc(options.postReturn, "lift: post-return")
+		if err != nil {
+			return nil, err
+		}
+	}
+	if options.hasCallback {
+		callee.Callback, err = s.canonicalFunc(options.callback, "lift: callback")
+		if err != nil {
+			return nil, err
+		}
 	}
 	fn := &Func{
 		funcType: funcType,
@@ -1371,5 +1361,9 @@ func (s *instantiationState) resolveDtor(funcIdx uint32) api.Function {
 	if cf.instance == nil {
 		return nil
 	}
-	return cf.instance.ExportedFunction(cf.name)
+	fn := cf.instance.ExportedFunction(cf.name)
+	if fn != nil && s.inst.async != nil {
+		return cf.reentrant(fn, s.inst.async)
+	}
+	return fn
 }

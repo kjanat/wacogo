@@ -405,6 +405,11 @@ func (l *componentLoader) processCanonicalSection(sec *wasmparser.ComponentCanon
 				options:       mapCanonicalOptions(cf.Options),
 				hostFuncIndex: l.addHostFunc(item, l.loweredName(cf.FuncIndex)),
 			})
+		case wasmparser.CanonBuiltin:
+			l.plan = append(l.plan, &planAsyncBuiltin{
+				op:            cf,
+				hostFuncIndex: l.addHostFunc(item, cf.Kind),
+			})
 		case wasmparser.CanonResourceNew:
 			l.plan = append(l.plan, &planResourceNew{typeID: cf.TypeIndex, hostFuncIndex: l.addHostFunc(item, "resource.new")})
 		case wasmparser.CanonResourceDrop:
@@ -779,6 +784,11 @@ func mapCanonicalOptions(opts []wasmparser.CanonicalOption) canonicalOptions {
 		case wasmparser.CanonOptRealloc:
 			co.realloc = o.Index
 			co.hasRealloc = true
+		case wasmparser.CanonOptAsync:
+			co.async = true
+		case wasmparser.CanonOptCallback:
+			co.callback = o.Index
+			co.hasCallback = true
 		case wasmparser.CanonOptPostReturn:
 			co.postReturn = o.Index
 			co.hasPostReturn = true

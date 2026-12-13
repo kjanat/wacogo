@@ -17,6 +17,11 @@ import (
 // on each side; callers that don't need reentrance gating or a resource
 // table for tests can supply a no-op stub.
 type CallSide struct {
+	// Async selects the async ABI for a canon.lower. Scheduler is the
+	// component's task and waitable state, shared across all its adapters.
+	Async     bool
+	Scheduler *AsyncState
+
 	Instance       Instance
 	Memory         api.Memory
 	Realloc        api.Function
@@ -47,7 +52,12 @@ type CallSide struct {
 // optional post-return hook. Constructed by callers (root or test code) and
 // handed to NewCallBinding / Host.BuildAdapter.
 type Callee struct {
+	// AsyncType is the component function type, independent of the lift ABI.
+	AsyncType bool
 	CallSide
+	// Async describes the lift ABI, independent of the caller's lower ABI.
+	Async      bool
+	Callback   api.Function
 	CoreFunc   api.Function
 	PostReturn api.Function // optional; nil if the callee has no post-return
 	LiftLimits LiftLimits

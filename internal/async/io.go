@@ -1,0 +1,102 @@
+package async
+
+import (
+	"context"
+	"reflect"
+	"time"
+)
+
+// RunIO keeps blocking host work off the guest's scheduler. The worker must
+// operate on detached Go data only. It must not access the guest, any
+// resources or their handle tables. On abandonment the caller should cancel
+// the underlying operation, and discard releases any late result.
+func RunIO[T any](ctx context.Context, work func() (T, error), discard func(T)) (value T, err error) {
+	if err = ctx.Err(); err != nil {
+		return value, err
+	}
+	c := childOf(ctx)
+	if c == nil || c.root {
+		return work()
+	}
+	var result T
+	var failure error
+	var trapped any
+	finished := make(chan struct{})
+	accept := make(chan bool, 1)
+	go func() {
+		defer func() {
+			trapped = recover()
+			close(finished)
+			if !<-accept && discard != nil {
+				discard(result)
+			}
+		}()
+		result, failure = work()
+	}()
+	taken := false
+	defer func() { c.wakes = nil; accept <- taken }()
+	c.wakes = []<-chan struct{}{finished}
+	complete := func() bool {
+		select {
+		case <-finished:
+			return true
+		default:
+			return false
+		}
+	}
+	for !complete() {
+		if !c.suspend(func() bool { return c.cancel || complete() }) {
+			return value, errStopped
+		}
+		if c.cancel {
+			return value, errCancelled
+		}
+		if err = ctx.Err(); err != nil {
+			return value, err
+		}
+	}
+	if trapped != nil {
+		panic(trapped)
+	}
+	taken = true
+	return result, failure
+}
+
+func (s *Scheduler) pendingIO() []<-chan struct{} {
+	var signals []<-chan struct{}
+	for _, job := range s.jobs {
+		signals = append(signals, job.done)
+	}
+	for _, c := range s.queue {
+		signals = append(signals, c.wakes...)
+	}
+	return signals
+}
+
+// Only the outermost idle scheduler blocks. Nested instances propagate their
+// wakeups through the suspended task so any ready sibling can still run.
+func (s *Scheduler) idle(ctx context.Context) error {
+	deadline := s.wakeup()
+	signals := s.pendingIO()
+	if len(signals) == 0 {
+		if deadline.IsZero() {
+			return errDeadlock
+		}
+		return sleep(ctx, time.Until(deadline))
+	}
+	cases := make([]reflect.SelectCase, 0, len(signals)+2)
+	receive := func(ch any) {
+		cases = append(cases, reflect.SelectCase{Dir: reflect.SelectRecv, Chan: reflect.ValueOf(ch)})
+	}
+	receive(ctx.Done())
+	for _, ch := range signals {
+		receive(ch)
+	}
+	if !deadline.IsZero() {
+		timer := time.NewTimer(time.Until(deadline))
+		defer timer.Stop()
+		receive(timer.C)
+	}
+	reflect.Select(cases)
+	return ctx.Err()
+}

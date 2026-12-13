@@ -12,6 +12,9 @@ type canonicalOptions struct {
 	memory         uint32
 	realloc        uint32
 	postReturn     uint32
+	callback       uint32
+	async          bool
+	hasCallback    bool
 	hasMemory      bool
 	hasRealloc     bool
 	hasPostReturn  bool

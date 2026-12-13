@@ -15,6 +15,7 @@ import (
 // can bind a Wasm realloc by module and export name. Otherwise, the transfer
 // calls realloc directly.
 type transferSide struct {
+	Scheduler      *AsyncState
 	Instance       Instance
 	Memory         api.Memory
 	Realloc        ReallocFunc
@@ -65,6 +66,7 @@ type gocallContext struct {
 	registers        []uint64 // core args/results slice
 	Task             Task
 	lift             liftBudget
+	readables        []*readableValue
 	owned            []*ValOwnHandle // acquired during this call; dropped if lifting fails
 	limits           LiftLimits
 	validateOnly     bool // allocation preflight; no materialization or handle transfers

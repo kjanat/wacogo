@@ -18,6 +18,7 @@ func buildCoreFuncType(
 	trSlice []*core.TypeResource,
 ) (*core.FuncType, error) {
 	out := &core.FuncType{
+		Async:   ft.Async,
 		Params:  make([]core.ParamType, len(ft.Params)),
 		Results: make([]core.ResultType, len(ft.Results)),
 	}
@@ -81,6 +82,26 @@ func buildCoreType(te TypeExpr, trSlice []*core.TypeResource) (core.Type, error)
 		}
 		return buildCoreType(v.declExpr, trSlice)
 
+	case Stream:
+		var elem core.Type
+		if v.Elem != nil {
+			var err error
+			elem, err = buildCoreType(v.Elem, trSlice)
+			if err != nil {
+				return nil, err
+			}
+		}
+		return core.TypeStream{Elem: elem}, nil
+	case Future:
+		var elem core.Type
+		if v.Elem != nil {
+			var err error
+			elem, err = buildCoreType(v.Elem, trSlice)
+			if err != nil {
+				return nil, err
+			}
+		}
+		return core.TypeFuture{Elem: elem}, nil
 	case List:
 		elem, err := buildCoreType(v.Elem, trSlice)
 		if err != nil {
@@ -263,6 +284,16 @@ func validateValTypeExpr(te TypeExpr) error {
 			return fmt.Errorf("*TypeRef is unresolved (not registered via AddType?)")
 		}
 		return nil
+	case Stream:
+		if v.Elem == nil {
+			return nil
+		}
+		return validateValTypeExpr(v.Elem)
+	case Future:
+		if v.Elem == nil {
+			return nil
+		}
+		return validateValTypeExpr(v.Elem)
 	case List:
 		return validateValTypeExpr(v.Elem)
 	case Tuple:
@@ -379,6 +410,8 @@ func flattenTypeExprBytes(te TypeExpr) ([]byte, error) {
 			return nil, fmt.Errorf("wacogo/host: flatten: *TypeRef has no declExpr")
 		}
 		return flattenTypeExprBytes(v.declExpr)
+	case Stream, Future:
+		return []byte{wasm.ValI32}, nil
 	case List:
 		return []byte{wasm.ValI32, wasm.ValI32}, nil
 	case Tuple:
@@ -515,6 +548,7 @@ func joinFlat(a, b byte) byte {
 // only name resources within the component's type; each instance's resource
 // identity comes from the instance type created at Instantiate.
 type instTranslator struct {
+	allowAsync   bool
 	htb          *wasmparser.HostTypeBuilder
 	typeRefArena map[*TypeRef]uint32
 	resResID     map[*ResourceType]wasmparser.ResourceID
@@ -528,6 +562,21 @@ func newInstTranslator(htb *wasmparser.HostTypeBuilder) *instTranslator {
 		resResID:     make(map[*ResourceType]wasmparser.ResourceID),
 		refResID:     make(map[*ResourceTypeRef]wasmparser.ResourceID),
 	}
+}
+
+func (t *instTranslator) asyncHandle(kind wasmparser.ComponentDefinedTypeKind, elem TypeExpr) (wasmparser.ValTypeDesc, error) {
+	if !t.allowAsync {
+		return wasmparser.ValTypeDesc{}, fmt.Errorf("wacogo/host: future and stream require WithAsync")
+	}
+	d := wasmparser.DefinedTypeDesc{Kind: kind}
+	if elem != nil {
+		v, err := t.instTranslateValType(elem)
+		if err != nil {
+			return wasmparser.ValTypeDesc{}, err
+		}
+		d.Payload = wasmparser.Some(v)
+	}
+	return wasmparser.ValTypeDesc{TypeID: t.htb.PushDefinedType(d)}, nil
 }
 
 // instTranslateValType is the per-instance counterpart of
@@ -595,6 +644,10 @@ func (t *instTranslator) instTranslateValType(te TypeExpr) (wasmparser.ValTypeDe
 			return wasmparser.ValTypeDesc{}, fmt.Errorf("wacogo/host: *TypeRef is unresolved")
 		}
 
+	case Stream:
+		return t.asyncHandle(wasmparser.DefinedKindStream, v.Elem)
+	case Future:
+		return t.asyncHandle(wasmparser.DefinedKindFuture, v.Elem)
 	case List:
 		elemVT, err := t.instTranslateValType(v.Elem)
 		if err != nil {
@@ -727,7 +780,10 @@ func (t *instTranslator) instTranslateDefinedType(ref *TypeRef) (wasmparser.Comp
 }
 
 func (t *instTranslator) instTranslateFuncType(ft *FuncType) (wasmparser.FuncTypeDesc, error) {
-	fd := wasmparser.FuncTypeDesc{}
+	if ft.Async && !t.allowAsync {
+		return wasmparser.FuncTypeDesc{}, fmt.Errorf("wacogo/host: async function requires WithAsync")
+	}
+	fd := wasmparser.FuncTypeDesc{Async: ft.Async}
 	for _, p := range ft.Params {
 		vt, err := t.instTranslateValType(p.Type)
 		if err != nil {

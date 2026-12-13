@@ -6,12 +6,14 @@ import (
 	"fmt"
 	"slices"
 
+	"github.com/kjanat/wacogo/internal/async"
+	"github.com/kjanat/wacogo/internal/canon"
 	"github.com/kjanat/wacogo/wasmparser"
 )
 
 // ComponentInstance is a live instance of a Component.
 // ComponentInstance is NOT safe for concurrent use from multiple goroutines.
-// The component model defines components as single-threaded with no reentrance.
+// WithAsync permits nested calls through the scheduler on the same thread.
 type ComponentInstance struct {
 	engine    *Engine
 	component *Component
@@ -23,7 +25,11 @@ type ComponentInstance struct {
 	// resources is the per-instance canonical-ABI resource table.
 	// Populated during instantiation.
 	resources *ResourceTable
+	// async is shared by this instance's lifts, lowerings and builtins. A
+	// nested instance gets its own waitables and task context.
+	async     *canon.AsyncState
 	entered   bool
+	transfers uint32
 	// activeOperations and refundPending are guarded by engine.lifecycleMu.
 	activeOperations uint32
 	refundPending    bool
@@ -171,6 +177,13 @@ func (i *ComponentInstance) ExportedType(name string) Type {
 // Enter with exactly one Exit; a failed Enter must not call Exit.
 // Enter and Exit are not safe for concurrent use. RunInComponent pairs them.
 func (i *ComponentInstance) Enter(ctx context.Context) error {
+	return i.enter(ctx, false)
+}
+
+// Only the canonical transfer adapter and resource destructors can nest their
+// entries, and only while running in the cooperative scheduler. Public entries
+// still use shared per-function scratch and must reject reentrance.
+func (i *ComponentInstance) enter(ctx context.Context, transfer bool) error {
 	i = i.runtimeOwner()
 	if i == nil {
 		return nil
@@ -178,11 +191,21 @@ func (i *ComponentInstance) Enter(ctx context.Context) error {
 	if i.poisoned != nil {
 		return fmt.Errorf("component instance unusable: %w", i.poisoned)
 	}
-	if i.entered {
-		return fmt.Errorf("cannot enter component instance (reentrance trap)")
+	if i.entered || i.transfers != 0 {
+		// Only one host call can be active, but a guest transfer can be
+		// parked while the host enters a different export to wake it up.
+		if i.async == nil || !i.canLeave || (transfer && async.FromContext(ctx) == nil) || (!transfer && i.entered) {
+			return fmt.Errorf("cannot enter component instance (reentrance trap)")
+		}
 	}
-	i.entered = true
-	i.beginOperation()
+	if err := i.beginOperation(transfer); err != nil {
+		return err
+	}
+	if transfer {
+		i.transfers++
+	} else {
+		i.entered = true
+	}
 	return nil
 }
 
@@ -202,7 +225,13 @@ func (i *ComponentInstance) finishCall() error {
 		return nil
 	}
 	i.entered = false
-	return i.endOperation()
+	return i.endOperation(false)
+}
+
+func (i *ComponentInstance) finishTransfer() error {
+	i = i.runtimeOwner()
+	i.transfers--
+	return i.endOperation(true)
 }
 
 // Poison marks the instance as unusable due to a trap. Subsequent Enter
@@ -295,8 +324,12 @@ func (i *ComponentInstance) Close(ctx context.Context) (err error) {
 	}
 	i.closed = true
 	i.Poison(fmt.Errorf("component instance closed"))
-	i.beginOperation()
-	defer finishTableCleanup(&err, i.endOperation)
+	stopScheduler := i.beginClose()
+	defer finishTableCleanup(&err, func() error { return i.endOperation(false) })
+	if stopScheduler {
+		// Unwind suspended tasks while the modules they use are still live.
+		i.async.Close()
+	}
 	owned := i.owned
 	i.owned = nil
 	var errs []error
