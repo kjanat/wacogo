@@ -85,5 +85,5 @@ jobs:
         run: |
           echo "${JAVASCRIPT}" > "${JS_TIMER_FILE}"
           go run ./examples/jsinterp "${JS_TIMER_FILE}" \
-            | tee "${$JS_EXAMPLE_OUT}"
-          grep -qx 'ready' "${$JS_EXAMPLE_OUT}"
+            | tee "${JS_EXAMPLE_OUT}"
+          grep -qx 'ready' "${JS_EXAMPLE_OUT}"
