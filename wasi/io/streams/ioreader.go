@@ -62,6 +62,7 @@ type IOReaderInputStream struct {
 	lastErr         atomic.Pointer[error]
 
 	consumerMu sync.Mutex
+	reserved   *readReservation // only the owner may advance the cursor
 	pumperWG   sync.WaitGroup
 }
 
@@ -193,17 +194,16 @@ func (s *IOReaderInputStream) availableNow() uint64 {
 }
 
 // readyForRead reports whether a non-blocking read would return data
-// or report a stream error. Closed streams are always ready.
+// or report a stream error. A reservation must be settled before a
+// competing consumer can observe the remaining bytes or EOF.
 func (s *IOReaderInputStream) readyForRead() bool {
-	// Read closed first so a true value implies tail is current.
-	if s.closed.Load() {
-		return true
-	}
-	return s.availableNow() > 0
+	s.consumerMu.Lock()
+	defer s.consumerMu.Unlock()
+	return s.stopReq.Load() || s.reserved == nil && (s.closed.Load() || s.availableNow() > 0)
 }
 
-// copyInto copies bytes from the buffer head and advances the read cursor.
-func (s *IOReaderInputStream) copyInto(out []byte) {
+// peek copies bytes without releasing them to the pumper for reuse.
+func (s *IOReaderInputStream) peek(out []byte) {
 	head := s.head.Load()
 	n := uint64(len(out))
 	startIdx := head % s.bufCap
@@ -214,7 +214,11 @@ func (s *IOReaderInputStream) copyInto(out []byte) {
 		copy(out[:first], s.buf[startIdx:])
 		copy(out[first:], s.buf[:n-first])
 	}
-	s.head.Store(head + n)
+}
+
+func (s *IOReaderInputStream) copyInto(out []byte) {
+	s.peek(out)
+	s.dropOut(uint64(len(out)))
 }
 
 // dropOut advances head by n without copying — used by Skip.
@@ -231,8 +235,10 @@ func (s *IOReaderInputStream) lockReadable(ctx context.Context, wait bool) (n ui
 		if s.stopReq.Load() {
 			return 0, true, nil
 		}
-		closed = s.closed.Load()
-		n = s.availableNow()
+		if s.reserved == nil {
+			closed = s.closed.Load()
+			n = s.availableNow()
+		}
 		if !wait || n > 0 || closed {
 			return n, closed, nil
 		}
@@ -244,6 +250,37 @@ func (s *IOReaderInputStream) lockReadable(ctx context.Context, wait bool) (n ui
 			return 0, false, ctx.Err()
 		case <-ready:
 		}
+	}
+}
+
+type readReservationKey struct{}
+
+type readReservation struct {
+	stream *IOReaderInputStream
+	n      uint64
+}
+
+// BeginRead returns a context for asynchronous ReadContext calls and a
+// callback that advances the shared cursor by the number of bytes delivered.
+// The caller must finish each successful read before starting another and
+// cancel the parent context before abandoning an in-flight read.
+func (s *IOReaderInputStream) BeginRead(ctx context.Context) (context.Context, func(int)) {
+	r := &readReservation{stream: s}
+	return context.WithValue(ctx, readReservationKey{}, r), func(n int) {
+		s.consumerMu.Lock()
+		if s.reserved != r {
+			s.consumerMu.Unlock()
+			return
+		}
+		s.reserved = nil
+		if n > 0 {
+			s.dropOut(min(uint64(n), r.n))
+			s.signal(s.wake)
+		}
+		// Readiness checks take consumerMu while subscriptionSet holds its
+		// own lock. Release consumerMu before waking the other readers.
+		s.consumerMu.Unlock()
+		s.subscriptions.notify()
 	}
 }
 
@@ -268,6 +305,12 @@ func (s *IOReaderInputStream) ReadContext(ctx context.Context, p []byte) (int, e
 		return 0, io.EOF
 	}
 	n = min(n, uint64(len(p)))
+	if r, ok := ctx.Value(readReservationKey{}).(*readReservation); ok && r.stream == s {
+		r.n = n
+		s.reserved = r
+		s.peek(p[:n])
+		return int(n), nil
+	}
 	s.copyInto(p[:n])
 	s.signal(s.wake)
 	return int(n), nil

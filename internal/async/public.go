@@ -75,6 +75,7 @@ func (r *Readable) Read(ctx context.Context, lift func(Buffer, uint32) (any, err
 				op := h.reader.start(1)
 				select {
 				case <-ctx.Done():
+					h.reader.cancelRead()
 					return nil, ctx.Err()
 				case <-op.done:
 				}

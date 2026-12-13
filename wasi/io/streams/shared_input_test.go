@@ -111,3 +111,66 @@ func TestSharedInputCancellationAndDrop(t *testing.T) {
 		}
 	})
 }
+
+// A pending Preview 3 read must not let other consumers skip ahead or
+// report EOF. Committing only part of its buffer releases the rest.
+func TestSharedInputReadReservation(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		s := NewIOReaderInputStream(nil, nil, bytes.NewReader([]byte("abcd")))
+		defer s.DestroyOrphan(t.Context())
+		synctest.Wait()
+		ctx, finish := s.BeginRead(t.Context())
+		buf := make([]byte, 3)
+		if n, err := s.ReadContext(ctx, buf); n != 3 || err != nil || string(buf) != "abc" {
+			t.Fatalf("reserve = %d, %v, %q", n, err, buf)
+		}
+		if result, err := s.Read(t.Context(), 4); err != nil {
+			t.Fatal(err)
+		} else if ok, present := result.(ResultListU8StreamErrorOk); !present || len(ok.Value) != 0 {
+			t.Fatalf("read moved past the reservation: %#v", result)
+		}
+		poll := inputPollable{stream: s}
+		a, b := poll.Done(), poll.Done()
+		select {
+		case <-a:
+			t.Fatal("reserved bytes made input ready")
+		case <-b:
+			t.Fatal("reserved bytes made input ready")
+		default:
+		}
+		finish(1)
+		<-a
+		<-b
+		if result, err := s.Read(t.Context(), 4); err != nil {
+			t.Fatal(err)
+		} else if ok, present := result.(ResultListU8StreamErrorOk); !present || string(ok.Value) != "bcd" {
+			t.Fatalf("partial commit read: %#v", result)
+		}
+	})
+}
+
+func TestSharedInputCancelledBeforeReservation(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		source := newBlockingReader(bytes.NewReader([]byte("abc")))
+		s := NewIOReaderInputStream(nil, nil, source)
+		defer s.DestroyOrphan(t.Context())
+		ctx, cancel := context.WithCancel(t.Context())
+		ctx, finish := s.BeginRead(ctx)
+		result := make(chan error, 1)
+		go func() {
+			_, err := s.ReadContext(ctx, make([]byte, 2))
+			result <- err
+		}()
+		synctest.Wait()
+		cancel()
+		finish(0)
+		source.Release()
+		if err := <-result; !errors.Is(err, context.Canceled) {
+			t.Fatalf("canceled read = %v", err)
+		}
+		res, err := s.BlockingRead(t.Context(), 3)
+		if ok, present := res.(ResultListU8StreamErrorOk); err != nil || !present || string(ok.Value) != "abc" {
+			t.Fatalf("read after cancellation = %#v, %v", res, err)
+		}
+	})
+}

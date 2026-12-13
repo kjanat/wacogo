@@ -81,12 +81,34 @@ type streamReader struct {
 	src     io.Reader
 	ctx     context.Context
 	cancel  context.CancelFunc
+	commit  func(int)
 	pending *byteOperation
 }
 
 func newStreamReader(src io.Reader) *streamReader {
 	ctx, cancel := context.WithCancel(context.Background())
-	return &streamReader{src: src, ctx: ctx, cancel: cancel}
+	r := &streamReader{src: src, ctx: ctx, cancel: cancel}
+	// Shared input can keep bytes in its own ring until delivery. A second
+	// consumer (including Preview 2 stdin) can then read any abandoned bytes.
+	if shared, ok := src.(interface {
+		ReadContext(context.Context, []byte) (int, error)
+		BeginRead(context.Context) (context.Context, func(int))
+	}); ok {
+		r.ctx, r.commit = shared.BeginRead(ctx)
+		release := r.commit
+		r.cancel = func() {
+			cancel()
+			release(0)
+		}
+	}
+	return r
+}
+
+func (r *streamReader) cancelRead() {
+	if r.commit != nil {
+		r.cancel()
+		*r = *newStreamReader(r.src)
+	}
 }
 
 func (r *streamReader) start(size int) *byteOperation {
@@ -118,6 +140,11 @@ func (r *streamReader) Read(p []byte) (int, error) {
 	op := r.start(len(p))
 	<-op.done
 	n := copy(p, op.data)
+	if r.commit != nil {
+		r.commit(n)
+		r.pending = nil
+		return n, op.err
+	}
 	op.data = op.data[n:]
 	if len(op.data) != 0 {
 		return n, nil

@@ -15,6 +15,7 @@ import (
 	"github.com/kjanat/wacogo/host"
 	"github.com/kjanat/wacogo/internal/async"
 	httptypes "github.com/kjanat/wacogo/wasi/http/types"
+	"github.com/kjanat/wacogo/wasi/io/streams"
 )
 
 func TestPreview3NoSocketCapability(t *testing.T) {
@@ -234,5 +235,46 @@ func TestPreview3WorldCloseReleasesStdin(t *testing.T) {
 		}
 	case <-time.After(5 * time.Second):
 		t.Fatal("World.Close did not release stdin")
+	}
+}
+
+// A canceled read relinquishes its claim immediately, even when the guest
+// keeps its stream and retries after a Preview 2 consumer advances stdin.
+func TestPreview3StdinCancelAndRetry(t *testing.T) {
+	ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
+	defer cancel()
+	input := streams.NewIOReaderInputStream(nil, nil, strings.NewReader("abc"))
+	defer input.DestroyOrphan(ctx)
+	var s async.Scheduler
+	defer s.Close()
+	source := pr46ObservedStdin{stdinReader{input}, make(chan int, 1)}
+	r, _, err := s.ReadViaStream(source)
+	if err != nil {
+		t.Fatal(err)
+	}
+	mem := &pr46Memory{data: make([]byte, 2)}
+	typ := async.TypeID(false, "u8")
+	start := func() {
+		t.Helper()
+		if n, err := s.Transfer(r, typ, false, mem.bytes(0, 2)); err != nil || n != pr46CopyBlocked {
+			t.Fatalf("start: %#x, %v", n, err)
+		}
+	}
+	start()
+	select {
+	case <-source.consumed:
+	case <-ctx.Done():
+		t.Fatal(ctx.Err())
+	}
+	if n, err := s.Cancel(r, typ, false); n != 2 || err != nil {
+		t.Fatalf("cancel: %#x, %v", n, err)
+	}
+	res, err := input.Read(ctx, 1)
+	if ok, present := res.(streams.ResultListU8StreamErrorOk); err != nil || !present || string(ok.Value) != "a" {
+		t.Fatalf("read after cancellation = %#v, %v", res, err)
+	}
+	start()
+	if n, err := s.Await(ctx, r); err != nil || n != 0x20 || string(mem.data) != "bc" {
+		t.Fatalf("retry: %#x, %v, %q", n, err, mem.data)
 	}
 }

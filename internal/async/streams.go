@@ -342,6 +342,7 @@ func (s *Scheduler) Cancel(handle uint32, typeIndex PayloadID, write bool) (uint
 		}
 		s.jobs = slices.DeleteFunc(s.jobs, func(job *streamJob) bool { return e.job == job })
 		e.job = nil
+		e.peer.host.reader.cancelRead()
 	}
 	return e.finish(true), nil
 }
