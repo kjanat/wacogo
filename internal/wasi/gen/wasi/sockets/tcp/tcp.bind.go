@@ -518,6 +518,22 @@ func lowerMemListU8(ctx context.Context, caller, callee *host.CallContext, h *ho
 	return nil
 }
 
+func normalizeNetworkIpSocketAddress(v network.IpSocketAddress) network.IpSocketAddress {
+	switch p := v.(type) {
+	case *network.IpSocketAddressIpv4:
+		if p != nil {
+			return *p
+		}
+	case *network.IpSocketAddressIpv6:
+		if p != nil {
+			return *p
+		}
+	default:
+		return v
+	}
+	return nil
+}
+
 func toGoFlatNetworkIpSocketAddress(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, stack []uint64) (network.IpSocketAddress, error) {
 	varT_ := ty.(wacogo.TypeVariant)
 	_ = varT_
@@ -574,19 +590,7 @@ func toGoMemNetworkIpSocketAddress(ctx context.Context, cc *host.CallContext, h 
 }
 
 func fromGoFlatNetworkIpSocketAddress(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, stack []uint64, v network.IpSocketAddress) error {
-	switch p_ := v.(type) {
-	case *network.IpSocketAddressIpv4:
-		if p_ == nil {
-			return fmt.Errorf("nil variant case")
-		}
-		v = *p_
-	case *network.IpSocketAddressIpv6:
-		if p_ == nil {
-			return fmt.Errorf("nil variant case")
-		}
-		v = *p_
-	}
-	switch x := v.(type) {
+	switch x := normalizeNetworkIpSocketAddress(v).(type) {
 	case network.IpSocketAddressIpv4:
 		stack[0] = 0
 		if err_ := fromGoFlatNetworkIpv4SocketAddress(ctx, cc, h, stack[1:6], x.Value); err_ != nil {
@@ -610,19 +614,7 @@ func fromGoFlatNetworkIpSocketAddress(ctx context.Context, cc *host.CallContext,
 }
 
 func fromGoMemNetworkIpSocketAddress(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ptr uint32, v network.IpSocketAddress) error {
-	switch p_ := v.(type) {
-	case *network.IpSocketAddressIpv4:
-		if p_ == nil {
-			return fmt.Errorf("nil variant case")
-		}
-		v = *p_
-	case *network.IpSocketAddressIpv6:
-		if p_ == nil {
-			return fmt.Errorf("nil variant case")
-		}
-		v = *p_
-	}
-	switch x := v.(type) {
+	switch x := normalizeNetworkIpSocketAddress(v).(type) {
 	case network.IpSocketAddressIpv4:
 		if ok_ := cc.Memory().WriteByte(ptr, uint8(0)); !ok_ {
 			return fmt.Errorf("wacogo/witgen: fromGoMemNetworkIpSocketAddress: discriminant: bad memory write")
@@ -701,19 +693,7 @@ func liftMemNetworkIpSocketAddress(ctx context.Context, caller, callee *host.Cal
 func lowerFlatNetworkIpSocketAddress(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, stack []uint64, v network.IpSocketAddress) error {
 	varT_ := ty.(wacogo.TypeVariant)
 	_ = varT_
-	switch p_ := v.(type) {
-	case *network.IpSocketAddressIpv4:
-		if p_ == nil {
-			return fmt.Errorf("nil variant case")
-		}
-		v = *p_
-	case *network.IpSocketAddressIpv6:
-		if p_ == nil {
-			return fmt.Errorf("nil variant case")
-		}
-		v = *p_
-	}
-	switch x := v.(type) {
+	switch x := normalizeNetworkIpSocketAddress(v).(type) {
 	case network.IpSocketAddressIpv4:
 		stack[0] = 0
 		if err_ := lowerFlatNetworkIpv4SocketAddress(ctx, caller, callee, h, varT_.Cases[0].Payload, stack[1:6], x.Value); err_ != nil {
@@ -739,19 +719,7 @@ func lowerFlatNetworkIpSocketAddress(ctx context.Context, caller, callee *host.C
 func lowerMemNetworkIpSocketAddress(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, ptr uint32, v network.IpSocketAddress) error {
 	varT_ := ty.(wacogo.TypeVariant)
 	_ = varT_
-	switch p_ := v.(type) {
-	case *network.IpSocketAddressIpv4:
-		if p_ == nil {
-			return fmt.Errorf("nil variant case")
-		}
-		v = *p_
-	case *network.IpSocketAddressIpv6:
-		if p_ == nil {
-			return fmt.Errorf("nil variant case")
-		}
-		v = *p_
-	}
-	switch x := v.(type) {
+	switch x := normalizeNetworkIpSocketAddress(v).(type) {
 	case network.IpSocketAddressIpv4:
 		if ok_ := callee.Memory().WriteByte(ptr, uint8(0)); !ok_ {
 			return fmt.Errorf("wacogo/witgen: lowerMemNetworkIpSocketAddress: discriminant: bad memory write")
@@ -1348,6 +1316,22 @@ func lowerMemNetworkTupleU8U8U8U8(ctx context.Context, caller, callee *host.Call
 	return nil
 }
 
+func normalizeResultBoolNetworkErrorCode(v ResultBoolNetworkErrorCode) ResultBoolNetworkErrorCode {
+	switch p := v.(type) {
+	case *ResultBoolNetworkErrorCodeOk:
+		if p != nil {
+			return *p
+		}
+	case *ResultBoolNetworkErrorCodeErr:
+		if p != nil {
+			return *p
+		}
+	default:
+		return v
+	}
+	return nil
+}
+
 func toGoFlatResultBoolNetworkErrorCode(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, stack []uint64) (ResultBoolNetworkErrorCode, error) {
 	resT_ := ty.(wacogo.TypeResult)
 	_ = resT_
@@ -1396,19 +1380,7 @@ func toGoMemResultBoolNetworkErrorCode(ctx context.Context, cc *host.CallContext
 }
 
 func fromGoFlatResultBoolNetworkErrorCode(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, stack []uint64, v ResultBoolNetworkErrorCode) error {
-	switch p_ := v.(type) {
-	case *ResultBoolNetworkErrorCodeOk:
-		if p_ == nil {
-			return fmt.Errorf("nil variant case")
-		}
-		v = *p_
-	case *ResultBoolNetworkErrorCodeErr:
-		if p_ == nil {
-			return fmt.Errorf("nil variant case")
-		}
-		v = *p_
-	}
-	switch x := v.(type) {
+	switch x := normalizeResultBoolNetworkErrorCode(v).(type) {
 	case ResultBoolNetworkErrorCodeOk:
 		stack[0] = 0
 		stack[1] = func() uint64 {
@@ -1427,19 +1399,7 @@ func fromGoFlatResultBoolNetworkErrorCode(ctx context.Context, cc *host.CallCont
 }
 
 func fromGoMemResultBoolNetworkErrorCode(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ptr uint32, v ResultBoolNetworkErrorCode) error {
-	switch p_ := v.(type) {
-	case *ResultBoolNetworkErrorCodeOk:
-		if p_ == nil {
-			return fmt.Errorf("nil variant case")
-		}
-		v = *p_
-	case *ResultBoolNetworkErrorCodeErr:
-		if p_ == nil {
-			return fmt.Errorf("nil variant case")
-		}
-		v = *p_
-	}
-	switch x := v.(type) {
+	switch x := normalizeResultBoolNetworkErrorCode(v).(type) {
 	case ResultBoolNetworkErrorCodeOk:
 		if ok_ := cc.Memory().WriteByte(ptr, 0); !ok_ {
 			return fmt.Errorf("wacogo/witgen: fromGoMemResultBoolNetworkErrorCode: discriminant: bad memory write")
@@ -1515,19 +1475,7 @@ func liftMemResultBoolNetworkErrorCode(ctx context.Context, caller, callee *host
 func lowerFlatResultBoolNetworkErrorCode(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, stack []uint64, v ResultBoolNetworkErrorCode) error {
 	resT_ := ty.(wacogo.TypeResult)
 	_ = resT_
-	switch p_ := v.(type) {
-	case *ResultBoolNetworkErrorCodeOk:
-		if p_ == nil {
-			return fmt.Errorf("nil variant case")
-		}
-		v = *p_
-	case *ResultBoolNetworkErrorCodeErr:
-		if p_ == nil {
-			return fmt.Errorf("nil variant case")
-		}
-		v = *p_
-	}
-	switch x := v.(type) {
+	switch x := normalizeResultBoolNetworkErrorCode(v).(type) {
 	case ResultBoolNetworkErrorCodeOk:
 		stack[0] = 0
 		stack[1] = func() uint64 {
@@ -1548,19 +1496,7 @@ func lowerFlatResultBoolNetworkErrorCode(ctx context.Context, caller, callee *ho
 func lowerMemResultBoolNetworkErrorCode(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, ptr uint32, v ResultBoolNetworkErrorCode) error {
 	resT_ := ty.(wacogo.TypeResult)
 	_ = resT_
-	switch p_ := v.(type) {
-	case *ResultBoolNetworkErrorCodeOk:
-		if p_ == nil {
-			return fmt.Errorf("nil variant case")
-		}
-		v = *p_
-	case *ResultBoolNetworkErrorCodeErr:
-		if p_ == nil {
-			return fmt.Errorf("nil variant case")
-		}
-		v = *p_
-	}
-	switch x := v.(type) {
+	switch x := normalizeResultBoolNetworkErrorCode(v).(type) {
 	case ResultBoolNetworkErrorCodeOk:
 		if ok_ := callee.Memory().WriteByte(ptr, 0); !ok_ {
 			return fmt.Errorf("wacogo/witgen: lowerMemResultBoolNetworkErrorCode: discriminant: bad memory write")
@@ -1582,6 +1518,22 @@ func lowerMemResultBoolNetworkErrorCode(ctx context.Context, caller, callee *hos
 		}
 	default:
 		return fmt.Errorf("wacogo/witgen: lowerMemResultBoolNetworkErrorCode: unknown result case")
+	}
+	return nil
+}
+
+func normalizeResultNetworkIpSocketAddressNetworkErrorCode(v ResultNetworkIpSocketAddressNetworkErrorCode) ResultNetworkIpSocketAddressNetworkErrorCode {
+	switch p := v.(type) {
+	case *ResultNetworkIpSocketAddressNetworkErrorCodeOk:
+		if p != nil {
+			return *p
+		}
+	case *ResultNetworkIpSocketAddressNetworkErrorCodeErr:
+		if p != nil {
+			return *p
+		}
+	default:
+		return v
 	}
 	return nil
 }
@@ -1638,19 +1590,7 @@ func toGoMemResultNetworkIpSocketAddressNetworkErrorCode(ctx context.Context, cc
 }
 
 func fromGoFlatResultNetworkIpSocketAddressNetworkErrorCode(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, stack []uint64, v ResultNetworkIpSocketAddressNetworkErrorCode) error {
-	switch p_ := v.(type) {
-	case *ResultNetworkIpSocketAddressNetworkErrorCodeOk:
-		if p_ == nil {
-			return fmt.Errorf("nil variant case")
-		}
-		v = *p_
-	case *ResultNetworkIpSocketAddressNetworkErrorCodeErr:
-		if p_ == nil {
-			return fmt.Errorf("nil variant case")
-		}
-		v = *p_
-	}
-	switch x := v.(type) {
+	switch x := normalizeResultNetworkIpSocketAddressNetworkErrorCode(v).(type) {
 	case ResultNetworkIpSocketAddressNetworkErrorCodeOk:
 		stack[0] = 0
 		if err_ := fromGoFlatNetworkIpSocketAddress(ctx, cc, h, stack[1:13], x.Value); err_ != nil {
@@ -1677,19 +1617,7 @@ func fromGoFlatResultNetworkIpSocketAddressNetworkErrorCode(ctx context.Context,
 }
 
 func fromGoMemResultNetworkIpSocketAddressNetworkErrorCode(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ptr uint32, v ResultNetworkIpSocketAddressNetworkErrorCode) error {
-	switch p_ := v.(type) {
-	case *ResultNetworkIpSocketAddressNetworkErrorCodeOk:
-		if p_ == nil {
-			return fmt.Errorf("nil variant case")
-		}
-		v = *p_
-	case *ResultNetworkIpSocketAddressNetworkErrorCodeErr:
-		if p_ == nil {
-			return fmt.Errorf("nil variant case")
-		}
-		v = *p_
-	}
-	switch x := v.(type) {
+	switch x := normalizeResultNetworkIpSocketAddressNetworkErrorCode(v).(type) {
 	case ResultNetworkIpSocketAddressNetworkErrorCodeOk:
 		if ok_ := cc.Memory().WriteByte(ptr, 0); !ok_ {
 			return fmt.Errorf("wacogo/witgen: fromGoMemResultNetworkIpSocketAddressNetworkErrorCode: discriminant: bad memory write")
@@ -1764,19 +1692,7 @@ func liftMemResultNetworkIpSocketAddressNetworkErrorCode(ctx context.Context, ca
 func lowerFlatResultNetworkIpSocketAddressNetworkErrorCode(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, stack []uint64, v ResultNetworkIpSocketAddressNetworkErrorCode) error {
 	resT_ := ty.(wacogo.TypeResult)
 	_ = resT_
-	switch p_ := v.(type) {
-	case *ResultNetworkIpSocketAddressNetworkErrorCodeOk:
-		if p_ == nil {
-			return fmt.Errorf("nil variant case")
-		}
-		v = *p_
-	case *ResultNetworkIpSocketAddressNetworkErrorCodeErr:
-		if p_ == nil {
-			return fmt.Errorf("nil variant case")
-		}
-		v = *p_
-	}
-	switch x := v.(type) {
+	switch x := normalizeResultNetworkIpSocketAddressNetworkErrorCode(v).(type) {
 	case ResultNetworkIpSocketAddressNetworkErrorCodeOk:
 		stack[0] = 0
 		if err_ := lowerFlatNetworkIpSocketAddress(ctx, caller, callee, h, resT_.Ok, stack[1:13], x.Value); err_ != nil {
@@ -1805,19 +1721,7 @@ func lowerFlatResultNetworkIpSocketAddressNetworkErrorCode(ctx context.Context, 
 func lowerMemResultNetworkIpSocketAddressNetworkErrorCode(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, ptr uint32, v ResultNetworkIpSocketAddressNetworkErrorCode) error {
 	resT_ := ty.(wacogo.TypeResult)
 	_ = resT_
-	switch p_ := v.(type) {
-	case *ResultNetworkIpSocketAddressNetworkErrorCodeOk:
-		if p_ == nil {
-			return fmt.Errorf("nil variant case")
-		}
-		v = *p_
-	case *ResultNetworkIpSocketAddressNetworkErrorCodeErr:
-		if p_ == nil {
-			return fmt.Errorf("nil variant case")
-		}
-		v = *p_
-	}
-	switch x := v.(type) {
+	switch x := normalizeResultNetworkIpSocketAddressNetworkErrorCode(v).(type) {
 	case ResultNetworkIpSocketAddressNetworkErrorCodeOk:
 		if ok_ := callee.Memory().WriteByte(ptr, 0); !ok_ {
 			return fmt.Errorf("wacogo/witgen: lowerMemResultNetworkIpSocketAddressNetworkErrorCode: discriminant: bad memory write")
@@ -1834,6 +1738,22 @@ func lowerMemResultNetworkIpSocketAddressNetworkErrorCode(ctx context.Context, c
 		}
 	default:
 		return fmt.Errorf("wacogo/witgen: lowerMemResultNetworkIpSocketAddressNetworkErrorCode: unknown result case")
+	}
+	return nil
+}
+
+func normalizeResultTupleInputStreamOutputStreamNetworkErrorCode(v ResultTupleInputStreamOutputStreamNetworkErrorCode) ResultTupleInputStreamOutputStreamNetworkErrorCode {
+	switch p := v.(type) {
+	case *ResultTupleInputStreamOutputStreamNetworkErrorCodeOk:
+		if p != nil {
+			return *p
+		}
+	case *ResultTupleInputStreamOutputStreamNetworkErrorCodeErr:
+		if p != nil {
+			return *p
+		}
+	default:
+		return v
 	}
 	return nil
 }
@@ -1890,19 +1810,7 @@ func toGoMemResultTupleInputStreamOutputStreamNetworkErrorCode(ctx context.Conte
 }
 
 func fromGoFlatResultTupleInputStreamOutputStreamNetworkErrorCode(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, stack []uint64, v ResultTupleInputStreamOutputStreamNetworkErrorCode) error {
-	switch p_ := v.(type) {
-	case *ResultTupleInputStreamOutputStreamNetworkErrorCodeOk:
-		if p_ == nil {
-			return fmt.Errorf("nil variant case")
-		}
-		v = *p_
-	case *ResultTupleInputStreamOutputStreamNetworkErrorCodeErr:
-		if p_ == nil {
-			return fmt.Errorf("nil variant case")
-		}
-		v = *p_
-	}
-	switch x := v.(type) {
+	switch x := normalizeResultTupleInputStreamOutputStreamNetworkErrorCode(v).(type) {
 	case ResultTupleInputStreamOutputStreamNetworkErrorCodeOk:
 		stack[0] = 0
 		if err_ := fromGoFlatTupleInputStreamOutputStream(ctx, cc, h, stack[1:3], x.Value); err_ != nil {
@@ -1919,19 +1827,7 @@ func fromGoFlatResultTupleInputStreamOutputStreamNetworkErrorCode(ctx context.Co
 }
 
 func fromGoMemResultTupleInputStreamOutputStreamNetworkErrorCode(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ptr uint32, v ResultTupleInputStreamOutputStreamNetworkErrorCode) error {
-	switch p_ := v.(type) {
-	case *ResultTupleInputStreamOutputStreamNetworkErrorCodeOk:
-		if p_ == nil {
-			return fmt.Errorf("nil variant case")
-		}
-		v = *p_
-	case *ResultTupleInputStreamOutputStreamNetworkErrorCodeErr:
-		if p_ == nil {
-			return fmt.Errorf("nil variant case")
-		}
-		v = *p_
-	}
-	switch x := v.(type) {
+	switch x := normalizeResultTupleInputStreamOutputStreamNetworkErrorCode(v).(type) {
 	case ResultTupleInputStreamOutputStreamNetworkErrorCodeOk:
 		if ok_ := cc.Memory().WriteByte(ptr, 0); !ok_ {
 			return fmt.Errorf("wacogo/witgen: fromGoMemResultTupleInputStreamOutputStreamNetworkErrorCode: discriminant: bad memory write")
@@ -2006,19 +1902,7 @@ func liftMemResultTupleInputStreamOutputStreamNetworkErrorCode(ctx context.Conte
 func lowerFlatResultTupleInputStreamOutputStreamNetworkErrorCode(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, stack []uint64, v ResultTupleInputStreamOutputStreamNetworkErrorCode) error {
 	resT_ := ty.(wacogo.TypeResult)
 	_ = resT_
-	switch p_ := v.(type) {
-	case *ResultTupleInputStreamOutputStreamNetworkErrorCodeOk:
-		if p_ == nil {
-			return fmt.Errorf("nil variant case")
-		}
-		v = *p_
-	case *ResultTupleInputStreamOutputStreamNetworkErrorCodeErr:
-		if p_ == nil {
-			return fmt.Errorf("nil variant case")
-		}
-		v = *p_
-	}
-	switch x := v.(type) {
+	switch x := normalizeResultTupleInputStreamOutputStreamNetworkErrorCode(v).(type) {
 	case ResultTupleInputStreamOutputStreamNetworkErrorCodeOk:
 		stack[0] = 0
 		if err_ := lowerFlatTupleInputStreamOutputStream(ctx, caller, callee, h, resT_.Ok, stack[1:3], x.Value); err_ != nil {
@@ -2037,19 +1921,7 @@ func lowerFlatResultTupleInputStreamOutputStreamNetworkErrorCode(ctx context.Con
 func lowerMemResultTupleInputStreamOutputStreamNetworkErrorCode(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, ptr uint32, v ResultTupleInputStreamOutputStreamNetworkErrorCode) error {
 	resT_ := ty.(wacogo.TypeResult)
 	_ = resT_
-	switch p_ := v.(type) {
-	case *ResultTupleInputStreamOutputStreamNetworkErrorCodeOk:
-		if p_ == nil {
-			return fmt.Errorf("nil variant case")
-		}
-		v = *p_
-	case *ResultTupleInputStreamOutputStreamNetworkErrorCodeErr:
-		if p_ == nil {
-			return fmt.Errorf("nil variant case")
-		}
-		v = *p_
-	}
-	switch x := v.(type) {
+	switch x := normalizeResultTupleInputStreamOutputStreamNetworkErrorCode(v).(type) {
 	case ResultTupleInputStreamOutputStreamNetworkErrorCodeOk:
 		if ok_ := callee.Memory().WriteByte(ptr, 0); !ok_ {
 			return fmt.Errorf("wacogo/witgen: lowerMemResultTupleInputStreamOutputStreamNetworkErrorCode: discriminant: bad memory write")
@@ -2066,6 +1938,22 @@ func lowerMemResultTupleInputStreamOutputStreamNetworkErrorCode(ctx context.Cont
 		}
 	default:
 		return fmt.Errorf("wacogo/witgen: lowerMemResultTupleInputStreamOutputStreamNetworkErrorCode: unknown result case")
+	}
+	return nil
+}
+
+func normalizeResultTupleTcpSocketInputStreamOutputStreamNetworkErrorCode(v ResultTupleTcpSocketInputStreamOutputStreamNetworkErrorCode) ResultTupleTcpSocketInputStreamOutputStreamNetworkErrorCode {
+	switch p := v.(type) {
+	case *ResultTupleTcpSocketInputStreamOutputStreamNetworkErrorCodeOk:
+		if p != nil {
+			return *p
+		}
+	case *ResultTupleTcpSocketInputStreamOutputStreamNetworkErrorCodeErr:
+		if p != nil {
+			return *p
+		}
+	default:
+		return v
 	}
 	return nil
 }
@@ -2122,19 +2010,7 @@ func toGoMemResultTupleTcpSocketInputStreamOutputStreamNetworkErrorCode(ctx cont
 }
 
 func fromGoFlatResultTupleTcpSocketInputStreamOutputStreamNetworkErrorCode(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, stack []uint64, v ResultTupleTcpSocketInputStreamOutputStreamNetworkErrorCode) error {
-	switch p_ := v.(type) {
-	case *ResultTupleTcpSocketInputStreamOutputStreamNetworkErrorCodeOk:
-		if p_ == nil {
-			return fmt.Errorf("nil variant case")
-		}
-		v = *p_
-	case *ResultTupleTcpSocketInputStreamOutputStreamNetworkErrorCodeErr:
-		if p_ == nil {
-			return fmt.Errorf("nil variant case")
-		}
-		v = *p_
-	}
-	switch x := v.(type) {
+	switch x := normalizeResultTupleTcpSocketInputStreamOutputStreamNetworkErrorCode(v).(type) {
 	case ResultTupleTcpSocketInputStreamOutputStreamNetworkErrorCodeOk:
 		stack[0] = 0
 		if err_ := fromGoFlatTupleTcpSocketInputStreamOutputStream(ctx, cc, h, stack[1:4], x.Value); err_ != nil {
@@ -2152,19 +2028,7 @@ func fromGoFlatResultTupleTcpSocketInputStreamOutputStreamNetworkErrorCode(ctx c
 }
 
 func fromGoMemResultTupleTcpSocketInputStreamOutputStreamNetworkErrorCode(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ptr uint32, v ResultTupleTcpSocketInputStreamOutputStreamNetworkErrorCode) error {
-	switch p_ := v.(type) {
-	case *ResultTupleTcpSocketInputStreamOutputStreamNetworkErrorCodeOk:
-		if p_ == nil {
-			return fmt.Errorf("nil variant case")
-		}
-		v = *p_
-	case *ResultTupleTcpSocketInputStreamOutputStreamNetworkErrorCodeErr:
-		if p_ == nil {
-			return fmt.Errorf("nil variant case")
-		}
-		v = *p_
-	}
-	switch x := v.(type) {
+	switch x := normalizeResultTupleTcpSocketInputStreamOutputStreamNetworkErrorCode(v).(type) {
 	case ResultTupleTcpSocketInputStreamOutputStreamNetworkErrorCodeOk:
 		if ok_ := cc.Memory().WriteByte(ptr, 0); !ok_ {
 			return fmt.Errorf("wacogo/witgen: fromGoMemResultTupleTcpSocketInputStreamOutputStreamNetworkErrorCode: discriminant: bad memory write")
@@ -2239,19 +2103,7 @@ func liftMemResultTupleTcpSocketInputStreamOutputStreamNetworkErrorCode(ctx cont
 func lowerFlatResultTupleTcpSocketInputStreamOutputStreamNetworkErrorCode(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, stack []uint64, v ResultTupleTcpSocketInputStreamOutputStreamNetworkErrorCode) error {
 	resT_ := ty.(wacogo.TypeResult)
 	_ = resT_
-	switch p_ := v.(type) {
-	case *ResultTupleTcpSocketInputStreamOutputStreamNetworkErrorCodeOk:
-		if p_ == nil {
-			return fmt.Errorf("nil variant case")
-		}
-		v = *p_
-	case *ResultTupleTcpSocketInputStreamOutputStreamNetworkErrorCodeErr:
-		if p_ == nil {
-			return fmt.Errorf("nil variant case")
-		}
-		v = *p_
-	}
-	switch x := v.(type) {
+	switch x := normalizeResultTupleTcpSocketInputStreamOutputStreamNetworkErrorCode(v).(type) {
 	case ResultTupleTcpSocketInputStreamOutputStreamNetworkErrorCodeOk:
 		stack[0] = 0
 		if err_ := lowerFlatTupleTcpSocketInputStreamOutputStream(ctx, caller, callee, h, resT_.Ok, stack[1:4], x.Value); err_ != nil {
@@ -2271,19 +2123,7 @@ func lowerFlatResultTupleTcpSocketInputStreamOutputStreamNetworkErrorCode(ctx co
 func lowerMemResultTupleTcpSocketInputStreamOutputStreamNetworkErrorCode(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, ptr uint32, v ResultTupleTcpSocketInputStreamOutputStreamNetworkErrorCode) error {
 	resT_ := ty.(wacogo.TypeResult)
 	_ = resT_
-	switch p_ := v.(type) {
-	case *ResultTupleTcpSocketInputStreamOutputStreamNetworkErrorCodeOk:
-		if p_ == nil {
-			return fmt.Errorf("nil variant case")
-		}
-		v = *p_
-	case *ResultTupleTcpSocketInputStreamOutputStreamNetworkErrorCodeErr:
-		if p_ == nil {
-			return fmt.Errorf("nil variant case")
-		}
-		v = *p_
-	}
-	switch x := v.(type) {
+	switch x := normalizeResultTupleTcpSocketInputStreamOutputStreamNetworkErrorCode(v).(type) {
 	case ResultTupleTcpSocketInputStreamOutputStreamNetworkErrorCodeOk:
 		if ok_ := callee.Memory().WriteByte(ptr, 0); !ok_ {
 			return fmt.Errorf("wacogo/witgen: lowerMemResultTupleTcpSocketInputStreamOutputStreamNetworkErrorCode: discriminant: bad memory write")
@@ -2300,6 +2140,22 @@ func lowerMemResultTupleTcpSocketInputStreamOutputStreamNetworkErrorCode(ctx con
 		}
 	default:
 		return fmt.Errorf("wacogo/witgen: lowerMemResultTupleTcpSocketInputStreamOutputStreamNetworkErrorCode: unknown result case")
+	}
+	return nil
+}
+
+func normalizeResultU32NetworkErrorCode(v ResultU32NetworkErrorCode) ResultU32NetworkErrorCode {
+	switch p := v.(type) {
+	case *ResultU32NetworkErrorCodeOk:
+		if p != nil {
+			return *p
+		}
+	case *ResultU32NetworkErrorCodeErr:
+		if p != nil {
+			return *p
+		}
+	default:
+		return v
 	}
 	return nil
 }
@@ -2352,19 +2208,7 @@ func toGoMemResultU32NetworkErrorCode(ctx context.Context, cc *host.CallContext,
 }
 
 func fromGoFlatResultU32NetworkErrorCode(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, stack []uint64, v ResultU32NetworkErrorCode) error {
-	switch p_ := v.(type) {
-	case *ResultU32NetworkErrorCodeOk:
-		if p_ == nil {
-			return fmt.Errorf("nil variant case")
-		}
-		v = *p_
-	case *ResultU32NetworkErrorCodeErr:
-		if p_ == nil {
-			return fmt.Errorf("nil variant case")
-		}
-		v = *p_
-	}
-	switch x := v.(type) {
+	switch x := normalizeResultU32NetworkErrorCode(v).(type) {
 	case ResultU32NetworkErrorCodeOk:
 		stack[0] = 0
 		stack[1] = uint64(x.Value)
@@ -2378,19 +2222,7 @@ func fromGoFlatResultU32NetworkErrorCode(ctx context.Context, cc *host.CallConte
 }
 
 func fromGoMemResultU32NetworkErrorCode(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ptr uint32, v ResultU32NetworkErrorCode) error {
-	switch p_ := v.(type) {
-	case *ResultU32NetworkErrorCodeOk:
-		if p_ == nil {
-			return fmt.Errorf("nil variant case")
-		}
-		v = *p_
-	case *ResultU32NetworkErrorCodeErr:
-		if p_ == nil {
-			return fmt.Errorf("nil variant case")
-		}
-		v = *p_
-	}
-	switch x := v.(type) {
+	switch x := normalizeResultU32NetworkErrorCode(v).(type) {
 	case ResultU32NetworkErrorCodeOk:
 		if ok_ := cc.Memory().WriteByte(ptr, 0); !ok_ {
 			return fmt.Errorf("wacogo/witgen: fromGoMemResultU32NetworkErrorCode: discriminant: bad memory write")
@@ -2461,19 +2293,7 @@ func liftMemResultU32NetworkErrorCode(ctx context.Context, caller, callee *host.
 func lowerFlatResultU32NetworkErrorCode(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, stack []uint64, v ResultU32NetworkErrorCode) error {
 	resT_ := ty.(wacogo.TypeResult)
 	_ = resT_
-	switch p_ := v.(type) {
-	case *ResultU32NetworkErrorCodeOk:
-		if p_ == nil {
-			return fmt.Errorf("nil variant case")
-		}
-		v = *p_
-	case *ResultU32NetworkErrorCodeErr:
-		if p_ == nil {
-			return fmt.Errorf("nil variant case")
-		}
-		v = *p_
-	}
-	switch x := v.(type) {
+	switch x := normalizeResultU32NetworkErrorCode(v).(type) {
 	case ResultU32NetworkErrorCodeOk:
 		stack[0] = 0
 		stack[1] = uint64(x.Value)
@@ -2489,19 +2309,7 @@ func lowerFlatResultU32NetworkErrorCode(ctx context.Context, caller, callee *hos
 func lowerMemResultU32NetworkErrorCode(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, ptr uint32, v ResultU32NetworkErrorCode) error {
 	resT_ := ty.(wacogo.TypeResult)
 	_ = resT_
-	switch p_ := v.(type) {
-	case *ResultU32NetworkErrorCodeOk:
-		if p_ == nil {
-			return fmt.Errorf("nil variant case")
-		}
-		v = *p_
-	case *ResultU32NetworkErrorCodeErr:
-		if p_ == nil {
-			return fmt.Errorf("nil variant case")
-		}
-		v = *p_
-	}
-	switch x := v.(type) {
+	switch x := normalizeResultU32NetworkErrorCode(v).(type) {
 	case ResultU32NetworkErrorCodeOk:
 		if ok_ := callee.Memory().WriteByte(ptr, 0); !ok_ {
 			return fmt.Errorf("wacogo/witgen: lowerMemResultU32NetworkErrorCode: discriminant: bad memory write")
@@ -2518,6 +2326,22 @@ func lowerMemResultU32NetworkErrorCode(ctx context.Context, caller, callee *host
 		}
 	default:
 		return fmt.Errorf("wacogo/witgen: lowerMemResultU32NetworkErrorCode: unknown result case")
+	}
+	return nil
+}
+
+func normalizeResultU64NetworkErrorCode(v ResultU64NetworkErrorCode) ResultU64NetworkErrorCode {
+	switch p := v.(type) {
+	case *ResultU64NetworkErrorCodeOk:
+		if p != nil {
+			return *p
+		}
+	case *ResultU64NetworkErrorCodeErr:
+		if p != nil {
+			return *p
+		}
+	default:
+		return v
 	}
 	return nil
 }
@@ -2570,19 +2394,7 @@ func toGoMemResultU64NetworkErrorCode(ctx context.Context, cc *host.CallContext,
 }
 
 func fromGoFlatResultU64NetworkErrorCode(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, stack []uint64, v ResultU64NetworkErrorCode) error {
-	switch p_ := v.(type) {
-	case *ResultU64NetworkErrorCodeOk:
-		if p_ == nil {
-			return fmt.Errorf("nil variant case")
-		}
-		v = *p_
-	case *ResultU64NetworkErrorCodeErr:
-		if p_ == nil {
-			return fmt.Errorf("nil variant case")
-		}
-		v = *p_
-	}
-	switch x := v.(type) {
+	switch x := normalizeResultU64NetworkErrorCode(v).(type) {
 	case ResultU64NetworkErrorCodeOk:
 		stack[0] = 0
 		stack[1] = x.Value
@@ -2596,19 +2408,7 @@ func fromGoFlatResultU64NetworkErrorCode(ctx context.Context, cc *host.CallConte
 }
 
 func fromGoMemResultU64NetworkErrorCode(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ptr uint32, v ResultU64NetworkErrorCode) error {
-	switch p_ := v.(type) {
-	case *ResultU64NetworkErrorCodeOk:
-		if p_ == nil {
-			return fmt.Errorf("nil variant case")
-		}
-		v = *p_
-	case *ResultU64NetworkErrorCodeErr:
-		if p_ == nil {
-			return fmt.Errorf("nil variant case")
-		}
-		v = *p_
-	}
-	switch x := v.(type) {
+	switch x := normalizeResultU64NetworkErrorCode(v).(type) {
 	case ResultU64NetworkErrorCodeOk:
 		if ok_ := cc.Memory().WriteByte(ptr, 0); !ok_ {
 			return fmt.Errorf("wacogo/witgen: fromGoMemResultU64NetworkErrorCode: discriminant: bad memory write")
@@ -2679,19 +2479,7 @@ func liftMemResultU64NetworkErrorCode(ctx context.Context, caller, callee *host.
 func lowerFlatResultU64NetworkErrorCode(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, stack []uint64, v ResultU64NetworkErrorCode) error {
 	resT_ := ty.(wacogo.TypeResult)
 	_ = resT_
-	switch p_ := v.(type) {
-	case *ResultU64NetworkErrorCodeOk:
-		if p_ == nil {
-			return fmt.Errorf("nil variant case")
-		}
-		v = *p_
-	case *ResultU64NetworkErrorCodeErr:
-		if p_ == nil {
-			return fmt.Errorf("nil variant case")
-		}
-		v = *p_
-	}
-	switch x := v.(type) {
+	switch x := normalizeResultU64NetworkErrorCode(v).(type) {
 	case ResultU64NetworkErrorCodeOk:
 		stack[0] = 0
 		stack[1] = x.Value
@@ -2707,19 +2495,7 @@ func lowerFlatResultU64NetworkErrorCode(ctx context.Context, caller, callee *hos
 func lowerMemResultU64NetworkErrorCode(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, ptr uint32, v ResultU64NetworkErrorCode) error {
 	resT_ := ty.(wacogo.TypeResult)
 	_ = resT_
-	switch p_ := v.(type) {
-	case *ResultU64NetworkErrorCodeOk:
-		if p_ == nil {
-			return fmt.Errorf("nil variant case")
-		}
-		v = *p_
-	case *ResultU64NetworkErrorCodeErr:
-		if p_ == nil {
-			return fmt.Errorf("nil variant case")
-		}
-		v = *p_
-	}
-	switch x := v.(type) {
+	switch x := normalizeResultU64NetworkErrorCode(v).(type) {
 	case ResultU64NetworkErrorCodeOk:
 		if ok_ := callee.Memory().WriteByte(ptr, 0); !ok_ {
 			return fmt.Errorf("wacogo/witgen: lowerMemResultU64NetworkErrorCode: discriminant: bad memory write")
@@ -2736,6 +2512,22 @@ func lowerMemResultU64NetworkErrorCode(ctx context.Context, caller, callee *host
 		}
 	default:
 		return fmt.Errorf("wacogo/witgen: lowerMemResultU64NetworkErrorCode: unknown result case")
+	}
+	return nil
+}
+
+func normalizeResultU8NetworkErrorCode(v ResultU8NetworkErrorCode) ResultU8NetworkErrorCode {
+	switch p := v.(type) {
+	case *ResultU8NetworkErrorCodeOk:
+		if p != nil {
+			return *p
+		}
+	case *ResultU8NetworkErrorCodeErr:
+		if p != nil {
+			return *p
+		}
+	default:
+		return v
 	}
 	return nil
 }
@@ -2788,19 +2580,7 @@ func toGoMemResultU8NetworkErrorCode(ctx context.Context, cc *host.CallContext, 
 }
 
 func fromGoFlatResultU8NetworkErrorCode(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, stack []uint64, v ResultU8NetworkErrorCode) error {
-	switch p_ := v.(type) {
-	case *ResultU8NetworkErrorCodeOk:
-		if p_ == nil {
-			return fmt.Errorf("nil variant case")
-		}
-		v = *p_
-	case *ResultU8NetworkErrorCodeErr:
-		if p_ == nil {
-			return fmt.Errorf("nil variant case")
-		}
-		v = *p_
-	}
-	switch x := v.(type) {
+	switch x := normalizeResultU8NetworkErrorCode(v).(type) {
 	case ResultU8NetworkErrorCodeOk:
 		stack[0] = 0
 		stack[1] = uint64(x.Value)
@@ -2814,19 +2594,7 @@ func fromGoFlatResultU8NetworkErrorCode(ctx context.Context, cc *host.CallContex
 }
 
 func fromGoMemResultU8NetworkErrorCode(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ptr uint32, v ResultU8NetworkErrorCode) error {
-	switch p_ := v.(type) {
-	case *ResultU8NetworkErrorCodeOk:
-		if p_ == nil {
-			return fmt.Errorf("nil variant case")
-		}
-		v = *p_
-	case *ResultU8NetworkErrorCodeErr:
-		if p_ == nil {
-			return fmt.Errorf("nil variant case")
-		}
-		v = *p_
-	}
-	switch x := v.(type) {
+	switch x := normalizeResultU8NetworkErrorCode(v).(type) {
 	case ResultU8NetworkErrorCodeOk:
 		if ok_ := cc.Memory().WriteByte(ptr, 0); !ok_ {
 			return fmt.Errorf("wacogo/witgen: fromGoMemResultU8NetworkErrorCode: discriminant: bad memory write")
@@ -2897,19 +2665,7 @@ func liftMemResultU8NetworkErrorCode(ctx context.Context, caller, callee *host.C
 func lowerFlatResultU8NetworkErrorCode(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, stack []uint64, v ResultU8NetworkErrorCode) error {
 	resT_ := ty.(wacogo.TypeResult)
 	_ = resT_
-	switch p_ := v.(type) {
-	case *ResultU8NetworkErrorCodeOk:
-		if p_ == nil {
-			return fmt.Errorf("nil variant case")
-		}
-		v = *p_
-	case *ResultU8NetworkErrorCodeErr:
-		if p_ == nil {
-			return fmt.Errorf("nil variant case")
-		}
-		v = *p_
-	}
-	switch x := v.(type) {
+	switch x := normalizeResultU8NetworkErrorCode(v).(type) {
 	case ResultU8NetworkErrorCodeOk:
 		stack[0] = 0
 		stack[1] = uint64(x.Value)
@@ -2925,19 +2681,7 @@ func lowerFlatResultU8NetworkErrorCode(ctx context.Context, caller, callee *host
 func lowerMemResultU8NetworkErrorCode(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, ptr uint32, v ResultU8NetworkErrorCode) error {
 	resT_ := ty.(wacogo.TypeResult)
 	_ = resT_
-	switch p_ := v.(type) {
-	case *ResultU8NetworkErrorCodeOk:
-		if p_ == nil {
-			return fmt.Errorf("nil variant case")
-		}
-		v = *p_
-	case *ResultU8NetworkErrorCodeErr:
-		if p_ == nil {
-			return fmt.Errorf("nil variant case")
-		}
-		v = *p_
-	}
-	switch x := v.(type) {
+	switch x := normalizeResultU8NetworkErrorCode(v).(type) {
 	case ResultU8NetworkErrorCodeOk:
 		if ok_ := callee.Memory().WriteByte(ptr, 0); !ok_ {
 			return fmt.Errorf("wacogo/witgen: lowerMemResultU8NetworkErrorCode: discriminant: bad memory write")
@@ -2954,6 +2698,22 @@ func lowerMemResultU8NetworkErrorCode(ctx context.Context, caller, callee *host.
 		}
 	default:
 		return fmt.Errorf("wacogo/witgen: lowerMemResultU8NetworkErrorCode: unknown result case")
+	}
+	return nil
+}
+
+func normalizeResult_NetworkErrorCode(v Result_NetworkErrorCode) Result_NetworkErrorCode {
+	switch p := v.(type) {
+	case *Result_NetworkErrorCodeOk:
+		if p != nil {
+			return *p
+		}
+	case *Result_NetworkErrorCodeErr:
+		if p != nil {
+			return *p
+		}
+	default:
+		return v
 	}
 	return nil
 }
@@ -2998,19 +2758,7 @@ func toGoMemResult_NetworkErrorCode(ctx context.Context, cc *host.CallContext, h
 }
 
 func fromGoFlatResult_NetworkErrorCode(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, stack []uint64, v Result_NetworkErrorCode) error {
-	switch p_ := v.(type) {
-	case *Result_NetworkErrorCodeOk:
-		if p_ == nil {
-			return fmt.Errorf("nil variant case")
-		}
-		v = *p_
-	case *Result_NetworkErrorCodeErr:
-		if p_ == nil {
-			return fmt.Errorf("nil variant case")
-		}
-		v = *p_
-	}
-	switch x := v.(type) {
+	switch x := normalizeResult_NetworkErrorCode(v).(type) {
 	case Result_NetworkErrorCodeOk:
 		stack[0] = 0
 		_ = x
@@ -3025,19 +2773,7 @@ func fromGoFlatResult_NetworkErrorCode(ctx context.Context, cc *host.CallContext
 }
 
 func fromGoMemResult_NetworkErrorCode(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ptr uint32, v Result_NetworkErrorCode) error {
-	switch p_ := v.(type) {
-	case *Result_NetworkErrorCodeOk:
-		if p_ == nil {
-			return fmt.Errorf("nil variant case")
-		}
-		v = *p_
-	case *Result_NetworkErrorCodeErr:
-		if p_ == nil {
-			return fmt.Errorf("nil variant case")
-		}
-		v = *p_
-	}
-	switch x := v.(type) {
+	switch x := normalizeResult_NetworkErrorCode(v).(type) {
 	case Result_NetworkErrorCodeOk:
 		if ok_ := cc.Memory().WriteByte(ptr, 0); !ok_ {
 			return fmt.Errorf("wacogo/witgen: fromGoMemResult_NetworkErrorCode: discriminant: bad memory write")
@@ -3098,19 +2834,7 @@ func liftMemResult_NetworkErrorCode(ctx context.Context, caller, callee *host.Ca
 func lowerFlatResult_NetworkErrorCode(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, stack []uint64, v Result_NetworkErrorCode) error {
 	resT_ := ty.(wacogo.TypeResult)
 	_ = resT_
-	switch p_ := v.(type) {
-	case *Result_NetworkErrorCodeOk:
-		if p_ == nil {
-			return fmt.Errorf("nil variant case")
-		}
-		v = *p_
-	case *Result_NetworkErrorCodeErr:
-		if p_ == nil {
-			return fmt.Errorf("nil variant case")
-		}
-		v = *p_
-	}
-	switch x := v.(type) {
+	switch x := normalizeResult_NetworkErrorCode(v).(type) {
 	case Result_NetworkErrorCodeOk:
 		stack[0] = 0
 		_ = x
@@ -3127,19 +2851,7 @@ func lowerFlatResult_NetworkErrorCode(ctx context.Context, caller, callee *host.
 func lowerMemResult_NetworkErrorCode(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, ptr uint32, v Result_NetworkErrorCode) error {
 	resT_ := ty.(wacogo.TypeResult)
 	_ = resT_
-	switch p_ := v.(type) {
-	case *Result_NetworkErrorCodeOk:
-		if p_ == nil {
-			return fmt.Errorf("nil variant case")
-		}
-		v = *p_
-	case *Result_NetworkErrorCodeErr:
-		if p_ == nil {
-			return fmt.Errorf("nil variant case")
-		}
-		v = *p_
-	}
-	switch x := v.(type) {
+	switch x := normalizeResult_NetworkErrorCode(v).(type) {
 	case Result_NetworkErrorCodeOk:
 		if ok_ := callee.Memory().WriteByte(ptr, 0); !ok_ {
 			return fmt.Errorf("wacogo/witgen: lowerMemResult_NetworkErrorCode: discriminant: bad memory write")
@@ -3154,6 +2866,22 @@ func lowerMemResult_NetworkErrorCode(ctx context.Context, caller, callee *host.C
 		}
 	default:
 		return fmt.Errorf("wacogo/witgen: lowerMemResult_NetworkErrorCode: unknown result case")
+	}
+	return nil
+}
+
+func normalizeStreamsResultListU8StreamsStreamError(v streams.ResultListU8StreamError) streams.ResultListU8StreamError {
+	switch p := v.(type) {
+	case *streams.ResultListU8StreamErrorOk:
+		if p != nil {
+			return *p
+		}
+	case *streams.ResultListU8StreamErrorErr:
+		if p != nil {
+			return *p
+		}
+	default:
+		return v
 	}
 	return nil
 }
@@ -3214,19 +2942,7 @@ func toGoMemStreamsResultListU8StreamsStreamError(ctx context.Context, cc *host.
 }
 
 func fromGoFlatStreamsResultListU8StreamsStreamError(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, stack []uint64, v streams.ResultListU8StreamError) error {
-	switch p_ := v.(type) {
-	case *streams.ResultListU8StreamErrorOk:
-		if p_ == nil {
-			return fmt.Errorf("nil variant case")
-		}
-		v = *p_
-	case *streams.ResultListU8StreamErrorErr:
-		if p_ == nil {
-			return fmt.Errorf("nil variant case")
-		}
-		v = *p_
-	}
-	switch x := v.(type) {
+	switch x := normalizeStreamsResultListU8StreamsStreamError(v).(type) {
 	case streams.ResultListU8StreamErrorOk:
 		stack[0] = 0
 		if err_ := fromGoFlatListU8(ctx, cc, h, stack[1:3], x.Value); err_ != nil {
@@ -3244,19 +2960,7 @@ func fromGoFlatStreamsResultListU8StreamsStreamError(ctx context.Context, cc *ho
 }
 
 func fromGoMemStreamsResultListU8StreamsStreamError(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ptr uint32, v streams.ResultListU8StreamError) error {
-	switch p_ := v.(type) {
-	case *streams.ResultListU8StreamErrorOk:
-		if p_ == nil {
-			return fmt.Errorf("nil variant case")
-		}
-		v = *p_
-	case *streams.ResultListU8StreamErrorErr:
-		if p_ == nil {
-			return fmt.Errorf("nil variant case")
-		}
-		v = *p_
-	}
-	switch x := v.(type) {
+	switch x := normalizeStreamsResultListU8StreamsStreamError(v).(type) {
 	case streams.ResultListU8StreamErrorOk:
 		if ok_ := cc.Memory().WriteByte(ptr, 0); !ok_ {
 			return fmt.Errorf("wacogo/witgen: fromGoMemStreamsResultListU8StreamsStreamError: discriminant: bad memory write")
@@ -3335,19 +3039,7 @@ func liftMemStreamsResultListU8StreamsStreamError(ctx context.Context, caller, c
 func lowerFlatStreamsResultListU8StreamsStreamError(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, stack []uint64, v streams.ResultListU8StreamError) error {
 	resT_ := ty.(wacogo.TypeResult)
 	_ = resT_
-	switch p_ := v.(type) {
-	case *streams.ResultListU8StreamErrorOk:
-		if p_ == nil {
-			return fmt.Errorf("nil variant case")
-		}
-		v = *p_
-	case *streams.ResultListU8StreamErrorErr:
-		if p_ == nil {
-			return fmt.Errorf("nil variant case")
-		}
-		v = *p_
-	}
-	switch x := v.(type) {
+	switch x := normalizeStreamsResultListU8StreamsStreamError(v).(type) {
 	case streams.ResultListU8StreamErrorOk:
 		stack[0] = 0
 		if err_ := lowerFlatListU8(ctx, caller, callee, h, resT_.Ok, stack[1:3], x.Value); err_ != nil {
@@ -3367,19 +3059,7 @@ func lowerFlatStreamsResultListU8StreamsStreamError(ctx context.Context, caller,
 func lowerMemStreamsResultListU8StreamsStreamError(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, ptr uint32, v streams.ResultListU8StreamError) error {
 	resT_ := ty.(wacogo.TypeResult)
 	_ = resT_
-	switch p_ := v.(type) {
-	case *streams.ResultListU8StreamErrorOk:
-		if p_ == nil {
-			return fmt.Errorf("nil variant case")
-		}
-		v = *p_
-	case *streams.ResultListU8StreamErrorErr:
-		if p_ == nil {
-			return fmt.Errorf("nil variant case")
-		}
-		v = *p_
-	}
-	switch x := v.(type) {
+	switch x := normalizeStreamsResultListU8StreamsStreamError(v).(type) {
 	case streams.ResultListU8StreamErrorOk:
 		if ok_ := callee.Memory().WriteByte(ptr, 0); !ok_ {
 			return fmt.Errorf("wacogo/witgen: lowerMemStreamsResultListU8StreamsStreamError: discriminant: bad memory write")
@@ -3396,6 +3076,22 @@ func lowerMemStreamsResultListU8StreamsStreamError(ctx context.Context, caller, 
 		}
 	default:
 		return fmt.Errorf("wacogo/witgen: lowerMemStreamsResultListU8StreamsStreamError: unknown result case")
+	}
+	return nil
+}
+
+func normalizeStreamsResultU64StreamsStreamError(v streams.ResultU64StreamError) streams.ResultU64StreamError {
+	switch p := v.(type) {
+	case *streams.ResultU64StreamErrorOk:
+		if p != nil {
+			return *p
+		}
+	case *streams.ResultU64StreamErrorErr:
+		if p != nil {
+			return *p
+		}
+	default:
+		return v
 	}
 	return nil
 }
@@ -3452,19 +3148,7 @@ func toGoMemStreamsResultU64StreamsStreamError(ctx context.Context, cc *host.Cal
 }
 
 func fromGoFlatStreamsResultU64StreamsStreamError(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, stack []uint64, v streams.ResultU64StreamError) error {
-	switch p_ := v.(type) {
-	case *streams.ResultU64StreamErrorOk:
-		if p_ == nil {
-			return fmt.Errorf("nil variant case")
-		}
-		v = *p_
-	case *streams.ResultU64StreamErrorErr:
-		if p_ == nil {
-			return fmt.Errorf("nil variant case")
-		}
-		v = *p_
-	}
-	switch x := v.(type) {
+	switch x := normalizeStreamsResultU64StreamsStreamError(v).(type) {
 	case streams.ResultU64StreamErrorOk:
 		stack[0] = 0
 		stack[1] = x.Value
@@ -3481,19 +3165,7 @@ func fromGoFlatStreamsResultU64StreamsStreamError(ctx context.Context, cc *host.
 }
 
 func fromGoMemStreamsResultU64StreamsStreamError(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ptr uint32, v streams.ResultU64StreamError) error {
-	switch p_ := v.(type) {
-	case *streams.ResultU64StreamErrorOk:
-		if p_ == nil {
-			return fmt.Errorf("nil variant case")
-		}
-		v = *p_
-	case *streams.ResultU64StreamErrorErr:
-		if p_ == nil {
-			return fmt.Errorf("nil variant case")
-		}
-		v = *p_
-	}
-	switch x := v.(type) {
+	switch x := normalizeStreamsResultU64StreamsStreamError(v).(type) {
 	case streams.ResultU64StreamErrorOk:
 		if ok_ := cc.Memory().WriteByte(ptr, 0); !ok_ {
 			return fmt.Errorf("wacogo/witgen: fromGoMemStreamsResultU64StreamsStreamError: discriminant: bad memory write")
@@ -3568,19 +3240,7 @@ func liftMemStreamsResultU64StreamsStreamError(ctx context.Context, caller, call
 func lowerFlatStreamsResultU64StreamsStreamError(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, stack []uint64, v streams.ResultU64StreamError) error {
 	resT_ := ty.(wacogo.TypeResult)
 	_ = resT_
-	switch p_ := v.(type) {
-	case *streams.ResultU64StreamErrorOk:
-		if p_ == nil {
-			return fmt.Errorf("nil variant case")
-		}
-		v = *p_
-	case *streams.ResultU64StreamErrorErr:
-		if p_ == nil {
-			return fmt.Errorf("nil variant case")
-		}
-		v = *p_
-	}
-	switch x := v.(type) {
+	switch x := normalizeStreamsResultU64StreamsStreamError(v).(type) {
 	case streams.ResultU64StreamErrorOk:
 		stack[0] = 0
 		stack[1] = x.Value
@@ -3599,19 +3259,7 @@ func lowerFlatStreamsResultU64StreamsStreamError(ctx context.Context, caller, ca
 func lowerMemStreamsResultU64StreamsStreamError(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, ptr uint32, v streams.ResultU64StreamError) error {
 	resT_ := ty.(wacogo.TypeResult)
 	_ = resT_
-	switch p_ := v.(type) {
-	case *streams.ResultU64StreamErrorOk:
-		if p_ == nil {
-			return fmt.Errorf("nil variant case")
-		}
-		v = *p_
-	case *streams.ResultU64StreamErrorErr:
-		if p_ == nil {
-			return fmt.Errorf("nil variant case")
-		}
-		v = *p_
-	}
-	switch x := v.(type) {
+	switch x := normalizeStreamsResultU64StreamsStreamError(v).(type) {
 	case streams.ResultU64StreamErrorOk:
 		if ok_ := callee.Memory().WriteByte(ptr, 0); !ok_ {
 			return fmt.Errorf("wacogo/witgen: lowerMemStreamsResultU64StreamsStreamError: discriminant: bad memory write")
@@ -3628,6 +3276,22 @@ func lowerMemStreamsResultU64StreamsStreamError(ctx context.Context, caller, cal
 		}
 	default:
 		return fmt.Errorf("wacogo/witgen: lowerMemStreamsResultU64StreamsStreamError: unknown result case")
+	}
+	return nil
+}
+
+func normalizeStreamsResult_StreamsStreamError(v streams.Result_StreamError) streams.Result_StreamError {
+	switch p := v.(type) {
+	case *streams.Result_StreamErrorOk:
+		if p != nil {
+			return *p
+		}
+	case *streams.Result_StreamErrorErr:
+		if p != nil {
+			return *p
+		}
+	default:
+		return v
 	}
 	return nil
 }
@@ -3676,19 +3340,7 @@ func toGoMemStreamsResult_StreamsStreamError(ctx context.Context, cc *host.CallC
 }
 
 func fromGoFlatStreamsResult_StreamsStreamError(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, stack []uint64, v streams.Result_StreamError) error {
-	switch p_ := v.(type) {
-	case *streams.Result_StreamErrorOk:
-		if p_ == nil {
-			return fmt.Errorf("nil variant case")
-		}
-		v = *p_
-	case *streams.Result_StreamErrorErr:
-		if p_ == nil {
-			return fmt.Errorf("nil variant case")
-		}
-		v = *p_
-	}
-	switch x := v.(type) {
+	switch x := normalizeStreamsResult_StreamsStreamError(v).(type) {
 	case streams.Result_StreamErrorOk:
 		stack[0] = 0
 		_ = x
@@ -3706,19 +3358,7 @@ func fromGoFlatStreamsResult_StreamsStreamError(ctx context.Context, cc *host.Ca
 }
 
 func fromGoMemStreamsResult_StreamsStreamError(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ptr uint32, v streams.Result_StreamError) error {
-	switch p_ := v.(type) {
-	case *streams.Result_StreamErrorOk:
-		if p_ == nil {
-			return fmt.Errorf("nil variant case")
-		}
-		v = *p_
-	case *streams.Result_StreamErrorErr:
-		if p_ == nil {
-			return fmt.Errorf("nil variant case")
-		}
-		v = *p_
-	}
-	switch x := v.(type) {
+	switch x := normalizeStreamsResult_StreamsStreamError(v).(type) {
 	case streams.Result_StreamErrorOk:
 		if ok_ := cc.Memory().WriteByte(ptr, 0); !ok_ {
 			return fmt.Errorf("wacogo/witgen: fromGoMemStreamsResult_StreamsStreamError: discriminant: bad memory write")
@@ -3783,19 +3423,7 @@ func liftMemStreamsResult_StreamsStreamError(ctx context.Context, caller, callee
 func lowerFlatStreamsResult_StreamsStreamError(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, stack []uint64, v streams.Result_StreamError) error {
 	resT_ := ty.(wacogo.TypeResult)
 	_ = resT_
-	switch p_ := v.(type) {
-	case *streams.Result_StreamErrorOk:
-		if p_ == nil {
-			return fmt.Errorf("nil variant case")
-		}
-		v = *p_
-	case *streams.Result_StreamErrorErr:
-		if p_ == nil {
-			return fmt.Errorf("nil variant case")
-		}
-		v = *p_
-	}
-	switch x := v.(type) {
+	switch x := normalizeStreamsResult_StreamsStreamError(v).(type) {
 	case streams.Result_StreamErrorOk:
 		stack[0] = 0
 		_ = x
@@ -3815,19 +3443,7 @@ func lowerFlatStreamsResult_StreamsStreamError(ctx context.Context, caller, call
 func lowerMemStreamsResult_StreamsStreamError(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, ptr uint32, v streams.Result_StreamError) error {
 	resT_ := ty.(wacogo.TypeResult)
 	_ = resT_
-	switch p_ := v.(type) {
-	case *streams.Result_StreamErrorOk:
-		if p_ == nil {
-			return fmt.Errorf("nil variant case")
-		}
-		v = *p_
-	case *streams.Result_StreamErrorErr:
-		if p_ == nil {
-			return fmt.Errorf("nil variant case")
-		}
-		v = *p_
-	}
-	switch x := v.(type) {
+	switch x := normalizeStreamsResult_StreamsStreamError(v).(type) {
 	case streams.Result_StreamErrorOk:
 		if ok_ := callee.Memory().WriteByte(ptr, 0); !ok_ {
 			return fmt.Errorf("wacogo/witgen: lowerMemStreamsResult_StreamsStreamError: discriminant: bad memory write")
@@ -3842,6 +3458,22 @@ func lowerMemStreamsResult_StreamsStreamError(ctx context.Context, caller, calle
 		}
 	default:
 		return fmt.Errorf("wacogo/witgen: lowerMemStreamsResult_StreamsStreamError: unknown result case")
+	}
+	return nil
+}
+
+func normalizeStreamsStreamError(v streams.StreamError) streams.StreamError {
+	switch p := v.(type) {
+	case *streams.StreamErrorLastOperationFailed:
+		if p != nil {
+			return *p
+		}
+	case *streams.StreamErrorClosed:
+		if p != nil {
+			return *p
+		}
+	default:
+		return v
 	}
 	return nil
 }
@@ -3907,19 +3539,7 @@ func toGoMemStreamsStreamError(ctx context.Context, cc *host.CallContext, h *hos
 }
 
 func fromGoFlatStreamsStreamError(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, stack []uint64, v streams.StreamError) error {
-	switch p_ := v.(type) {
-	case *streams.StreamErrorLastOperationFailed:
-		if p_ == nil {
-			return fmt.Errorf("nil variant case")
-		}
-		v = *p_
-	case *streams.StreamErrorClosed:
-		if p_ == nil {
-			return fmt.Errorf("nil variant case")
-		}
-		v = *p_
-	}
-	switch x := v.(type) {
+	switch x := normalizeStreamsStreamError(v).(type) {
 	case streams.StreamErrorLastOperationFailed:
 		stack[0] = 0
 		{
@@ -3941,19 +3561,7 @@ func fromGoFlatStreamsStreamError(ctx context.Context, cc *host.CallContext, h *
 }
 
 func fromGoMemStreamsStreamError(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ptr uint32, v streams.StreamError) error {
-	switch p_ := v.(type) {
-	case *streams.StreamErrorLastOperationFailed:
-		if p_ == nil {
-			return fmt.Errorf("nil variant case")
-		}
-		v = *p_
-	case *streams.StreamErrorClosed:
-		if p_ == nil {
-			return fmt.Errorf("nil variant case")
-		}
-		v = *p_
-	}
-	switch x := v.(type) {
+	switch x := normalizeStreamsStreamError(v).(type) {
 	case streams.StreamErrorLastOperationFailed:
 		if ok_ := cc.Memory().WriteByte(ptr, uint8(0)); !ok_ {
 			return fmt.Errorf("wacogo/witgen: fromGoMemStreamsStreamError: discriminant: bad memory write")
@@ -4050,19 +3658,7 @@ func liftMemStreamsStreamError(ctx context.Context, caller, callee *host.CallCon
 func lowerFlatStreamsStreamError(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, stack []uint64, v streams.StreamError) error {
 	varT_ := ty.(wacogo.TypeVariant)
 	_ = varT_
-	switch p_ := v.(type) {
-	case *streams.StreamErrorLastOperationFailed:
-		if p_ == nil {
-			return fmt.Errorf("nil variant case")
-		}
-		v = *p_
-	case *streams.StreamErrorClosed:
-		if p_ == nil {
-			return fmt.Errorf("nil variant case")
-		}
-		v = *p_
-	}
-	switch x := v.(type) {
+	switch x := normalizeStreamsStreamError(v).(type) {
 	case streams.StreamErrorLastOperationFailed:
 		stack[0] = 0
 		{
@@ -4095,19 +3691,7 @@ func lowerFlatStreamsStreamError(ctx context.Context, caller, callee *host.CallC
 func lowerMemStreamsStreamError(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, ptr uint32, v streams.StreamError) error {
 	varT_ := ty.(wacogo.TypeVariant)
 	_ = varT_
-	switch p_ := v.(type) {
-	case *streams.StreamErrorLastOperationFailed:
-		if p_ == nil {
-			return fmt.Errorf("nil variant case")
-		}
-		v = *p_
-	case *streams.StreamErrorClosed:
-		if p_ == nil {
-			return fmt.Errorf("nil variant case")
-		}
-		v = *p_
-	}
-	switch x := v.(type) {
+	switch x := normalizeStreamsStreamError(v).(type) {
 	case streams.StreamErrorLastOperationFailed:
 		if ok_ := callee.Memory().WriteByte(ptr, uint8(0)); !ok_ {
 			return fmt.Errorf("wacogo/witgen: lowerMemStreamsStreamError: discriminant: bad memory write")

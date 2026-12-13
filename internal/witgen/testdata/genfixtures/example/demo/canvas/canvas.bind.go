@@ -346,6 +346,22 @@ func lowerMemShapesDrawing(ctx context.Context, caller, callee *host.CallContext
 	return nil
 }
 
+func normalizeShapesShape(v shapes.Shape) shapes.Shape {
+	switch p := v.(type) {
+	case *shapes.ShapeCircle:
+		if p != nil {
+			return *p
+		}
+	case *shapes.ShapeSquare:
+		if p != nil {
+			return *p
+		}
+	default:
+		return v
+	}
+	return nil
+}
+
 func toGoFlatShapesShape(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, stack []uint64) (shapes.Shape, error) {
 	varT_ := ty.(wacogo.TypeVariant)
 	_ = varT_
@@ -394,19 +410,7 @@ func toGoMemShapesShape(ctx context.Context, cc *host.CallContext, h *host.Compo
 }
 
 func fromGoFlatShapesShape(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, stack []uint64, v shapes.Shape) error {
-	switch p_ := v.(type) {
-	case *shapes.ShapeCircle:
-		if p_ == nil {
-			return fmt.Errorf("nil variant case")
-		}
-		v = *p_
-	case *shapes.ShapeSquare:
-		if p_ == nil {
-			return fmt.Errorf("nil variant case")
-		}
-		v = *p_
-	}
-	switch x := v.(type) {
+	switch x := normalizeShapesShape(v).(type) {
 	case shapes.ShapeCircle:
 		stack[0] = 0
 		stack[1] = uint64(x.Value)
@@ -420,19 +424,7 @@ func fromGoFlatShapesShape(ctx context.Context, cc *host.CallContext, h *host.Co
 }
 
 func fromGoMemShapesShape(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ptr uint32, v shapes.Shape) error {
-	switch p_ := v.(type) {
-	case *shapes.ShapeCircle:
-		if p_ == nil {
-			return fmt.Errorf("nil variant case")
-		}
-		v = *p_
-	case *shapes.ShapeSquare:
-		if p_ == nil {
-			return fmt.Errorf("nil variant case")
-		}
-		v = *p_
-	}
-	switch x := v.(type) {
+	switch x := normalizeShapesShape(v).(type) {
 	case shapes.ShapeCircle:
 		if ok_ := cc.Memory().WriteByte(ptr, uint8(0)); !ok_ {
 			return fmt.Errorf("wacogo/witgen: fromGoMemShapesShape: discriminant: bad memory write")
@@ -503,19 +495,7 @@ func liftMemShapesShape(ctx context.Context, caller, callee *host.CallContext, h
 func lowerFlatShapesShape(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, stack []uint64, v shapes.Shape) error {
 	varT_ := ty.(wacogo.TypeVariant)
 	_ = varT_
-	switch p_ := v.(type) {
-	case *shapes.ShapeCircle:
-		if p_ == nil {
-			return fmt.Errorf("nil variant case")
-		}
-		v = *p_
-	case *shapes.ShapeSquare:
-		if p_ == nil {
-			return fmt.Errorf("nil variant case")
-		}
-		v = *p_
-	}
-	switch x := v.(type) {
+	switch x := normalizeShapesShape(v).(type) {
 	case shapes.ShapeCircle:
 		stack[0] = 0
 		stack[1] = uint64(x.Value)
@@ -531,19 +511,7 @@ func lowerFlatShapesShape(ctx context.Context, caller, callee *host.CallContext,
 func lowerMemShapesShape(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, ptr uint32, v shapes.Shape) error {
 	varT_ := ty.(wacogo.TypeVariant)
 	_ = varT_
-	switch p_ := v.(type) {
-	case *shapes.ShapeCircle:
-		if p_ == nil {
-			return fmt.Errorf("nil variant case")
-		}
-		v = *p_
-	case *shapes.ShapeSquare:
-		if p_ == nil {
-			return fmt.Errorf("nil variant case")
-		}
-		v = *p_
-	}
-	switch x := v.(type) {
+	switch x := normalizeShapesShape(v).(type) {
 	case shapes.ShapeCircle:
 		if ok_ := callee.Memory().WriteByte(ptr, uint8(0)); !ok_ {
 			return fmt.Errorf("wacogo/witgen: lowerMemShapesShape: discriminant: bad memory write")

@@ -156,6 +156,26 @@ func lowerMemPoint(ctx context.Context, caller, callee *host.CallContext, h *hos
 	return nil
 }
 
+func normalizeShapeKind(v ShapeKind) ShapeKind {
+	switch p := v.(type) {
+	case *ShapeKindCircle:
+		if p != nil {
+			return *p
+		}
+	case *ShapeKindRect:
+		if p != nil {
+			return *p
+		}
+	case *ShapeKindNone:
+		if p != nil {
+			return *p
+		}
+	default:
+		return v
+	}
+	return nil
+}
+
 func toGoFlatShapeKind(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, stack []uint64) (ShapeKind, error) {
 	varT_ := ty.(wacogo.TypeVariant)
 	_ = varT_
@@ -212,24 +232,7 @@ func toGoMemShapeKind(ctx context.Context, cc *host.CallContext, h *host.Compone
 }
 
 func fromGoFlatShapeKind(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, stack []uint64, v ShapeKind) error {
-	switch p_ := v.(type) {
-	case *ShapeKindCircle:
-		if p_ == nil {
-			return fmt.Errorf("nil variant case")
-		}
-		v = *p_
-	case *ShapeKindRect:
-		if p_ == nil {
-			return fmt.Errorf("nil variant case")
-		}
-		v = *p_
-	case *ShapeKindNone:
-		if p_ == nil {
-			return fmt.Errorf("nil variant case")
-		}
-		v = *p_
-	}
-	switch x := v.(type) {
+	switch x := normalizeShapeKind(v).(type) {
 	case ShapeKindCircle:
 		stack[0] = 0
 		stack[1] = uint64(x.Value)
@@ -251,24 +254,7 @@ func fromGoFlatShapeKind(ctx context.Context, cc *host.CallContext, h *host.Comp
 }
 
 func fromGoMemShapeKind(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ptr uint32, v ShapeKind) error {
-	switch p_ := v.(type) {
-	case *ShapeKindCircle:
-		if p_ == nil {
-			return fmt.Errorf("nil variant case")
-		}
-		v = *p_
-	case *ShapeKindRect:
-		if p_ == nil {
-			return fmt.Errorf("nil variant case")
-		}
-		v = *p_
-	case *ShapeKindNone:
-		if p_ == nil {
-			return fmt.Errorf("nil variant case")
-		}
-		v = *p_
-	}
-	switch x := v.(type) {
+	switch x := normalizeShapeKind(v).(type) {
 	case ShapeKindCircle:
 		if ok_ := cc.Memory().WriteByte(ptr, uint8(0)); !ok_ {
 			return fmt.Errorf("wacogo/witgen: fromGoMemShapeKind: discriminant: bad memory write")
@@ -352,24 +338,7 @@ func liftMemShapeKind(ctx context.Context, caller, callee *host.CallContext, h *
 func lowerFlatShapeKind(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, stack []uint64, v ShapeKind) error {
 	varT_ := ty.(wacogo.TypeVariant)
 	_ = varT_
-	switch p_ := v.(type) {
-	case *ShapeKindCircle:
-		if p_ == nil {
-			return fmt.Errorf("nil variant case")
-		}
-		v = *p_
-	case *ShapeKindRect:
-		if p_ == nil {
-			return fmt.Errorf("nil variant case")
-		}
-		v = *p_
-	case *ShapeKindNone:
-		if p_ == nil {
-			return fmt.Errorf("nil variant case")
-		}
-		v = *p_
-	}
-	switch x := v.(type) {
+	switch x := normalizeShapeKind(v).(type) {
 	case ShapeKindCircle:
 		stack[0] = 0
 		stack[1] = uint64(x.Value)
@@ -393,24 +362,7 @@ func lowerFlatShapeKind(ctx context.Context, caller, callee *host.CallContext, h
 func lowerMemShapeKind(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, ptr uint32, v ShapeKind) error {
 	varT_ := ty.(wacogo.TypeVariant)
 	_ = varT_
-	switch p_ := v.(type) {
-	case *ShapeKindCircle:
-		if p_ == nil {
-			return fmt.Errorf("nil variant case")
-		}
-		v = *p_
-	case *ShapeKindRect:
-		if p_ == nil {
-			return fmt.Errorf("nil variant case")
-		}
-		v = *p_
-	case *ShapeKindNone:
-		if p_ == nil {
-			return fmt.Errorf("nil variant case")
-		}
-		v = *p_
-	}
-	switch x := v.(type) {
+	switch x := normalizeShapeKind(v).(type) {
 	case ShapeKindCircle:
 		if ok_ := callee.Memory().WriteByte(ptr, uint8(0)); !ok_ {
 			return fmt.Errorf("wacogo/witgen: lowerMemShapeKind: discriminant: bad memory write")

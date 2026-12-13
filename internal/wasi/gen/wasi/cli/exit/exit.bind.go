@@ -68,6 +68,22 @@ func (f *Factory) NewInstance(ctx context.Context, impl Exit, deps *Deps, opts .
 // remain callable until each is closed individually.
 func (f *Factory) Close(ctx context.Context) error { return f.comp.Close(ctx) }
 
+func normalizeResult__(v Result__) Result__ {
+	switch p := v.(type) {
+	case *Result__Ok:
+		if p != nil {
+			return *p
+		}
+	case *Result__Err:
+		if p != nil {
+			return *p
+		}
+	default:
+		return v
+	}
+	return nil
+}
+
 func toGoFlatResult__(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, stack []uint64) (Result__, error) {
 	resT_ := ty.(wacogo.TypeResult)
 	_ = resT_
@@ -100,19 +116,7 @@ func toGoMemResult__(ctx context.Context, cc *host.CallContext, h *host.Componen
 }
 
 func fromGoFlatResult__(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, stack []uint64, v Result__) error {
-	switch p_ := v.(type) {
-	case *Result__Ok:
-		if p_ == nil {
-			return fmt.Errorf("nil variant case")
-		}
-		v = *p_
-	case *Result__Err:
-		if p_ == nil {
-			return fmt.Errorf("nil variant case")
-		}
-		v = *p_
-	}
-	switch x := v.(type) {
+	switch x := normalizeResult__(v).(type) {
 	case Result__Ok:
 		stack[0] = 0
 		_ = x
@@ -126,19 +130,7 @@ func fromGoFlatResult__(ctx context.Context, cc *host.CallContext, h *host.Compo
 }
 
 func fromGoMemResult__(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ptr uint32, v Result__) error {
-	switch p_ := v.(type) {
-	case *Result__Ok:
-		if p_ == nil {
-			return fmt.Errorf("nil variant case")
-		}
-		v = *p_
-	case *Result__Err:
-		if p_ == nil {
-			return fmt.Errorf("nil variant case")
-		}
-		v = *p_
-	}
-	switch x := v.(type) {
+	switch x := normalizeResult__(v).(type) {
 	case Result__Ok:
 		if ok_ := cc.Memory().WriteByte(ptr, 0); !ok_ {
 			return fmt.Errorf("wacogo/witgen: fromGoMemResult__: discriminant: bad memory write")
@@ -189,19 +181,7 @@ func liftMemResult__(ctx context.Context, caller, callee *host.CallContext, h *h
 func lowerFlatResult__(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, stack []uint64, v Result__) error {
 	resT_ := ty.(wacogo.TypeResult)
 	_ = resT_
-	switch p_ := v.(type) {
-	case *Result__Ok:
-		if p_ == nil {
-			return fmt.Errorf("nil variant case")
-		}
-		v = *p_
-	case *Result__Err:
-		if p_ == nil {
-			return fmt.Errorf("nil variant case")
-		}
-		v = *p_
-	}
-	switch x := v.(type) {
+	switch x := normalizeResult__(v).(type) {
 	case Result__Ok:
 		stack[0] = 0
 		_ = x
@@ -217,19 +197,7 @@ func lowerFlatResult__(ctx context.Context, caller, callee *host.CallContext, h 
 func lowerMemResult__(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, ptr uint32, v Result__) error {
 	resT_ := ty.(wacogo.TypeResult)
 	_ = resT_
-	switch p_ := v.(type) {
-	case *Result__Ok:
-		if p_ == nil {
-			return fmt.Errorf("nil variant case")
-		}
-		v = *p_
-	case *Result__Err:
-		if p_ == nil {
-			return fmt.Errorf("nil variant case")
-		}
-		v = *p_
-	}
-	switch x := v.(type) {
+	switch x := normalizeResult__(v).(type) {
 	case Result__Ok:
 		if ok_ := callee.Memory().WriteByte(ptr, 0); !ok_ {
 			return fmt.Errorf("wacogo/witgen: lowerMemResult__: discriminant: bad memory write")

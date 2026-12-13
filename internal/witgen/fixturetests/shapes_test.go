@@ -85,8 +85,8 @@ func TestShapes_RecordsUseLaterVariants(t *testing.T) {
 
 	scene := shapes.Scene{
 		Layers: []shapes.Layer{
-			shapes.LayerDrawn{Value: d},
-			shapes.LayerEmpty{},
+			&shapes.LayerDrawn{Value: d},
+			&shapes.LayerEmpty{},
 			shapes.LayerDrawn{Value: shapes.Drawing{Shapes: []shapes.Shape{&shapes.ShapeSquare{Value: 3}}}},
 		},
 		Focus:  shapes.SomeShape(shapes.ShapeCircle{Value: 4}),
@@ -100,6 +100,25 @@ func TestShapes_RecordsUseLaterVariants(t *testing.T) {
 	if want := uint32(14 + 10*4 + 100*(4+1) + 1000*6); depth != want {
 		t.Errorf("Depth = %d, want %d", depth, want)
 	}
+
+	// Lowering errors poison the instance, so each case needs a fresh one.
+	checkNil := func(bad shapes.Scene, kind string) {
+		t.Helper()
+		inst, err := fac.NewInstance(ctx, myShapes{}, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer inst.Close(ctx)
+		if _, err := shapes.WrapInstance(inst, inst.Core()).Depth(ctx, bad); err == nil || !strings.Contains(err.Error(), kind+" case") {
+			t.Fatalf("nil %s: %v", kind, err)
+		}
+	}
+	bad := scene
+	bad.Layers = []shapes.Layer{(*shapes.LayerDrawn)(nil)}
+	checkNil(bad, "variant")
+	bad = scene
+	bad.Last = (*shapes.ResultDrawingShapeErr)(nil)
+	checkNil(bad, "result")
 }
 
 func TestCanvas_ImportedRecordUsesImportedVariant(t *testing.T) {

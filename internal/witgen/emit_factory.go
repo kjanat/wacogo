@@ -1109,6 +1109,7 @@ func emitBindFile(iface *Interface, sourceFile string) ([]byte, error) {
 	wrapperType := lcfirst(iface.WrapName) + "Wrapper"
 	var hb strings.Builder
 	for _, t := range helpers {
+		emitCaseNormalizer(&hb, t)
 		emitHelper(&hb, t, modeToGoFlat, wrapperType)
 		emitHelper(&hb, t, modeToGoMem, wrapperType)
 		emitHelper(&hb, t, modeFromGoFlat, wrapperType)
@@ -2016,8 +2017,7 @@ func emitFromGoFlatResult(w *strings.Builder, v *TypeResult, helperName string, 
 		errSlots = FlatSlots(v.Err)
 	}
 	joinedSlots := max(errSlots, okSlots)
-	emitPointerCases(w, v, sink)
-	fmt.Fprintf(w, "switch x := v.(type) {\n")
+	fmt.Fprintf(w, "switch x := normalize%s(v).(type) {\n", TypeName(v))
 	fmt.Fprintf(w, "case %s:\n", okName)
 	fmt.Fprintf(w, "\tstack[0] = 0\n")
 	if v.OK != nil {
@@ -2052,8 +2052,7 @@ func emitFromGoFlatResult(w *strings.Builder, v *TypeResult, helperName string, 
 // emitFromGoFlatVariant emits the body for a *TypeVariant in flat encode mode.
 func emitFromGoFlatVariant(w *strings.Builder, v *TypeVariant, helperName string, sink errSinkLower) {
 	totalSlots := FlatSlots(v) - 1
-	emitPointerCases(w, v, sink)
-	fmt.Fprint(w, "switch x := v.(type) {\n")
+	fmt.Fprintf(w, "switch x := normalize%s(v).(type) {\n", TypeName(v))
 	for i, c := range v.Cases {
 		fmt.Fprintf(w, "case %s:\n", variantCaseName(v, c))
 		fmt.Fprintf(w, "\tstack[0] = %d\n", i)
@@ -2097,8 +2096,7 @@ func emitFromGoMemResult(w *strings.Builder, v *TypeResult, helperName string, s
 	if payloadOffset > 0 {
 		payloadPtr = fmt.Sprintf("ptr + %d", payloadOffset)
 	}
-	emitPointerCases(w, v, sink)
-	fmt.Fprintf(w, "switch x := v.(type) {\n")
+	fmt.Fprintf(w, "switch x := normalize%s(v).(type) {\n", TypeName(v))
 	fmt.Fprintf(w, "case %s:\n", okName)
 	fmt.Fprintf(w, "\t%s\n", primMemWriteStmtErr(PrimU8, "ptr", "0", "cc.Memory()", helperName, "discriminant", sink))
 	if v.OK != nil {
@@ -2125,8 +2123,7 @@ func emitFromGoMemVariant(w *strings.Builder, v *TypeVariant, helperName string,
 	if payloadOffset > 0 {
 		payloadPtr = fmt.Sprintf("ptr + %d", payloadOffset)
 	}
-	emitPointerCases(w, v, sink)
-	fmt.Fprint(w, "switch x := v.(type) {\n")
+	fmt.Fprintf(w, "switch x := normalize%s(v).(type) {\n", TypeName(v))
 	for i, c := range v.Cases {
 		fmt.Fprintf(w, "case %s:\n", variantCaseName(v, c))
 		fmt.Fprintf(w, "\t%s\n", primMemWriteStmtErr(PrimU8, "ptr", fmt.Sprintf("uint8(%d)", i), "cc.Memory()", helperName, "discriminant", sink))
@@ -2612,8 +2609,7 @@ func emitLowerFlatResult(w *strings.Builder, v *TypeResult, helperName string, s
 	joinedSlots := max(errSlots, okSlots)
 	fmt.Fprintf(w, "resT_ := ty.(wacogo.TypeResult)\n")
 	fmt.Fprintf(w, "_ = resT_\n")
-	emitPointerCases(w, v, sink)
-	fmt.Fprintf(w, "switch x := v.(type) {\n")
+	fmt.Fprintf(w, "switch x := normalize%s(v).(type) {\n", TypeName(v))
 	fmt.Fprintf(w, "case %s:\n", okName)
 	fmt.Fprintf(w, "\tstack[0] = 0\n")
 	if v.OK != nil {
@@ -2650,8 +2646,7 @@ func emitLowerFlatVariant(w *strings.Builder, v *TypeVariant, helperName string,
 	totalSlots := FlatSlots(v) - 1
 	fmt.Fprintf(w, "varT_ := ty.(wacogo.TypeVariant)\n")
 	fmt.Fprintf(w, "_ = varT_\n")
-	emitPointerCases(w, v, sink)
-	fmt.Fprint(w, "switch x := v.(type) {\n")
+	fmt.Fprintf(w, "switch x := normalize%s(v).(type) {\n", TypeName(v))
 	for i, c := range v.Cases {
 		fmt.Fprintf(w, "case %s:\n", variantCaseName(v, c))
 		fmt.Fprintf(w, "\tstack[0] = %d\n", i)
@@ -2700,8 +2695,7 @@ func emitLowerMemResult(w *strings.Builder, v *TypeResult, helperName string, si
 	}
 	fmt.Fprintf(w, "resT_ := ty.(wacogo.TypeResult)\n")
 	fmt.Fprintf(w, "_ = resT_\n")
-	emitPointerCases(w, v, sink)
-	fmt.Fprintf(w, "switch x := v.(type) {\n")
+	fmt.Fprintf(w, "switch x := normalize%s(v).(type) {\n", TypeName(v))
 	fmt.Fprintf(w, "case %s:\n", okName)
 	fmt.Fprintf(w, "\t%s\n", primMemWriteStmtErr(PrimU8, "ptr", "0", "callee.Memory()", helperName, "discriminant", sink))
 	if v.OK != nil {
@@ -2866,8 +2860,7 @@ func emitLowerMemVariant(w *strings.Builder, v *TypeVariant, helperName string, 
 	}
 	fmt.Fprintf(w, "varT_ := ty.(wacogo.TypeVariant)\n")
 	fmt.Fprintf(w, "_ = varT_\n")
-	emitPointerCases(w, v, sink)
-	fmt.Fprint(w, "switch x := v.(type) {\n")
+	fmt.Fprintf(w, "switch x := normalize%s(v).(type) {\n", TypeName(v))
 	for i, c := range v.Cases {
 		fmt.Fprintf(w, "case %s:\n", variantCaseName(v, c))
 		fmt.Fprintf(w, "\t%s\n", primMemWriteStmtErr(PrimU8, "ptr", fmt.Sprintf("uint8(%d)", i), "callee.Memory()", helperName, "discriminant", sink))
@@ -2964,11 +2957,17 @@ func emitBulkPrimListWrite(w *strings.Builder, p Prim, srcVar, baseVar, memExpr,
 	fmt.Fprintf(w, "for i_, e_ := range %s {\n\to_ := i_ * %d\n\t%s\n}\n", srcVar, size, write)
 }
 
-// Both a value and its pointer satisfy a value-receiver marker interface.
-func emitPointerCases(w *strings.Builder, t Type, sink errSinkLower) {
-	fmt.Fprint(w, "switch p_ := v.(type) {\n")
+// Value-receiver markers also admit pointers. Normalize once per type so
+// all four lowering paths can switch on values and reject nil in default.
+func emitCaseNormalizer(w *strings.Builder, t Type) {
+	switch t.(type) {
+	case *TypeVariant, *TypeResult:
+	default:
+		return
+	}
+	fmt.Fprintf(w, "func normalize%s(v %s) %s {\nswitch p := v.(type) {\n", TypeName(t), GoTypeOf(t), GoTypeOf(t))
 	emit := func(name string) {
-		fmt.Fprintf(w, "case *%s: if p_ == nil { %s }; v = *p_\n", name, sink.Emit(`fmt.Errorf("nil variant case")`))
+		fmt.Fprintf(w, "case *%s:\nif p != nil { return *p }\n", name)
 	}
 	switch v := t.(type) {
 	case *TypeResult:
@@ -2979,5 +2978,5 @@ func emitPointerCases(w *strings.Builder, t Type, sink errSinkLower) {
 			emit(variantCaseName(v, c))
 		}
 	}
-	fmt.Fprint(w, "}\n")
+	fmt.Fprint(w, "default: return v\n}\nreturn nil\n}\n\n")
 }

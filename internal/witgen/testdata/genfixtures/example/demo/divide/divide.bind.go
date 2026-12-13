@@ -63,6 +63,22 @@ func (f *Factory) NewInstance(ctx context.Context, impl Divide, deps *Deps, opts
 // remain callable until each is closed individually.
 func (f *Factory) Close(ctx context.Context) error { return f.comp.Close(ctx) }
 
+func normalizeResultU32String(v ResultU32String) ResultU32String {
+	switch p := v.(type) {
+	case *ResultU32StringOk:
+		if p != nil {
+			return *p
+		}
+	case *ResultU32StringErr:
+		if p != nil {
+			return *p
+		}
+	default:
+		return v
+	}
+	return nil
+}
+
 func toGoFlatResultU32String(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, stack []uint64) (ResultU32String, error) {
 	resT_ := ty.(wacogo.TypeResult)
 	_ = resT_
@@ -115,19 +131,7 @@ func toGoMemResultU32String(ctx context.Context, cc *host.CallContext, h *host.C
 }
 
 func fromGoFlatResultU32String(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, stack []uint64, v ResultU32String) error {
-	switch p_ := v.(type) {
-	case *ResultU32StringOk:
-		if p_ == nil {
-			return fmt.Errorf("nil variant case")
-		}
-		v = *p_
-	case *ResultU32StringErr:
-		if p_ == nil {
-			return fmt.Errorf("nil variant case")
-		}
-		v = *p_
-	}
-	switch x := v.(type) {
+	switch x := normalizeResultU32String(v).(type) {
 	case ResultU32StringOk:
 		stack[0] = 0
 		stack[1] = uint64(x.Value)
@@ -144,19 +148,7 @@ func fromGoFlatResultU32String(ctx context.Context, cc *host.CallContext, h *hos
 }
 
 func fromGoMemResultU32String(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ptr uint32, v ResultU32String) error {
-	switch p_ := v.(type) {
-	case *ResultU32StringOk:
-		if p_ == nil {
-			return fmt.Errorf("nil variant case")
-		}
-		v = *p_
-	case *ResultU32StringErr:
-		if p_ == nil {
-			return fmt.Errorf("nil variant case")
-		}
-		v = *p_
-	}
-	switch x := v.(type) {
+	switch x := normalizeResultU32String(v).(type) {
 	case ResultU32StringOk:
 		if ok_ := cc.Memory().WriteByte(ptr, 0); !ok_ {
 			return fmt.Errorf("wacogo/witgen: fromGoMemResultU32String: discriminant: bad memory write")
@@ -231,19 +223,7 @@ func liftMemResultU32String(ctx context.Context, caller, callee *host.CallContex
 func lowerFlatResultU32String(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, stack []uint64, v ResultU32String) error {
 	resT_ := ty.(wacogo.TypeResult)
 	_ = resT_
-	switch p_ := v.(type) {
-	case *ResultU32StringOk:
-		if p_ == nil {
-			return fmt.Errorf("nil variant case")
-		}
-		v = *p_
-	case *ResultU32StringErr:
-		if p_ == nil {
-			return fmt.Errorf("nil variant case")
-		}
-		v = *p_
-	}
-	switch x := v.(type) {
+	switch x := normalizeResultU32String(v).(type) {
 	case ResultU32StringOk:
 		stack[0] = 0
 		stack[1] = uint64(x.Value)
@@ -262,19 +242,7 @@ func lowerFlatResultU32String(ctx context.Context, caller, callee *host.CallCont
 func lowerMemResultU32String(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, ptr uint32, v ResultU32String) error {
 	resT_ := ty.(wacogo.TypeResult)
 	_ = resT_
-	switch p_ := v.(type) {
-	case *ResultU32StringOk:
-		if p_ == nil {
-			return fmt.Errorf("nil variant case")
-		}
-		v = *p_
-	case *ResultU32StringErr:
-		if p_ == nil {
-			return fmt.Errorf("nil variant case")
-		}
-		v = *p_
-	}
-	switch x := v.(type) {
+	switch x := normalizeResultU32String(v).(type) {
 	case ResultU32StringOk:
 		if ok_ := callee.Memory().WriteByte(ptr, 0); !ok_ {
 			return fmt.Errorf("wacogo/witgen: lowerMemResultU32String: discriminant: bad memory write")
