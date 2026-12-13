@@ -69,6 +69,7 @@ type gocallContext struct {
 	readables        []*readableValue
 	owned            []*ValOwnHandle // acquired during this call; dropped if lifting fails
 	limits           LiftLimits
+	asyncType        bool // a synchronous core lift can implement an async component function
 	validateOnly     bool // allocation preflight; no materialization or handle transfers
 	generatedStorage bool // include generated Go inline storage for arguments and results
 	transferToHost   bool // include source transcoding and destination string-copy storage

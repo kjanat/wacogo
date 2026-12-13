@@ -110,10 +110,6 @@ func (a *asyncAdapter) invoke(ctx context.Context, stack []uint64) (err error) {
 	if err = inst.Enter(ctx); err != nil {
 		return err
 	}
-	if a.callee.Scheduler != nil && !a.callee.Async {
-		ctx = a.callee.callContext(ctx)
-		defer a.callee.Scheduler.FinishSync(ctx, &err)
-	}
 	defer exitWithError(ctx, inst, &err)
 	tc := &transferContext{caller: transferSideFor(a.caller), callee: transferSideFor(a.callee.CallSide)}
 	defer poisonOnFailure(inst, &err, &tc.calleeTouched)
@@ -122,6 +118,10 @@ func (a *asyncAdapter) invoke(ctx context.Context, stack []uint64) (err error) {
 			err = e
 		}
 	}()
+	if s := a.callee.Scheduler; s != nil && !a.callee.Async {
+		ctx = s.callContext(ctx, a.callee.AsyncType)
+		defer s.FinishSync(ctx, &err)
+	}
 
 	var retptr uint32
 	if a.indirectResult {
@@ -222,9 +222,9 @@ func (a *asyncAdapter) transferParams(ctx context.Context, tc *transferContext) 
 
 // The WIT function type, independent of the selected lift ABI, controls
 // whether an otherwise synchronous core function can block.
-func (c Callee) callContext(ctx context.Context) context.Context {
-	if c.AsyncType {
-		return c.Scheduler.AsyncContext(ctx)
+func (s *AsyncState) callContext(ctx context.Context, asyncType bool) context.Context {
+	if asyncType {
+		return s.AsyncContext(ctx)
 	}
-	return c.Scheduler.SyncContext(ctx)
+	return s.SyncContext(ctx)
 }

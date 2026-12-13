@@ -52,7 +52,14 @@ func runGocallPlan(
 	// any callee-side borrows are still live. Method-bound defer (rather
 	// than a func literal) so escape analysis keeps gcc on the caller's
 	// stack frame.
+	gcc.Task.NumBorrows = 0
 	defer gcc.endTask(&err)
+	// Nested synchronous calls still execute guest code. Resume them while
+	// the entry gate and borrow scope are live so a trap poisons this call.
+	if s := gcc.callee.Scheduler; s != nil {
+		ctx = s.callContext(ctx, gcc.asyncType)
+		defer s.FinishSync(ctx, &err)
+	}
 
 	// 2-3. Lower params under may_leave=false. The callee's realloc may
 	// be invoked here (param block, plus string/list buffers); spec

@@ -53,6 +53,7 @@ func NewCallBinding(params, results []Type, callee Callee) *CallBinding {
 		core:       callee.core(),
 	}
 	cb.gcc.callee = side
+	cb.gcc.asyncType = callee.AsyncType
 	cb.gcc.limits = callee.LiftLimits
 	return cb
 }
@@ -71,11 +72,6 @@ func (cb *CallBinding) Call(ctx context.Context, args []Val) (results []Val, err
 	if cb.callee.Async {
 		return cb.callAsync(ctx, args)
 	}
-	if cb.callee.Scheduler != nil {
-		ctx = cb.callee.callContext(ctx)
-		defer cb.callee.Scheduler.FinishSync(ctx, &err)
-	}
-	cb.gcc.Task.NumBorrows = 0
 	return runGocallPlan(ctx, cb.plan, &cb.gcc, args, cb.core, cb.postReturn)
 }
 
@@ -114,14 +110,14 @@ func (cb *CallBinding) CallRawWithFinalizer(
 	if err := cb.callee.Instance.Enter(ctx); err != nil {
 		return err
 	}
-	if cb.callee.Scheduler != nil {
-		ctx = cb.callee.callContext(ctx)
-		defer cb.callee.Scheduler.FinishSync(ctx, &err)
-	}
 	defer exitWithError(ctx, cb.callee.Instance, &err)
 	defer poisonOnFailure(cb.callee.Instance, &err, nil)
 	if finish != nil {
 		defer finalizeRawCall(&err, finish)
+	}
+	if s := cb.callee.Scheduler; s != nil {
+		ctx = s.callContext(ctx, cb.callee.AsyncType)
+		defer s.FinishSync(ctx, &err)
 	}
 
 	stack := cb.plan.coreStack
