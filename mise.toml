@@ -20,7 +20,15 @@ actionlint = { command = "npx", args = ["-y", "--allow-remote=all", "https://pkg
 
 [tasks.generate-fixtures]
 description = "Compile the spec fixtures"
-sources     = ["go.mod", "go.sum", "testdata/generate.go", "testdata/spec/skip.json", "testdata/spec/**/*.wast", "testdata/local/**/*.wast", "internal/{spectest,spectestgen}/**/*.go"]
+sources     = [
+  "go.mod",
+  "go.sum",
+  "testdata/generate.go",
+  "testdata/spec/skip.json",
+  "testdata/spec/**/*.wast",
+  "testdata/local/**/*.wast",
+  "internal/{spectest,spectestgen}/**/*.go"
+]
 outputs     = ["testdata/generated/local", "testdata/generated/spec"]
 run         = "go generate ./testdata"
 
