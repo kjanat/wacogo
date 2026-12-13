@@ -8,13 +8,7 @@ go run ./examples/jsinterp examples/jsinterp/script.js
 ```
 
 The script prints a greeting, waits for a timer, then fetches a response from
-httpbin.org. To run your own code offline, pass a local file instead.
-
-```sh
-echo 'console.log(await Promise.resolve(42))' >/tmp/answer.js
-go run ./examples/jsinterp /tmp/answer.js
-# 42
-```
+httpbin.org. To run your own script, pass its path to the command above.
 
 The host makes the file available read-only at `/script.js` and calls
 [`eval-path`](wrapper/wit/wrapper.wit). To try [Preview 3](p3/), set
