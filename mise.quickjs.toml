@@ -26,7 +26,10 @@ wasm-rquickjs = "github:golemcloud/wasm-rquickjs"
 [env]
 WASI_SDK                               = { value = "{{ tools['wasi-sdk'].path }}", tools = true }
 CLANG_PATH                             = { value = "{{ env.WASI_SDK }}/bin/clang", tools = true }
-BINDGEN_EXTRA_CLANG_ARGS_wasm32_wasip2 = { value = '-resource-dir="{{ exec(command=`"${CLANG_PATH}" -print-resource-dir`) }}"', tools = true }
+BINDGEN_EXTRA_CLANG_ARGS_wasm32_wasip2 = {
+  value = '-resource-dir="{{ exec(command=`"${CLANG_PATH}" -print-resource-dir`) }}"',
+  tools = true
+}
 
 [tasks.build-preview3]
 description = "Build and validate a Preview 3 wrapper"

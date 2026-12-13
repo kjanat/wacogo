@@ -17,10 +17,10 @@ From the repository root, generate bindings for the calculator example.
 
 ```sh
 wacogo-witgen generate \
-    -w example:demo/arith \
-    -o ./examples/calculator/gen \
-    -p github.com/kjanat/wacogo/examples/calculator/gen \
-    ./examples/calculator/calculator.wit
+  -w example:demo/arith \
+  -o ./examples/calculator/gen \
+  -p github.com/kjanat/wacogo/examples/calculator/gen \
+  ./examples/calculator/calculator.wit
 ```
 
 ### Required flags
