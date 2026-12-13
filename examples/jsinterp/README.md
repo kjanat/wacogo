@@ -14,8 +14,11 @@ and print `42` without network access.
 go run github.com/kjanat/wacogo/examples/jsinterp examples/jsinterp/answer.js
 ```
 
-[script.js](script.js) also shows how to use `fetch`. Pass its path in place
-of `examples/jsinterp/answer.js` to try it.
+[script.js](script.js) also shows how to use `fetch`.
+
+```sh
+go run github.com/kjanat/wacogo/examples/jsinterp examples/jsinterp/script.js
+```
 
 A thrown exception during evaluation fails the command. Writing to stderr
 leaves the exit status alone.
