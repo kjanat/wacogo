@@ -21,7 +21,11 @@ type Config struct {
 
 	Stdout io.Writer
 	Stderr io.Writer
-	Stdin  io.Reader
+	// Stdin is consumed eagerly. Once initialized, the world owns it and
+	// closes it if possible, even on a later setup failure. For bounded
+	// shutdown supply a reader whose ReadContext honors cancellation.
+	// A blocking Read that cannot be interrupted delays Close.
+	Stdin io.Reader
 
 	// Preopens, if non-nil, is invoked after the host instances it
 	// depends on are constructed. It returns the Preopens
