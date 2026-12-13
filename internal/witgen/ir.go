@@ -8,19 +8,20 @@ type Type interface {
 	isType()
 }
 
-func (Prim) isType()          {}
-func (TypeString) isType()    {}
-func (*TypeList) isType()     {}
-func (*TypeTuple) isType()    {}
-func (*TypeOption) isType()   {}
-func (*TypeResult) isType()   {}
-func (*TypeEnum) isType()     {}
-func (*TypeFlags) isType()    {}
-func (*TypeRecord) isType()   {}
-func (*TypeVariant) isType()  {}
-func (*TypeResource) isType() {}
-func (*TypeOwn) isType()      {}
-func (*TypeBorrow) isType()   {}
+func (Prim) isType()             {}
+func (TypeString) isType()       {}
+func (*TypeAsyncHandle) isType() {}
+func (*TypeList) isType()        {}
+func (*TypeTuple) isType()       {}
+func (*TypeOption) isType()      {}
+func (*TypeResult) isType()      {}
+func (*TypeEnum) isType()        {}
+func (*TypeFlags) isType()       {}
+func (*TypeRecord) isType()      {}
+func (*TypeVariant) isType()     {}
+func (*TypeResource) isType()    {}
+func (*TypeOwn) isType()         {}
+func (*TypeBorrow) isType()      {}
 
 // Prim enumerates the WIT primitive types.
 type Prim int
@@ -155,6 +156,8 @@ func hostTypeExpr(t Type) string {
 	case Prim:
 		return v.HostTypeExpr()
 	case TypeString:
+		return v.HostTypeExpr()
+	case *TypeAsyncHandle:
 		return v.HostTypeExpr()
 	case *TypeList:
 		return v.HostTypeExpr()
@@ -345,6 +348,7 @@ type PrimitiveAlias struct {
 
 // Func is one WIT function on an interface.
 type Func struct {
+	Async   bool
 	WitName string
 	GoName  string
 	Params  []*Param
@@ -553,6 +557,7 @@ func (v *TypeVariant) HostTypeExpr() string {
 
 // ResourceMethod is a per-instance method on a resource.
 type ResourceMethod struct {
+	Async  bool
 	Name   string // WIT name, e.g. "increment"
 	GoName string // Go method name, e.g. "Increment"
 	Params []*Param
@@ -577,6 +582,7 @@ func (c *ResourceCtor) ResultType(rt *TypeResource) Type {
 
 // ResourceStatic is a static (no-receiver) function on a resource.
 type ResourceStatic struct {
+	Async  bool
 	Name   string
 	GoName string // Go name on parent interface, e.g. "CounterOpen"
 	Params []*Param

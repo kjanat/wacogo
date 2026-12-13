@@ -99,37 +99,47 @@ inst, _ := fac.NewInstance(myCalc{})
 
 ## Supported WIT features
 
-Every value-level WIT type is supported:
+Supported declarations include the following.
 
 - Primitives: `bool, u8…u64, s8…s64, f32, f64, char`
 - `string`, `list<T>`, `tuple<T...>`
 - `option<T>`, `result<T, E>` (top-level returns render as `(T, error)`)
 - `record`, `variant` (sealed Go interface + per-case structs), `enum`, `flags`
 - `resource` with constructor, methods, static funcs, and optional `Drop()`
+- `async func` in imported interfaces, including methods and static functions
+- `future<T>` and `stream<T>`, including payload-free forms
+
+Use `wacogo.WithAsync()` when constructing the engine for async bindings.
+Generated Go methods wait for completion. An async WIT function can use
+either a synchronous lift or an async lift, so the wrapper selects the
+result layout at call time. Stream and future values are opaque, instance-local
+indices. The generated code passes the readable end through the ABI and
+leaves polling, cancellation and ownership to the runtime.
 
 ### Type mapping reference
 
-| WIT                   | Go (in field / nested)                                           | Go (in top-level result) |
-| --------------------- | ---------------------------------------------------------------- | ------------------------ |
-| `bool`                | `bool`                                                           | same                     |
-| `u8…u64`              | `uint8…uint64`                                                   | same                     |
-| `s8…s64`              | `int8…int64`                                                     | same                     |
-| `f32 / f64`           | `float32 / float64`                                              | same                     |
-| `char`                | `rune`                                                           | same                     |
-| `string`              | `string`                                                         | same                     |
-| `list<T>`             | `[]T`                                                            | same                     |
-| `tuple<u32, string>`  | `TupleU32String{F0 uint32; F1 string}`                           | same                     |
-| `option<T>`           | `OptionT{IsSome bool; Value T}` + constructors `SomeT()/NoneT()` | same                     |
-| `result`              | `Result__` struct                                                | `error`                  |
-| `result<T>`           | `ResultT_` struct                                                | `(T, error)`             |
-| `result<_, string>`   | `Result_String` struct                                           | `error`                  |
-| `result<T, string>`   | `ResultTString` struct                                           | `(T, error)`             |
-| `enum {a, b}`         | `type X uint8` + `Xa, Xb` constants + `String()`                 | same                     |
-| `flags {a, b}`        | `type X uint32` + `Xa = 1<<0` constants                          | same                     |
-| `record {x: u32}`     | `type X struct { X uint32 }`                                     | same                     |
-| `variant {a, b(u32)}` | sealed `type X interface{ isX() }` + `Xa{}` + `Xb{Value uint32}` | same                     |
-| `resource R`          | `type R interface { ...methods... }` (Drop optional)             | same                     |
-| `own<R> / borrow<R>`  | `R` (the Go interface)                                           | same                     |
+| WIT                      | Go (in field / nested)                                           | Go (in top-level result) |
+| ------------------------ | ---------------------------------------------------------------- | ------------------------ |
+| `bool`                   | `bool`                                                           | same                     |
+| `u8…u64`                 | `uint8…uint64`                                                   | same                     |
+| `s8…s64`                 | `int8…int64`                                                     | same                     |
+| `f32 / f64`              | `float32 / float64`                                              | same                     |
+| `char`                   | `rune`                                                           | same                     |
+| `string`                 | `string`                                                         | same                     |
+| `stream<T>`, `future<T>` | `uint32` (readable handle)                                       | same                     |
+| `list<T>`                | `[]T`                                                            | same                     |
+| `tuple<u32, string>`     | `TupleU32String{F0 uint32; F1 string}`                           | same                     |
+| `option<T>`              | `OptionT{IsSome bool; Value T}` + constructors `SomeT()/NoneT()` | same                     |
+| `result`                 | `Result__` struct                                                | `error`                  |
+| `result<T>`              | `ResultT_` struct                                                | `(T, error)`             |
+| `result<_, string>`      | `Result_String` struct                                           | `error`                  |
+| `result<T, string>`      | `ResultTString` struct                                           | `(T, error)`             |
+| `enum {a, b}`            | `type X uint8` + `Xa, Xb` constants + `String()`                 | same                     |
+| `flags {a, b}`           | `type X uint32` + `Xa = 1<<0` constants                          | same                     |
+| `record {x: u32}`        | `type X struct { X uint32 }`                                     | same                     |
+| `variant {a, b(u32)}`    | sealed `type X interface{ isX() }` + `Xa{}` + `Xb{Value uint32}` | same                     |
+| `resource R`             | `type R interface { ...methods... }` (Drop optional)             | same                     |
+| `own<R> / borrow<R>`     | `R` (the Go interface)                                           | same                     |
 
 ### Resource types: `<R>` vs `<R>Impl`
 
@@ -207,7 +217,7 @@ succeeds. Otherwise no cleanup callback is invoked.
 
 ## Not yet supported
 
-- `async`, `stream<T>`, `future<T>`, `error-context`
+- `error-context`
 - Worlds with non-interface imports (instances, type-import)
 - Multiple results per function (wit-tools 1.227+ removed this anyway)
 
