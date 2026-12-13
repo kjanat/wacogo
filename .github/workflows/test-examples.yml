@@ -69,7 +69,7 @@ jobs:
             }
         run: |
           go run ./examples/python-json "$PYTHON_JSON_COMPONENT" <<< "$INPUT" |
-            diff -u <(echo "$EXPECTED") -
+          	diff -u <(echo "$EXPECTED") -
       - name: Run wasi-greet
         env:
           GUEST: *guest
