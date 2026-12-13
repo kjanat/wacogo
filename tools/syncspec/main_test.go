@@ -16,6 +16,8 @@ import (
 	"strings"
 	"testing"
 	"testing/iotest"
+
+	"github.com/kjanat/wacogo/internal/spectest"
 )
 
 func writeTestFile(t *testing.T, path, content string) {
@@ -213,6 +215,24 @@ func TestExtractReplacesMirror(t *testing.T) {
 	}
 	if _, err := os.Stat(filepath.Join(dir, "notes.md")); !os.IsNotExist(err) {
 		t.Fatalf("non-wast file written: %v", err)
+	}
+}
+
+func TestExtractPreservesRecoveryOutsideFixtureDiscovery(t *testing.T) {
+	dir := seedMirror(t)
+	recovery := filepath.Join(dir, ".syncspec-old-retained", "old", "stale.wast")
+	writeTestFile(t, recovery, "backup")
+	if _, err := extract(bytes.NewReader(testArchive(t)), "c1", dir); err != nil {
+		t.Fatal(err)
+	}
+	if got := readTestFile(t, recovery); got != "backup" {
+		t.Fatalf("recovery contents = %q", got)
+	}
+	for _, subdirs := range [][]string{nil, {".syncspec-old-retained", ".syncspec-old-retained/old", "a"}} {
+		files, err := spectest.ListWast(dir, subdirs)
+		if err != nil || len(files) != 1 || files[0].Rel != "a/one.wast" {
+			t.Fatalf("ListWast(%v) = %v, %v", subdirs, files, err)
+		}
 	}
 }
 
