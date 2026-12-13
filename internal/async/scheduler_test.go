@@ -36,6 +36,71 @@ func TestCancelBeforeEntry(t *testing.T) {
 	}
 }
 
+// Backpressure belongs to the target, even when separate instances queue
+// calls. Both cancellation and closing the caller must release the gate.
+func TestResidualBackpressureAcrossCallers(t *testing.T) {
+	var first, second, target Scheduler
+	defer first.Close()
+	defer second.Close()
+	defer target.Close()
+	if err := target.Backpressure(true); err != nil {
+		t.Fatal(err)
+	}
+	call := func(context.Context) error { return nil }
+	a, err := first.LowerTo(t.Context(), &target, call)
+	if err != nil || a&15 != starting {
+		t.Fatal(a, err)
+	}
+	if err := target.Backpressure(false); err != nil {
+		t.Fatal(err)
+	}
+	if b, err := second.LowerTo(t.Context(), &target, call); err != nil || b&15 != starting {
+		t.Fatalf("new caller bypassed the queue: %d, %v", b, err)
+	}
+	if status, err := first.CancelSubtask(t.Context(), a>>4, true); err != nil || status != cancelledBeforeStart {
+		t.Fatal(status, err)
+	}
+	second.Close()
+	if status, err := first.LowerTo(t.Context(), &target, call); err != nil || status != returned {
+		t.Fatalf("empty queue kept blocking calls: %d, %v", status, err)
+	}
+}
+
+func TestSyncLowerQueuedThenSuspended(t *testing.T) {
+	var caller, target Scheduler
+	defer caller.Close()
+	defer target.Close()
+	ctx := caller.AsyncContext(t.Context())
+	defer caller.EndSync(ctx)
+	if err := target.Backpressure(true); err != nil {
+		t.Fatal(err)
+	}
+	// This task cannot run until SyncLower has queued for entry.
+	status, err := caller.Lower(ctx, func(ctx context.Context) error {
+		if err := caller.Yield(ctx); err != nil {
+			return err
+		}
+		return target.Backpressure(false)
+	})
+	if err != nil || status&15 != started {
+		t.Fatal(status, err)
+	}
+	var finished bool
+	if err := caller.SyncLower(ctx, &target, func(ctx context.Context) error {
+		// Starting the synchronous call must not emit a STARTED event.
+		if err := target.Yield(ctx); err != nil {
+			return err
+		}
+		finished = true
+		return nil
+	}); err != nil || !finished {
+		t.Fatal(finished, err)
+	}
+	if status, err := caller.LowerTo(ctx, &target, func(context.Context) error { return nil }); err != nil || status != returned {
+		t.Fatalf("completed call kept blocking entry: %d, %v", status, err)
+	}
+}
+
 func TestIOProgressDoesNotBlockSiblings(t *testing.T) {
 	var s Scheduler
 	defer s.Close()

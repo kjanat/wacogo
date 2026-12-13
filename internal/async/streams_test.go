@@ -541,7 +541,8 @@ func TestSchedulerParkedReadAndClose(t *testing.T) {
 
 func TestSchedulerCancelSuspendedHost(t *testing.T) {
 	var s Scheduler
-	ctx := s.AsyncContext(t.Context())
+	// Lower must supply the owner even when no scheduler is in the parent context.
+	ctx := t.Context()
 	code, err := s.Lower(ctx, func(ctx context.Context) error {
 		if FromContext(ctx) != &s {
 			return errors.New("wrong owning scheduler")
@@ -563,6 +564,9 @@ func TestSchedulerCancelSuspendedHost(t *testing.T) {
 	}
 	// Reusing the slot must not deliver the old subtask event.
 	r, _ := newChannel(t, &s, false)
+	if r != handle {
+		t.Fatalf("stream got handle %d, want released subtask slot %d", r, handle)
+	}
 	set := s.NewSet()
 	if err = s.Join(r, set); err != nil {
 		t.Fatal(err)

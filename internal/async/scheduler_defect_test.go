@@ -37,8 +37,10 @@ func TestSyncSubtaskCancelReturnsResolvedStateNotPendingStartedEvent(t *testing.
 	}
 }
 
-// CanonicalABI.md Task.exit traps when the task never called task.return.
-func TestLiftedTaskExitingWithoutTaskReturnTraps(t *testing.T) {
+// Exiting without task.return leaves the subtask unresolved, as in
+// testdata/spec/async/exit-without-resolving.wast.
+// https://github.com/WebAssembly/component-model/blob/fcdecfa312c904f46546ab9bc68a686a5c4157f9/design/mvp/CanonicalABI.md#L659-L663
+func TestLiftedTaskExitingWithoutTaskReturnDeadlocksOnlyOnWait(t *testing.T) {
 	var caller, callee Scheduler
 	defer caller.Close()
 	defer callee.Close()
@@ -48,8 +50,11 @@ func TestLiftedTaskExitingWithoutTaskReturnTraps(t *testing.T) {
 	status, err := caller.LowerTo(ctx, &callee, func(ctx context.Context) error {
 		return callee.Lift(ctx, start, nil, nil, func(context.Context, []uint64) error { return nil })
 	})
-	if err == nil {
-		t.Fatalf("callee exited without task.return; lower returned %#x with no trap and the subtask can never resolve", status)
+	if err != nil || status&15 != started || status>>4 == 0 {
+		t.Fatalf("lower returned %#x, %v; want an unresolved STARTED subtask", status, err)
+	}
+	if _, err := caller.Await(ctx, status>>4); !errors.Is(err, errDeadlock) {
+		t.Fatalf("waiting for an unresolved subtask returned %v, want deadlock", err)
 	}
 }
 

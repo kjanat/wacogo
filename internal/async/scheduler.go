@@ -51,13 +51,14 @@ type set struct {
 type Scheduler struct {
 	threads threadTable
 	Streams
-	slots     map[uint32]*waitable
-	sets      map[uint32]*set
-	last      uint32
-	free      []uint32
-	pressure  uint16
-	exclusive *subtask
-	queue     []*subtask
+	slots          map[uint32]*waitable
+	sets           map[uint32]*set
+	last           uint32
+	free           []uint32
+	pressure       uint16
+	waitingToEnter int
+	exclusive      *subtask
+	queue          []*subtask
 }
 
 type (
@@ -407,6 +408,8 @@ func (s *Scheduler) Lift(ctx context.Context, start, callback api.Function, para
 		return err
 	}
 	if !t.resolved {
+		// Exiting the last thread does not resolve its task. A caller
+		// that waits for it may subsequently encounter a deadlock.
 		if c := childOf(ctx); c != nil {
 			c.abandoned = true
 			return nil
@@ -450,8 +453,25 @@ func (s *Scheduler) Lower(ctx context.Context, call func(context.Context) error)
 // LowerTo starts a lowered call eagerly unless the target is under backpressure.
 // A blocked call gets a waitable handle only when it has not yet returned.
 func (s *Scheduler) LowerTo(ctx context.Context, target *Scheduler, call func(context.Context) error) (uint32, error) {
-	if err := ctx.Err(); err != nil {
+	c, err := s.startLower(ctx, target, call)
+	if err != nil {
 		return 0, err
+	}
+	if c.done {
+		return returned, nil
+	}
+	c.id = s.allocate()
+	s.slots[c.id].child = c
+	if c.starting {
+		return c.id << 4, nil
+	}
+	return c.id<<4 | started, nil
+}
+
+// Only an asynchronous lowering exposes its suspended call in the handle table.
+func (s *Scheduler) startLower(ctx context.Context, target *Scheduler, call func(context.Context) error) (*subtask, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
 	}
 	c := &subtask{owner: s, target: target}
 	ctx = context.WithValue(ctx, ownerKey{}, s)
@@ -468,48 +488,49 @@ func (s *Scheduler) LowerTo(ctx context.Context, target *Scheduler, call func(co
 		}
 		c.err = call(ctx)
 	})
-	c.ready = func() bool { return target == nil || target.pressure == 0 && target.exclusive == nil }
-	c.starting = !c.canResume()
-	if !c.starting {
-		if err := s.resumeSubtask(c); err != nil {
-			return 0, err
+	if target != nil {
+		// Residual backpressure makes new calls queue even after the
+		// gate opens. Already queued calls only check the gate itself.
+		c.ready = func() bool { return target.pressure == 0 && target.exclusive == nil }
+		if target.waitingToEnter > 0 || !c.ready() {
+			target.waitingToEnter++
+			c.starting = true
+			s.queue = append(s.queue, c)
+			return c, nil
 		}
-		if c.done {
-			return returned, nil
-		}
-	} else {
-		s.queue = append(s.queue, c)
 	}
-	c.id = s.allocate()
-	s.slots[c.id].child = c
-	if c.starting {
-		return c.id << 4, nil
-	}
-	return c.id<<4 | started, nil
+	return c, s.resumeSubtask(c)
 }
 
 // SyncLower must return as soon as the result is available, even when the
 // callee is still executing after task.return.
 func (s *Scheduler) SyncLower(ctx context.Context, target *Scheduler, call func(context.Context) error) error {
-	packed, err := s.LowerTo(ctx, target, call)
-	if err != nil || packed == returned {
+	c, err := s.startLower(ctx, target, call)
+	if err != nil {
 		return err
 	}
-	id := packed >> 4
-	for {
-		status, err := s.Await(ctx, id)
-		if err != nil {
+	return s.waitResolved(ctx, c)
+}
+
+func (s *Scheduler) waitResolved(ctx context.Context, c *subtask) error {
+	for !c.done {
+		if err := s.park(ctx, false, func() bool { return c.done }); err != nil {
 			return err
 		}
-		if status >= returned {
-			return s.DropSubtask(id)
-		}
+	}
+	return nil
+}
+
+func (c *subtask) leaveEntryQueue() {
+	if c.starting {
+		c.target.waitingToEnter--
+		c.starting = false
 	}
 }
 
 func (s *Scheduler) resumeSubtask(c *subtask) error {
 	wasStarting := c.starting
-	c.starting = false
+	c.leaveEntryQueue()
 	ready, more := c.next()
 	if more {
 		c.ready = ready
@@ -525,7 +546,7 @@ func (s *Scheduler) resumeSubtask(c *subtask) error {
 		return nil
 	}
 	if !c.resolved && (more || c.abandoned) {
-		if wasStarting {
+		if wasStarting && c.id != 0 {
 			s.emit(c.id, EventSubtask, started)
 		}
 		return nil
@@ -743,6 +764,9 @@ func (s *Scheduler) CancelSubtask(ctx context.Context, id uint32, async bool) (u
 		return 0, errors.New("invalid subtask cancellation")
 	}
 	c := w.child
+	if c.done {
+		return s.take(id).Payload, nil
+	}
 	c.cancel = true
 	w.waiting = true
 	defer func() { w.waiting = false }()
@@ -754,6 +778,7 @@ func (s *Scheduler) CancelSubtask(ctx context.Context, id uint32, async bool) (u
 				}
 				s.queue = slices.Delete(s.queue, i, i+1)
 				if c.starting {
+					c.leaveEntryQueue()
 					c.stop()
 					c.done = true
 					s.emit(id, EventSubtask, cancelledBeforeStart)
@@ -767,8 +792,12 @@ func (s *Scheduler) CancelSubtask(ctx context.Context, id uint32, async bool) (u
 	if async && !c.done {
 		return ^uint32(0), nil
 	}
-	w.waiting = false
-	return s.Await(ctx, id)
+	// A pending STARTED notification is progress, not the result of
+	// cancellation. Keep the synchronous wait until the final event.
+	if err := s.waitResolved(ctx, c); err != nil {
+		return 0, err
+	}
+	return s.take(id).Payload, nil
 }
 
 func (s *Scheduler) DropSubtask(id uint32) error {
@@ -787,6 +816,7 @@ func (s *Scheduler) Close() {
 	queue := s.queue
 	s.queue = nil
 	for _, c := range queue {
+		c.leaveEntryQueue()
 		c.stop()
 	}
 }
