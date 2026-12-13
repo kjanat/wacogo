@@ -51,9 +51,9 @@ func (c echoClient) Do(req *http.Request) (*http.Response, error) {
 // The generated QuickJS binary is large. Build it outside the checkout
 // using the instructions in README.md.
 func TestQuickJSPreview3(t *testing.T) {
-	path := os.Getenv("JSINTERP_P3_WRAPPER")
+	path := os.Getenv("JSINTERP_WRAPPER")
 	if path == "" {
-		t.Skip("set JSINTERP_P3_WRAPPER to the generated Preview 3 component")
+		t.Skip("set JSINTERP_WRAPPER to the generated Preview 3 component")
 	}
 	f, err := os.Open(path)
 	if err != nil {

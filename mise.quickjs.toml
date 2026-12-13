@@ -36,12 +36,12 @@ dir         = "{{ cwd }}"
 [tasks.test-wrapper]
 description = "Test the synchronous wrapper on Preview 2 and Preview 3"
 extends     = "quickjs-test"
-vars        = { wrapper = "JSINTERP_WRAPPER", build_flags = "--sync", test_args = "." }
+vars        = { build_flags = "--sync", test_args = "." }
 
 [tasks.test-preview3]
 description = "Test QuickJS async exports, timers and HTTP"
 extends     = "quickjs-test"
-vars        = { wrapper = "JSINTERP_P3_WRAPPER", build_flags = "", test_args = "-v ./p3" }
+vars        = { build_flags = "", test_args = "-v ./p3" }
 
 [task_templates.quickjs-test]
 dir = "{{ vars.jsinterp }}"
@@ -50,7 +50,7 @@ run = '''
 set -euo pipefail
 temp=$(mktemp -d)
 trap 'rm -rf "$temp"' EXIT
-export {{ vars.wrapper }}="$temp/wrapper.wasm"
-mise -E quickjs run build-preview3 "$temp/wrapper.wasm" {{ vars.build_flags }}
+export JSINTERP_WRAPPER="$temp/wrapper.wasm"
+mise -E quickjs run build-preview3 "$JSINTERP_WRAPPER" {{ vars.build_flags }}
 go test -count=1 {{ vars.test_args }} "$@"
 '''

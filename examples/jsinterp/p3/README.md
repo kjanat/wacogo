@@ -25,5 +25,5 @@ Add `--sync` to build the [synchronous wrapper](../wrapper/) instead.
 
 ```bash
 mise -E quickjs run build-preview3 /tmp/quickjs.wasm
-JSINTERP_P3_WRAPPER=/tmp/quickjs.wasm go test -count=1 -v ./examples/jsinterp/p3
+JSINTERP_WRAPPER=/tmp/quickjs.wasm go test -count=1 -v ./examples/jsinterp/p3
 ```
