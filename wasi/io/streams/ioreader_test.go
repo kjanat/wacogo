@@ -691,3 +691,18 @@ func TestReaderPollableDropRemovesFromTracking(t *testing.T) {
 		}
 	})
 }
+
+func TestReaderDropReleasesBlockedRead(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		pr, pw := io.Pipe()
+		defer pw.Close()
+		s := NewIOReaderInputStream(nil, nil, pr)
+		synctest.Wait()
+		if err := s.Drop(context.Background()); err != nil {
+			t.Fatalf("Drop: %v", err)
+		}
+		if _, ok := errRead(t, s, 1).(StreamErrorClosed); !ok {
+			t.Fatal("Read after Drop did not report closed")
+		}
+	})
+}

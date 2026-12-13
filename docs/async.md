@@ -78,8 +78,9 @@ by QuickJS. This is a subset of WASI 0.3.0.
 - Raw socket creation and DNS lookups return `access-denied`. This does not
   disable the separate HTTP client.
 - Stream reads, output writes and HTTP requests run off the guest scheduler.
-  A blocked caller-supplied Go reader or writer can outlive cancellation if
-  the underlying operation cannot be interrupted. Context cancellation is
+  Closing the world also closes a supplied stdin that implements `io.Closer`,
+  including `os.Stdin`. Shutdown can wait for an uninterruptible reader or
+  writer to return. Context cancellation is
   checked at scheduling boundaries. Interrupting a busy core Wasm loop
   requires a wazero runtime configured to close on context cancellation.
 

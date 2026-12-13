@@ -8,6 +8,14 @@
 - `wasi.NewPreview3World` links mixed Preview 2 and Preview 3 guests, including wasm-rquickjs 0.5.7. See [async components](docs/async.md) for the supported interfaces and limits.
 - `wacogo-witgen` accepts async WIT functions, streams and futures.
 
+## [0.4.1] - 2026-12-13
+
+### Fixed
+
+- `wasi:cli/stdin.get-stdin` returns a new handle on each call, and every handle reads from one shared stream. Dropping a handle leaves the stream readable through the others. A composition of two components adapted from Preview 1 instantiates, with each adapter calling `get-stdin` at startup.
+- Closing the stdin instance, or the `World` that holds it, stops the stdin reader and closes it if it is an `io.Closer`, whether or not a guest called `get-stdin`. A `World` built with `os.Stdin` closes `os.Stdin`.
+- Dropping an `IOReaderInputStream` or `IOWriterOutputStream` closes an `*os.File`, `*io.PipeReader`, `*io.PipeWriter` or `net.Conn` before it waits for the stream's goroutine. A `Read` or `Write` blocked on one of them returns, and `World.Close` returns with an idle pipe as stdin. Any other `io.Closer` is closed after the goroutine stops.
+
 ## [0.4.0] - 2026-12-13
 
 ### Added
@@ -79,7 +87,8 @@
 - `blocking-write-and-flush` reports a write failure as `last-operation-failed`.
 - `syncspec` confines archive extraction to the fixture mirror and rejects duplicate `.wast` entries without overwriting the first copy.
 
-[Unreleased]: https://github.com/kjanat/wacogo/compare/v0.4.0...HEAD
+[Unreleased]: https://github.com/kjanat/wacogo/compare/v0.4.1...HEAD
+[0.4.1]: https://github.com/kjanat/wacogo/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/kjanat/wacogo/compare/v0.3.10...v0.4.0
 [0.3.10]: https://github.com/kjanat/wacogo/compare/v0.3.9...v0.3.10
 [0.3.9]: https://github.com/kjanat/wacogo/compare/v0.3.8...v0.3.9

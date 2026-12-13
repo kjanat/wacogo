@@ -73,7 +73,6 @@ func TestSharedInputConcurrentReaders(t *testing.T) {
 func TestSharedInputCancellationAndDrop(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		source := newBlockingReader(bytes.NewReader(nil))
-		defer source.Release()
 		s := NewIOReaderInputStream(nil, nil, source)
 		ctx, cancel := context.WithCancel(t.Context())
 		defer cancel()
@@ -99,11 +98,16 @@ func TestSharedInputCancellationAndDrop(t *testing.T) {
 			done <- res
 		}()
 		synctest.Wait()
-		if err := s.DestroyOrphan(t.Context()); err != nil {
-			t.Fatal(err)
-		}
+		// This io.Reader cannot be interrupted. Guest consumers must wake
+		// immediately even while teardown waits for the underlying read.
+		dropped := make(chan error, 1)
+		go func() { dropped <- s.DestroyOrphan(t.Context()) }()
 		if _, ok := (<-done).(ResultListU8StreamErrorErr); !ok {
 			t.Fatal("stream destruction did not close the reader")
+		}
+		source.Release()
+		if err := <-dropped; err != nil {
+			t.Fatal(err)
 		}
 	})
 }

@@ -272,19 +272,12 @@ func (w *World) Imports() []wacogo.InstantiateOption {
 // accumulating all errors via errors.Join.
 func (w *World) Close(ctx context.Context) error {
 	var errs []error
-	// The generated Preview 2 handle is registered lazily on get-stdin.
-	// Preview 3 may have active readers even if no such handle was issued.
-	if w.stdin != nil {
-		if err := w.stdin.DestroyOrphan(ctx); err != nil {
-			errs = append(errs, err)
-		}
-		w.stdin = nil
-	}
 	for _, v := range slices.Backward(w.closeOrder) {
 		if err := v.Close(ctx); err != nil {
 			errs = append(errs, err)
 		}
 	}
+	w.stdin = nil
 	w.closeOrder = nil
 	return errors.Join(errs...)
 }

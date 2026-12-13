@@ -19,6 +19,12 @@ import (
 
 func preview3Guest(t *testing.T, cfg *wasi.Config, wat string) *wacogo.ComponentInstance {
 	t.Helper()
+	guest, _ := preview3GuestWithWorld(t, cfg, wat)
+	return guest
+}
+
+func preview3GuestWithWorld(t *testing.T, cfg *wasi.Config, wat string) (*wacogo.ComponentInstance, *wasi.World) {
+	t.Helper()
 	ctx := t.Context()
 	e := wacogo.NewEngine(ctx, wacogo.WithAsync())
 	t.Cleanup(func() { _ = e.Close(ctx) })
@@ -49,7 +55,7 @@ func preview3Guest(t *testing.T, cfg *wasi.Config, wat string) *wacogo.Component
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = inst.Close(ctx) })
-	return inst
+	return inst, w
 }
 
 func TestPreview3WorldRequiresAsync(t *testing.T) {
@@ -179,5 +185,45 @@ func TestPreview3Stdin(t *testing.T) {
 		if err != nil || got[0] != tc.want {
 			t.Fatalf("read-via-stream(%T): %v, %v, want %d", tc.reader, got, err, tc.want)
 		}
+	}
+}
+
+func TestPreview3StdinAfterPreview2HandleDrop(t *testing.T) {
+	wat, err := os.ReadFile("testdata/preview3-stdin.wat")
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx := t.Context()
+	guest, world := preview3GuestWithWorld(t, &wasi.Config{Stdin: strings.NewReader("abc")}, string(wat))
+	readPreview2 := func() wacogo.ValU8 {
+		t.Helper()
+		handles, err := world.Stdin.Core().ExportedFunc("get-stdin").Call(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		h := handles[0].(*wacogo.ValOwnHandle)
+		read := world.Streams.Core().ExportedFunc("[method]input-stream.blocking-read")
+		got, err := read.Call(ctx, h, wacogo.ValU64(1))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := h.Drop(ctx); err != nil {
+			t.Fatal(err)
+		}
+		r := got[0].(*wacogo.ValResult)
+		if !r.IsOk() {
+			t.Fatalf("blocking-read failed: %v", r.Err())
+		}
+		return r.Ok().(*wacogo.ValList).Get(0).(wacogo.ValU8)
+	}
+	if b := readPreview2(); b != 'a' {
+		t.Fatalf("Preview 2 read %q, want a", b)
+	}
+	got, err := guest.ExportedFunc("run").Call(ctx)
+	if err != nil || got[0] != wacogo.ValU32('b') {
+		t.Fatalf("Preview 3 read after dropping Preview 2 handle: %v, %v, want b", got, err)
+	}
+	if b := readPreview2(); b != 'c' {
+		t.Fatalf("fresh Preview 2 handle read %q, want c", b)
 	}
 }

@@ -34,8 +34,10 @@ func (o BufferSizeOption) applyToReader(c *ioReaderConfig) { c.bufferSize = o.n 
 // non-EOF errors are reported once as last-operation-failed and
 // subsequent calls return closed.
 //
-// Drop calls Close on an io.Closer to interrupt a blocked Read. For a
-// reader with no cancellation mechanism, the pump exits when Read returns.
+// If the underlying reader implements io.Closer, Drop invokes Close.
+// An *os.File, *io.PipeReader or net.Conn is closed before Drop waits
+// for the pumper, which releases a Read the pumper is blocked in. Any
+// other reader is closed after the pumper stops.
 //
 // Construct with NewIOReaderInputStream and wrap the result in
 // NewInputStreamHandle (or NewInputStreamHandleIn) before passing it
@@ -60,6 +62,7 @@ type IOReaderInputStream struct {
 	lastErr         atomic.Pointer[error]
 
 	consumerMu sync.Mutex
+	pumperWG   sync.WaitGroup
 }
 
 // NewIOReaderInputStream returns an input stream that reads from r.
@@ -84,7 +87,7 @@ func NewIOReaderInputStream(errorInst, pollInst *host.ComponentInstance, r io.Re
 		bufCap:    uint64(cfg.bufferSize),
 		wake:      make(chan struct{}, 1),
 	}
-	go s.pump()
+	s.pumperWG.Go(s.pump)
 	return s
 }
 
@@ -115,10 +118,7 @@ func (s *IOReaderInputStream) destroy() error {
 	s.closed.Store(true)
 	s.signal(s.wake)
 	s.subscriptions.notify()
-	if c, ok := s.r.(io.Closer); ok {
-		return c.Close()
-	}
-	return nil
+	return closeUnderlyingAndWaitForWorker(s.r, &s.pumperWG)
 }
 
 func (s *IOReaderInputStream) signal(ch chan struct{}) {
