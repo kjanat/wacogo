@@ -8,6 +8,8 @@ import (
 	"testing"
 )
 
+//go:generate go test -count=1 -run ^TestGolden$ -update
+
 var update = flag.Bool("update", false, "update golden files in genfixtures")
 
 func TestGolden(t *testing.T) {
@@ -141,28 +143,22 @@ func TestGolden(t *testing.T) {
 				OutDir:      "testdata/genfixtures",
 				PackageRoot: c.packageRoot,
 				Format:      FormatGofumpt,
-				DryRun:      true,
+				DryRun:      !*update,
 			})
 			if err != nil {
 				t.Fatalf("Generate: %v", err)
 			}
+			if *update {
+				return
+			}
 			for relPath, content := range files {
 				goldenPath := filepath.Join("testdata/genfixtures", relPath)
-				if *update {
-					if err := os.MkdirAll(filepath.Dir(goldenPath), 0o755); err != nil {
-						t.Fatalf("mkdir %s: %v", filepath.Dir(goldenPath), err)
-					}
-					if err := os.WriteFile(goldenPath, content, 0o644); err != nil {
-						t.Fatalf("update %s: %v", goldenPath, err)
-					}
-					continue
-				}
 				want, err := os.ReadFile(goldenPath)
 				if err != nil {
 					t.Fatalf("read golden %s: %v", goldenPath, err)
 				}
 				if !bytes.Equal(want, content) {
-					t.Errorf("%s differs from golden. Re-run with -update to regenerate.\n--- want ---\n%s\n--- got ---\n%s", relPath, want, content)
+					t.Errorf("%s differs from golden. Run go generate ./internal/witgen from the repository root.\n--- want ---\n%s\n--- got ---\n%s", relPath, want, content)
 				}
 			}
 		})

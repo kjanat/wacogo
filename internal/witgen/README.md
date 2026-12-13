@@ -39,7 +39,7 @@ WIT file
 | `templates/`                   | `text/template` files embedded via `go:embed`                                   |
 | `templates/wrapper.tmpl`       | Emits `<iface>.wrap.go` (consumer-side `WrapInstance` + `remoteX` types)        |
 | `testdata/wit/*.wit`           | WIT input fixtures                                                              |
-| `testdata/genfixtures/**/*.go` | Generated golden output — disposable; re-run `TestGolden -update` to regenerate |
+| `testdata/genfixtures/**/*.go` | Generated bindings checked by `TestGolden` |
 | `runtime/**/*_test.go`         | Hand-written tests that exercise generated bindings via the wasm boundary       |
 
 ## IR
@@ -132,16 +132,9 @@ errors via `errors.Join` for:
 
 ## Test fixtures
 
-`testdata/wit/*.wit` are the WIT inputs. Corresponding goldens live at
-`testdata/genfixtures/<ns>/<pkg>/<iface>/<iface>.{go,bind.go,wrap.go}` and are
-verified by `TestGolden` in `golden_test.go` (re-run with `-update` to
-regenerate after intentional changes).
-
-`testdata/genfixtures/` is pure codegen output — it is safe to delete the entire
-tree and regenerate with `TestGolden -update`. Do not put hand-written
-files there. Placing it under `testdata/` hides it from `go test ./...`
-auto-discovery (Go skips `testdata/` directories), keeping the package
-list clean.
+`testdata/wit/*.wit` are the WIT inputs. Run `go generate ./internal/witgen`
+from the repository root to refresh the bindings in `testdata/genfixtures/`.
+`TestGolden` checks them against the generator output.
 
 Hand-written tests live in `fixturetests/<iface>/`. Each package is an external
 test package (`package <iface>_test`) and imports the generated bindings from

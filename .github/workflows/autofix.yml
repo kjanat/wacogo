@@ -21,9 +21,7 @@ jobs:
           go-version-file: "go.mod"
           check-latest: true
       - name: Regenerate WIT bindings
-        run: |
-          go test -count=1 -run '^TestGolden$' ./internal/witgen -update
-          go generate ./examples/calculator ./examples/host-imports ./wasi
+        run: go generate ./internal/witgen ./examples/calculator ./examples/host-imports ./wasi
       - name: Modernize (go)
         run: go run golang.org/x/tools/go/analysis/passes/modernize/cmd/modernize@latest -fix ./...
       - name: Gomod tidy
