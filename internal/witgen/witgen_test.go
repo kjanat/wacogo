@@ -12,7 +12,7 @@ func TestGenerate_AddDryRun(t *testing.T) {
 	files, err := generateCached(t, Options{
 		WitPath:     "testdata/wit/add.wit",
 		World:       "example:demo/arith",
-		OutDir:      "/dev/null",
+		OutDir:      ".",
 		PackageRoot: "example.test/gen",
 		DryRun:      true,
 	})
@@ -45,7 +45,7 @@ func TestGeneratedPackageComment(t *testing.T) {
 			if err := os.WriteFile(path, []byte(src), 0o600); err != nil {
 				t.Fatal(err)
 			}
-			files, err := Generate(Options{WitPath: path, World: "example:demo/arith", OutDir: dir, PackageRoot: "example.test/gen", DryRun: true})
+			files, err := Generate(Options{WitPath: path, World: "example:demo/arith", OutDir: ".", PackageRoot: "example.test/gen", DryRun: true})
 			if err != nil {
 				t.Fatal(err)
 			}

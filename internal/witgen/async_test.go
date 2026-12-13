@@ -55,7 +55,7 @@ world app {
 			}
 		}
 	}
-	files, err := generateFromResolve(res, Options{WitPath: path, World: "example:asyncs/app", OutDir: dir, PackageRoot: "example.org/demo", DryRun: true})
+	files, err := generateFromResolve(res, Options{WitPath: path, World: "example:asyncs/app", OutDir: ".", PackageRoot: "example.org/demo", DryRun: true})
 	if err != nil {
 		t.Fatal(err)
 	}

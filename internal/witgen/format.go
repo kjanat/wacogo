@@ -6,12 +6,12 @@ import "fmt"
 type Format int
 
 const (
-	// FormatGofmt formats output with gofmt.
-	FormatGofmt Format = iota
 	// FormatGofumpt formats output with gofumpt and all of its extra rules.
 	// OutDir must lie inside a Go module: the language version and module
 	// path come from its go.mod.
-	FormatGofumpt
+	FormatGofumpt Format = iota
+	// FormatGofmt formats output with gofmt.
+	FormatGofmt
 )
 
 // String returns the flag value that selects f.

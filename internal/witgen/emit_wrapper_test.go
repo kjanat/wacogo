@@ -9,7 +9,7 @@ func TestGenerate_EmitsWrapperFile(t *testing.T) {
 	out, err := generateCached(t, Options{
 		WitPath:     "testdata/wit/counter.wit",
 		World:       "example:demo/counterworld",
-		OutDir:      t.TempDir(),
+		OutDir:      ".",
 		PackageRoot: "example.com/test",
 		DryRun:      true,
 	})

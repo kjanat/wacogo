@@ -14,6 +14,7 @@ func TestGenerate_WriteErrorNamesFirstPath(t *testing.T) {
 		WitPath:     "testdata/wit/add.wit",
 		World:       "example:demo/arith",
 		OutDir:      t.TempDir(),
+		Format:      FormatGofmt,
 		PackageRoot: "example.test/gen",
 		DryRun:      true,
 	}

@@ -23,18 +23,20 @@ wacogo-witgen generate \
 
 ### Required flags
 
-| Short | Long             | Description                                                               |
-| ----- | ---------------- | ------------------------------------------------------------------------- |
-| `-w`  | `--world`        | Fully-qualified world id (e.g. `wasi:io/streams`)                         |
-| `-o`  | `--out`          | Output directory for generated files                                      |
-| `-p`  | `--package-root` | Go module path prefix for generated package declarations and import paths |
+| Flag                   | Description                          |
+| ---------------------- | ------------------------------------ |
+| `-w`, `--world`        | World ID, e.g. `wasi:io/streams`     |
+| `-o`, `--out`          | Output directory                     |
+| `-p`, `--package-root` | Import prefix for generated packages |
 
 ### Options
 
-| Flag                        | Description                                                                                                                                                                   |
-| --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `--format <gofmt\|gofumpt>` | Formatter for generated files. Defaults to `gofmt`. `gofumpt` applies all extra rules and reads the language version and module path from the `go.mod` that contains `--out`. |
-| `--dry-run`                 | Print files that would be written; no disk writes                                                                                                                             |
+| Flag        | Description                            |
+| ----------- | -------------------------------------- |
+| `--format`  | `gofumpt` (default) or `gofmt`         |
+| `--dry-run` | List output files without writing them |
+
+`gofumpt` enables all extra rules. Use `--format gofmt` outside a Go module.
 
 ## Output layout
 
