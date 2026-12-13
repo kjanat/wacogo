@@ -1086,3 +1086,19 @@ func TestPollableDropRemovesFromTracking(t *testing.T) {
 		}
 	})
 }
+
+func TestDropReleasesBlockedWrite(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		pr, pw := io.Pipe()
+		defer pr.Close()
+		s := NewIOWriterOutputStream(nil, nil, pw)
+		okWrite(t, s, []byte("x"))
+		synctest.Wait()
+		if err := s.Drop(context.Background()); err != nil {
+			t.Fatalf("Drop: %v", err)
+		}
+		if _, ok := errWrite(t, s, []byte("y")).(StreamErrorClosed); !ok {
+			t.Fatal("Write after Drop did not report closed")
+		}
+	})
+}
