@@ -23,18 +23,20 @@ wacogo-witgen generate \
 
 ### Required flags
 
-| Short | Long             | Description                                                               |
-| ----- | ---------------- | ------------------------------------------------------------------------- |
-| `-w`  | `--world`        | Fully-qualified world id (e.g. `wasi:io/streams`)                         |
-| `-o`  | `--out`          | Output directory for generated files                                      |
-| `-p`  | `--package-root` | Go module path prefix for generated package declarations and import paths |
+| Flag                   | Description                          |
+| ---------------------- | ------------------------------------ |
+| `-w`, `--world`        | World ID, e.g. `wasi:io/streams`     |
+| `-o`, `--out`          | Output directory                     |
+| `-p`, `--package-root` | Import prefix for generated packages |
 
 ### Options
 
-| Flag                        | Description                                                                                                      |
-| --------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| `--format <gofmt\|gofumpt>` | Defaults to `gofumpt` with all extra rules. Use `--format gofmt` if the output directory is outside a Go module. |
-| `--dry-run`                 | Print files that would be written; no disk writes                                                                |
+| Flag        | Description                            |
+| ----------- | -------------------------------------- |
+| `--format`  | `gofumpt` (default) or `gofmt`         |
+| `--dry-run` | List output files without writing them |
+
+`gofumpt` enables all extra rules. Use `--format gofmt` outside a Go module.
 
 ## Output layout
 
