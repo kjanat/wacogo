@@ -4,7 +4,7 @@
 
 ### Fixed
 
-- `syncspec` replaces the fixture mirror only after the whole archive extracts and its gzip checksum and length verify. A failed sync leaves the previous mirror in place.
+- `syncspec` replaces the fixture mirror only after the whole archive extracts and its gzip checksum and length verify. A failed sync leaves the previous mirror in place; a backup cleanup failure after installation is reported as a warning.
 - `syncspec` refuses to run when `UPSTREAM.txt` or `skip.json` is not a regular file, and rejects archive members inside either name.
 - An outer alias of a type that refers to a resource is rejected when it crosses a component type, including one nested in an instance type or written inline as an import's type. Instance type boundaries remain transparent. This follows component-model #776 and wasm-tools 1.264.0.
 - An outer alias inside a component or instance type may only alias a type or a core type. Aliases of components were accepted.

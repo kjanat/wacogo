@@ -18,6 +18,16 @@ type WastFile struct {
 	Abs string
 }
 
+const (
+	SyncStagePrefix  = ".syncspec-new-"
+	SyncBackupPrefix = ".syncspec-old-"
+)
+
+// IsSyncWorkspace reports names reserved for staging and mirror recovery.
+func IsSyncWorkspace(name string) bool {
+	return strings.HasPrefix(name, SyncStagePrefix) || strings.HasPrefix(name, SyncBackupPrefix)
+}
+
 // ListWast lists all .wast files in the given subdirectories of the spec
 // mirror, returned in deterministic order.
 //
@@ -39,10 +49,17 @@ func ListWast(specRoot string, subdirs []string) ([]WastFile, error) {
 
 	var out []WastFile
 	for _, sub := range subdirs {
+		top, _, _ := strings.Cut(filepath.ToSlash(filepath.Clean(sub)), "/")
+		if IsSyncWorkspace(top) {
+			continue
+		}
 		base := filepath.Join(specRoot, sub)
 		err := filepath.WalkDir(base, func(path string, d fs.DirEntry, err error) error {
 			if err != nil {
 				return err
+			}
+			if d.IsDir() && filepath.Dir(path) == filepath.Clean(specRoot) && IsSyncWorkspace(d.Name()) {
+				return fs.SkipDir
 			}
 			if d.IsDir() || !strings.HasSuffix(path, ".wast") {
 				return nil

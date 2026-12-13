@@ -16,6 +16,8 @@ import (
 	"strings"
 	"testing"
 	"testing/iotest"
+
+	"github.com/kjanat/wacogo/internal/spectest"
 )
 
 func writeTestFile(t *testing.T, path, content string) {
@@ -213,6 +215,24 @@ func TestExtractReplacesMirror(t *testing.T) {
 	}
 	if _, err := os.Stat(filepath.Join(dir, "notes.md")); !os.IsNotExist(err) {
 		t.Fatalf("non-wast file written: %v", err)
+	}
+}
+
+func TestExtractPreservesRecoveryOutsideFixtureDiscovery(t *testing.T) {
+	dir := seedMirror(t)
+	recovery := filepath.Join(dir, ".syncspec-old-retained", "old", "stale.wast")
+	writeTestFile(t, recovery, "backup")
+	if _, err := extract(bytes.NewReader(testArchive(t)), "c1", dir); err != nil {
+		t.Fatal(err)
+	}
+	if got := readTestFile(t, recovery); got != "backup" {
+		t.Fatalf("recovery contents = %q", got)
+	}
+	for _, subdirs := range [][]string{nil, {".syncspec-old-retained", ".syncspec-old-retained/old", "a"}} {
+		files, err := spectest.ListWast(dir, subdirs)
+		if err != nil || len(files) != 1 || files[0].Rel != "a/one.wast" {
+			t.Fatalf("ListWast(%v) = %v, %v", subdirs, files, err)
+		}
 	}
 }
 
@@ -431,7 +451,7 @@ func TestExtractReportsFilesystemFailures(t *testing.T) {
 			done: func(t *testing.T, dir string) { chmodTest(t, stagingDir(t, dir), 0o333) },
 		},
 		{
-			name: "previous mirror cannot be removed", want: "remove previous mirror:",
+			name: "previous mirror cannot be removed",
 			before: func(t *testing.T, dir string) {
 				writeTestFile(t, filepath.Join(dir, "old", "locked", "stale.wast"), "stale")
 				chmodTest(t, filepath.Join(dir, "old", "locked"), 0o555)
@@ -459,7 +479,21 @@ func TestExtractReportsFilesystemFailures(t *testing.T) {
 			if tc.done != nil {
 				archive.done = func() { tc.done(t, dir) }
 			}
-			if count, err := extract(archive, "c1", dir); err == nil || !strings.HasPrefix(err.Error(), tc.want) || count != 0 {
+			count, err := extract(archive, "c1", dir)
+			if tc.want == "" {
+				if err != nil || count != 2 {
+					t.Fatalf("extract = %d, %v, want committed mirror", count, err)
+				}
+				if got := readTestFile(t, filepath.Join(dir, "a", "one.wast")); got != "one" {
+					t.Fatalf("installed mirror contents = %q", got)
+				}
+				recovery, err := filepath.Glob(filepath.Join(dir, ".syncspec-old-*", "old", "locked", "stale.wast"))
+				if err != nil || len(recovery) != 1 {
+					t.Fatalf("retained recovery files = %v, %v", recovery, err)
+				}
+				return
+			}
+			if err == nil || !strings.HasPrefix(err.Error(), tc.want) || count != 0 {
 				t.Fatalf("extract = %d, %v, want prefix %q", count, err, tc.want)
 			}
 		})
