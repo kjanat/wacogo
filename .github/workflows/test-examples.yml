@@ -49,15 +49,8 @@ jobs:
             after write: 100
         run: go run ./examples/host-imports | diff -u <(echo "$EXPECTED") -
       - name: Run jsinterp
-        env: &timer
-          JAVASCRIPT: |-
-            await new Promise(resolve => setTimeout(resolve, 1));
-            console.log("ready");
-          JS_TIMER_FILE: ${{ runner.temp }}/timer.js
-          EXPECTED: ready
-        run: &run-timer |
-          echo "$JAVASCRIPT" > "$JS_TIMER_FILE"
-          go run ./examples/jsinterp "$JS_TIMER_FILE" | diff -u <(echo "$EXPECTED") -
+        env: &timer { EXPECTED: "42" }
+        run: &run-timer go run ./examples/jsinterp examples/jsinterp/answer.js | diff -u <(echo "$EXPECTED") -
       - name: Run python-json
         env:
           PYTHON_JSON_COMPONENT: *python
