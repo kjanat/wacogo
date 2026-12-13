@@ -11,7 +11,7 @@ func (v *Validator) canonBuiltin(cs *ComponentState, b CanonBuiltin) error {
 	if !cs.features.Has(FeatureAsync) {
 		return fmt.Errorf("`%s` requires the component model async feature", b.Kind)
 	}
-	if strings.HasPrefix(b.Kind, "thread.") && b.Kind != "thread.yield" && b.Kind != "thread.index" && !cs.features.Has(FeatureThreads) {
+	if strings.HasPrefix(b.Kind, "thread.") && b.Kind != "thread.yield" && !cs.features.Has(FeatureThreads) {
 		return fmt.Errorf("`%s` requires the component model threading feature", b.Kind)
 	}
 	if b.Kind == "task.return" {

@@ -86,6 +86,27 @@ type specTestState struct {
 	lastInstance *core.ComponentInstance
 }
 
+// Keep the default engine under test. Some upstream fixtures outside the
+// async directory mix proposals with synchronous components in one file.
+func specEngineOptions(rel string) []core.EngineOption {
+	var opts []core.EngineOption
+	switch rel {
+	case "binary/binary.wast", "validation/map.wast", "values/concat.wast", "parser/map-types.wast":
+		opts = append(opts, core.WithMapTypes())
+	}
+	switch rel {
+	case "binary/binary.wast", "validation/indicies.wast", "values/post-return.wast":
+		opts = append(opts, core.WithAsyncThreads())
+	case "validation/map.wast", "values/variants.wast":
+		opts = append(opts, core.WithAsync())
+	default:
+		if strings.HasPrefix(rel, "async/") {
+			opts = append(opts, core.WithAsyncThreads())
+		}
+	}
+	return opts
+}
+
 func TestSpecConformance(t *testing.T) {
 	layout, err := spectest.Discover()
 	if err != nil {
@@ -124,7 +145,7 @@ func TestSpecConformance(t *testing.T) {
 			}
 
 			ctx := context.Background()
-			engine := core.NewEngine(ctx, core.WithMapTypes(), core.WithAsyncThreads())
+			engine := core.NewEngine(ctx, specEngineOptions(f.Rel)...)
 			defer engine.Close(ctx)
 
 			hostOpts, err := buildSpecHost(ctx, engine)

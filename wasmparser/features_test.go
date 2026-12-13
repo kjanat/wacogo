@@ -35,6 +35,7 @@ func TestFeatureGates(t *testing.T) {
 		"future":              {FeatureAsync, `(component (type (future u32)))`},
 		"stream":              {FeatureAsync, `(component (type (stream)))`},
 		"async builtin":       {FeatureAsync, `(component (core func (canon waitable-set.new)))`},
+		"thread.yield":        {FeatureAsync, `(component (core func (canon thread.yield)))`},
 		"map type":            {FeatureMap, `(component (type (map string u32)))`},
 		"error-context param": {FeatureErrorContext, `(component (import "f" (func (param "x" error-context))))`},
 		"value import":        {FeatureValues, `(component (import "v" (value $v string)) (export "e" (value $v)))`},
