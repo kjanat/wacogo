@@ -13,12 +13,14 @@ go install github.com/kjanat/wacogo/cmd/wacogo-witgen@latest
 
 ## Usage
 
+From the repository root, generate bindings for the calculator example.
+
 ```sh
 wacogo-witgen generate \
-    -w <world-id> \
-    -o <out-dir> \
-    -p <go-package-root> \
-    <wit-file>
+    -w example:demo/arith \
+    -o ./examples/calculator/gen \
+    -p github.com/kjanat/wacogo/examples/calculator/gen \
+    ./examples/calculator/calculator.wit
 ```
 
 ### Required flags

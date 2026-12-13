@@ -9,18 +9,18 @@ fi
 
 here=$(cd "$(dirname "$0")" && pwd)
 temp=$(mktemp -d)
-trap 'rm -rf "$temp"' EXIT
+trap 'rm -rf "${temp}"' EXIT
 
-wit="$here/wit"
-js="$here/wrapper.js"
+wit="${here}/wit"
+js="${here}/wrapper.js"
 if [[ ${usage_sync:-false} == true ]]; then
-	wit="$here/../wrapper/wit"
-	js="$here/../wrapper/wrapper.js"
+	wit="${here}/../wrapper/wit"
+	js="${here}/../wrapper/wrapper.js"
 fi
 
 wasm-rquickjs --version | grep -Fx 'wasm-rquickjs-cli 0.5.7'
 wasm-rquickjs generate-wrapper-crate --target wasi-p3 \
-	--wit "$wit" --js "$js" --output "$temp/guest"
+	--wit "${wit}" --js "${js}" --output "${temp}/guest"
 
 # The 0.5.7 template always includes futures-concurrency (unused) and
 # rand_core_06 (only used by crypto-full). Optional dependencies keep the
@@ -30,12 +30,12 @@ sed -i.bak '
   "dep:rand_core_06",
 	s/^futures-concurrency = \("[^"]*"\)$/futures-concurrency = { version = \1, optional = true }/
 	/^rand_core_06 = /s/ }$/, optional = true }/
-' "$temp/guest/Cargo.toml"
+' "${temp}/guest/Cargo.toml"
 
 # The generated crate ships its lockfile. Rust's std imports P2 while
 # the generated bindings target P3.
 CARGO_PROFILE_DEV_DEBUG=0 cargo build --locked --target wasm32-wasip2 \
-	--manifest-path "$temp/guest/Cargo.toml" --target-dir "$temp/target"
-component="$temp/target/wasm32-wasip2/debug/component.wasm"
-wasm-tools validate --features all "$component"
-cp -- "$component" "${usage_output:?}"
+	--manifest-path "${temp}/guest/Cargo.toml" --target-dir "${temp}/target"
+component="${temp}/target/wasm32-wasip2/debug/component.wasm"
+wasm-tools validate --features all "${component}"
+cp -- "${component}" "${usage_output:?}"

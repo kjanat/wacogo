@@ -14,14 +14,14 @@ run         = '''
 #!/usr/bin/env bash
 set -euo pipefail
 temp=$(mktemp -d)
-trap 'rm -rf "$temp"' EXIT
+trap 'rm -rf "${temp}"' EXIT
 wasm-rquickjs generate-wrapper-crate --target wasi-p2 \
-	--wit wrapper/wit --js wrapper/wrapper.js --output "$temp/guest"
+	--wit wrapper/wit --js wrapper/wrapper.js --output "${temp}/guest"
 cargo build --release --locked --target {{ vars.wasm_target }} \
-	--manifest-path "$temp/guest/Cargo.toml" --target-dir "$temp/target"
-component="$temp/target/{{ vars.wasm_target }}/release/component.wasm"
-wasm-tools validate "$component"
-cp "$component" wrapper/wrapper.wasm
+	--manifest-path "${temp}/guest/Cargo.toml" --target-dir "${temp}/target"
+component="${temp}/target/{{ vars.wasm_target }}/release/component.wasm"
+wasm-tools validate "${component}"
+cp "${component}" wrapper/wrapper.wasm
 '''
 
 [tasks.rebuild-wrapper]

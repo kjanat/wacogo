@@ -41,16 +41,16 @@ jobs:
       - name: Run calculator
         env:
           EXPECTED: 7 + 35 = 42
-        run: go run ./examples/calculator | diff -u <(echo "$EXPECTED") -
+        run: go run ./examples/calculator | diff -u /dev/fd/3 - 3<<<"${EXPECTED}"
       - name: Run host-imports
         env:
           EXPECTED: |-
             opened seed: 42
             after write: 100
-        run: go run ./examples/host-imports | diff -u <(echo "$EXPECTED") -
+        run: go run ./examples/host-imports | diff -u /dev/fd/3 - 3<<<"${EXPECTED}"
       - name: Run jsinterp
         env: &timer { EXPECTED: "42" }
-        run: &run-timer go run ./examples/jsinterp examples/jsinterp/answer.js | diff -u <(echo "$EXPECTED") -
+        run: &run-timer go run ./examples/jsinterp examples/jsinterp/answer.js | diff -u /dev/fd/3 - 3<<<"${EXPECTED}"
       - name: Run python-json
         env:
           PYTHON_JSON_COMPONENT: *python
@@ -61,13 +61,13 @@ jobs:
               "valid": true
             }
         run: |
-          go run ./examples/python-json "$PYTHON_JSON_COMPONENT" <<< "$INPUT" |
-          	diff -u <(echo "$EXPECTED") -
+          go run ./examples/python-json "${PYTHON_JSON_COMPONENT}" <<< "${INPUT}" |
+          	diff -u /dev/fd/3 - 3<<<"${EXPECTED}"
       - name: Run wasi-greet
         env:
           GUEST: *guest
           EXPECTED: hello, Bob
-        run: go run ./examples/wasi-greet "$GUEST" Bob | diff -u <(echo "$EXPECTED") -
+        run: go run ./examples/wasi-greet "${GUEST}" Bob | diff -u /dev/fd/3 - 3<<<"${EXPECTED}"
 
   quickjs-preview3:
     env:
@@ -80,7 +80,7 @@ jobs:
       - uses: kjanat/mise-action@v6
         with: { mise_env: quickjs }
       - name: Build and validate the Preview 3 component
-        run: mise -E quickjs run build-preview3 "$JSINTERP_WRAPPER"
+        run: mise -E quickjs run build-preview3 "${JSINTERP_WRAPPER}"
       - name: Run QuickJS through Wacogo
         run: go test -count=1 -v ./examples/jsinterp ./examples/jsinterp/p3
       - name: Run jsinterp with the Preview 3 wrapper
