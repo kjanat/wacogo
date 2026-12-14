@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"context"
+	"errors"
 	"os"
 	"strings"
 	"testing"
@@ -36,9 +37,18 @@ func TestRun(t *testing.T) {
 	}
 }
 
+func scriptFile(t *testing.T, name string) []byte {
+	t.Helper()
+	script, err := os.ReadFile("testdata/" + name + ".js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	return script
+}
+
 func TestRun_LoggedErrorIsNotAThrow(t *testing.T) {
 	const message = "Error evaluating code: handled"
-	script := []byte(`console.error("Error evaluating code: handled");`)
+	script := scriptFile(t, "log")
 	for name, wrapper := range wrappers(t) {
 		t.Run(name, func(t *testing.T) {
 			var stdout, stderr bytes.Buffer
@@ -56,7 +66,7 @@ func TestRun_ScriptThrows(t *testing.T) {
 	for name, wrapper := range wrappers(t) {
 		t.Run(name, func(t *testing.T) {
 			var stdout, stderr bytes.Buffer
-			if err := run(context.Background(), wrapper, []byte("console.log('ready'); throw new Error('boom');\n"), strings.NewReader(""), &stdout, &stderr); err == nil {
+			if err := run(context.Background(), wrapper, scriptFile(t, "throw"), strings.NewReader(""), &stdout, &stderr); !errors.Is(err, errEvaluation) {
 				t.Fatalf("expected evaluation error, got %v", err)
 			}
 			if stdout.String() != "ready\n" {

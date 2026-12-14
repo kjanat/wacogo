@@ -21,7 +21,9 @@ go run github.com/kjanat/wacogo/examples/jsinterp examples/jsinterp/script.js
 ```
 
 A thrown exception during evaluation fails the command. Writing to stderr
-leaves the exit status alone.
+leaves the exit status alone. Exceptions in timer callbacks can be logged
+without failing evaluation. The fetch example catches network errors and
+prints them to stderr.
 
 ## Test
 
@@ -30,5 +32,5 @@ go test ./examples/jsinterp
 ```
 
 Set `JSINTERP_WRAPPER` to a rebuilt component to run the CLI with it and test
-it alongside the embedded wrapper. See [rebuilding the wrapper](wrapper/)
+it alongside the embedded wrapper. Use `go test -count=1` after rebuilding. See [rebuilding the wrapper](wrapper/)
 and the [Preview 3 integration test](p3/).

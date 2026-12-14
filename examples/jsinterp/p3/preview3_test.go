@@ -48,8 +48,6 @@ func (c echoClient) Do(req *http.Request) (*http.Response, error) {
 	}, nil
 }
 
-// The generated QuickJS binary is large. Build it outside the checkout
-// using the instructions in README.md.
 func TestQuickJSPreview3(t *testing.T) {
 	path := os.Getenv("JSINTERP_WRAPPER")
 	if path == "" {
@@ -98,7 +96,10 @@ console.log(echoed.status, await echoed.text());`
 	defer inst.Close(ctx)
 	inc := inst.ExportedFunc("increment")
 	eval := inst.ExportedFunc("eval-path")
-	if inc == nil || eval == nil {
+	if eval != nil && !eval.Type().Async && inc == nil {
+		t.Skip("the synchronous CLI wrapper has no async exports")
+	}
+	if inc == nil || eval == nil || !inc.Type().Async || !eval.Type().Async {
 		t.Fatal("expected increment and eval-path exports")
 	}
 	for _, n := range []wacogo.ValU32{41, 0} {
