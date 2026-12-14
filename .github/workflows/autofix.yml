@@ -26,8 +26,10 @@ jobs:
         shell: bash
         run: |
           pin=testdata/spec/UPSTREAM.txt
-          previous=$(git show "HEAD^1:$pin" | grep '^commit:')
-          if [[ $(grep '^commit:' "$pin") != "$previous" ]]; then
+          base=$(git show "HEAD^1:${pin}")
+          previous=$(grep '^commit:' <<<"${base}")
+          current=$(grep '^commit:' "${pin}")
+          if [[ ${current} != "${previous}" ]]; then
           	go run ./tools/syncspec
           fi
       - name: Regenerate WIT bindings

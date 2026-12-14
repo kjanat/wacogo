@@ -2,13 +2,11 @@
 set -euo pipefail
 
 check() {
+	local result=accept
 	FIRST_BASE="$1" LINK_FORMAT="[%s]: https://github.com/$2/compare/v%s...%s"$'\n' \
-		bash .github/scripts/check-changelog.sh -
-}
-
-reject() {
-	if check "$@" >/dev/null 2>&1; then
-		printf 'Unexpected success with base %q and repository %q\n' "$1" "$2" >&2
+		bash .github/scripts/check-changelog.sh - >/dev/null 2>&1 || result=reject
+	if [[ ${result} != "$3" ]]; then
+		printf 'Expected %s with base %q and repository %q\n' "$3" "$1" "$2" >&2
 		exit 1
 	fi
 }
@@ -20,10 +18,10 @@ fixture() {
 	fi
 }
 
-fixture org/old 0.3.8 | check '' org/old
-fixture org/old 0.3.8 | reject 0.4.0 org/old
-fixture org/old 0.3.8 | reject '' org/new
-fixture org/new 0.4.0 | check 0.4.0 org/new
-fixture org/new | reject -n org/new
-fixture org/new | reject 0.4.0 org/new
-fixture org/new bogus | reject bogus org/new
+fixture org/old 0.3.8 | check '' org/old accept
+fixture org/old 0.3.8 | check 0.4.0 org/old reject
+fixture org/old 0.3.8 | check '' org/new reject
+fixture org/new 0.4.0 | check 0.4.0 org/new accept
+fixture org/new | check -n org/new reject
+fixture org/new | check 0.4.0 org/new reject
+fixture org/new bogus | check bogus org/new reject
