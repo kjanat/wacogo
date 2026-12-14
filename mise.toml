@@ -35,8 +35,8 @@ sources     = [
   "examples/python-json/p3/*.wit",
   "examples/python-json/p3/requirements.txt"
 ]
-outputs = ["target/python-json/p3.wasm"]
-run     = '''
+outputs     = ["target/python-json/p3.wasm"]
+run         = '''
 #!/usr/bin/env bash
 set -euo pipefail
 out=target/python-json
