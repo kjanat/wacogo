@@ -41,7 +41,7 @@ jobs:
           operation: release
     if: ${{ inputs.beepboop_operation == 'release' }}
   build-wacogo-witgen:
-    name: Build wacogo-witgen (${{ matrix.goos }}/${{ matrix.goarch }})
+    name: Build wacogo-witgen (${{ matrix.GOOS }}/${{ matrix.GOARCH }})
     needs:
       - begin
     runs-on: ubuntu-26.04
@@ -52,17 +52,17 @@ jobs:
       fail-fast: true
       matrix:
         include:
-          - goos: linux
-            goarch: amd64
+          - GOOS: linux
+            GOARCH: amd64
             asset: wacogo-witgen-linux-amd64
-          - goos: linux
-            goarch: arm64
+          - GOOS: linux
+            GOARCH: arm64
             asset: wacogo-witgen-linux-arm64
-          - goos: darwin
-            goarch: arm64
+          - GOOS: darwin
+            GOARCH: arm64
             asset: wacogo-witgen-darwin-arm64
-          - goos: windows
-            goarch: amd64
+          - GOOS: windows
+            GOARCH: amd64
             asset: wacogo-witgen-windows-amd64.exe
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -77,24 +77,19 @@ jobs:
         name: Name the release asset
         shell: bash
         env:
-          VERSION: ${{ needs.begin.outputs.version }}
-          TEMPLATE: ${{ matrix.asset }}
-        run: |
-          mkdir -p dist
-          echo "name=${TEMPLATE//\{version\}/${VERSION}}" >> "${GITHUB_OUTPUT}"
+          ${{ insert }}: ${{ matrix }}
+          ${{ insert }}: ${{ needs.begin.outputs }}
+        run: mkdir -p dist; echo "name=${asset//\{version\}/${version}}" >> "${GITHUB_OUTPUT}"
       - name: Build wacogo-witgen
         shell: bash
         env:
+          ${{ insert }}: ${{ matrix }}
+          ${{ insert }}: ${{ needs.begin.outputs }}
+          ${{ insert }}: ${{ steps.asset.outputs }}
           CGO_ENABLED: "0"
-          GOOS: ${{ matrix.goos }}
-          GOARCH: ${{ matrix.goarch }}
-          MODULE: .
           PACKAGE: ./cmd/wacogo-witgen
-          VERSION: ${{ needs.begin.outputs.version }}
-          ASSET: ${{ steps.asset.outputs.name }}
-        run: |
-          go build -C "${MODULE}" -trimpath -ldflags "-s -w -X main.version=${VERSION}" \
-            -o "${GITHUB_WORKSPACE}/dist/${ASSET}" "${PACKAGE}"
+        run: go build -trimpath -ldflags "-s -w -X main.version=${version}"
+          -o "${GITHUB_WORKSPACE}/dist/${name}" "${PACKAGE}"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ${{ steps.asset.outputs.name }}
@@ -105,19 +100,12 @@ jobs:
     runs-on: ubuntu-26.04
     steps:
       [
-        {
-            uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1, # v7.0.1
-            with: { persist-credentials: false }
-          },
+        { uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1, with: { persist-credentials: false } }, # v7.0.1
         { uses: kjanat/beepboop/actions/begin@v1, id: beepboop, with: { execution-id: "${{ inputs.beepboop_execution_id }}", stream: main, operation: prepare } },
-        {
-            uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1, # v7.0.1
-            with: { ref: "${{ fromJSON(steps.beepboop.outputs.context).sourceSha }}", persist-credentials: false }
-          },
+        { uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1, # v7.0.1
+          with: { ref: "${{ fromJSON(steps.beepboop.outputs.context).sourceSha }}", persist-credentials: false }},
         { uses: kjanat/beepboop/actions/prepare@v1, with: { mode: apply, context: "${{ steps.beepboop.outputs.context }}" } },
-        {
-            uses: jdx/mise-action@f5be966e4a917d54244728e6a5fdcd1d93a35e6c # v5.2.6
-          },
+        { uses: jdx/mise-action@f5be966e4a917d54244728e6a5fdcd1d93a35e6c },  # v5.2.6
         { name: Prepare and validate, run: "null" },
         { uses: kjanat/beepboop/actions/prepare@v1, with: { mode: submit, context: "${{ steps.beepboop.outputs.context }}" } }
       ]
