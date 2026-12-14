@@ -198,3 +198,38 @@ func TestAsyncRegisterLayoutUsesActiveVariant(t *testing.T) {
 		}
 	}
 }
+
+func TestAsyncAdapterReallocUsesCalleeTask(t *testing.T) {
+	parent, child := &AsyncState{}, &AsyncState{}
+	defer parent.Close()
+	defer child.Close()
+	ctx := parent.SyncContext(t.Context())
+	defer parent.EndSync(ctx)
+	caller := CallSide{Instance: &testInstance{}, Scheduler: parent, Memory: setupMem(t, 64)}
+	caller.Memory.WriteString(4, "hello")
+	side := CallSide{Instance: &testInstance{}, Scheduler: child, Memory: setupMem(t, 64)}
+	side.GoRealloc = func(ctx context.Context, _, _, _, size uint32) (uint32, error) {
+		_, err := child.Context(ctx, 0, &size)
+		return 8, err
+	}
+	var length uint32
+	entry := asyncEntry{run: func(ctx context.Context, _ []uint64) ([]uint64, error) {
+		var err error
+		length, err = child.Context(ctx, 0, nil)
+		if err != nil {
+			return nil, err
+		}
+		return nil, child.Return(withReturnSide(ctx, side, nil), nil)
+	}}
+	a, err := buildAsyncAdapter(caller, Callee{CallSide: side, Async: true, CoreFunc: entry}, []Type{testStringType{}}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	a.Func.Call(ctx, nil, []uint64{4, 5})
+	if length != 5 {
+		t.Fatalf("allocator stored length %d, want 5", length)
+	}
+	if v, err := parent.Context(ctx, 0, nil); err != nil || v != 0 {
+		t.Fatalf("caller context changed: %d, %v", v, err)
+	}
+}

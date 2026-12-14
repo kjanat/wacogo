@@ -227,3 +227,23 @@ func TestPreview3StdinAfterPreview2HandleDrop(t *testing.T) {
 		t.Fatalf("fresh Preview 2 handle read %q, want c", b)
 	}
 }
+
+func TestPreview3NoFilesystemCapability(t *testing.T) {
+	cfg := &wasi.Config{Preopens: preopens.NewFSPreopens(os.DirFS(t.TempDir()))}
+	i := preview3Guest(t, cfg, `(component
+	  (import "wasi:filesystem/types@0.3.0" (instance $types
+	    (export "descriptor" (type (sub resource)))))
+	  (alias export $types "descriptor" (type $desc))
+	  (import "wasi:filesystem/preopens@0.3.0" (instance $dirs
+	    (export "descriptor" (type $d (eq $desc)))
+	    (export "get-directories" (func (result (list (tuple (own $d) string)))))))
+	  (export "descriptor" (type $desc))
+	  (export "dirs" (func $dirs "get-directories")))`)
+	got, err := i.ExportedFunc("dirs").Call(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(got) != 1 || got[0].(*wacogo.ValList).Len() != 0 {
+		t.Fatalf("Preview 2 preopens leaked into Preview 3: %v", got)
+	}
+}

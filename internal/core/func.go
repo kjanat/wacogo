@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/kjanat/wacogo/internal/async"
 	"github.com/kjanat/wacogo/internal/canon"
 	"github.com/kjanat/wacogo/wasmparser"
 	"github.com/kjanat/wazero/api"
@@ -90,15 +91,11 @@ func (f *Func) CallRaw(
 	if callerOwner != nil {
 		callerCC.transferTarget = &rawTransferTarget{table: callerOwner.resources, call: resources, caller: true}
 	}
-	realloc := ReallocFunc(callee.GoRealloc)
-	if realloc == nil {
-		realloc = wrapAPIRealloc(callee.Realloc)
-	}
 	calleeCC := NewCallContext(
 		instanceFromCanon(callee.Instance),
 		task,
 		callee.Memory,
-		realloc,
+		ReallocFunc(callee.GoRealloc),
 	)
 	if calleeCC.inst != nil {
 		calleeCC.transferTarget = &rawTransferTarget{table: calleeCC.inst.resources, call: resources}
@@ -107,7 +104,10 @@ func (f *Func) CallRaw(
 	defer resources.finishOwns(ctx, &err)
 
 	return f.binding.CallRawWithFinalizer(ctx,
-		func(stack []uint64) error {
+		func(invocation context.Context, stack []uint64) error {
+			if calleeCC.realloc == nil && callee.Realloc != nil {
+				calleeCC.realloc = wrapAPIRealloc(callee.Realloc, invocation)
+			}
 			if err := write(callerCC, calleeCC, stack); err != nil {
 				return err
 			}
@@ -131,13 +131,9 @@ func (f *Func) CallRaw(
 }
 
 // wrapAPIRealloc adapts a wazero realloc export into ReallocFunc.
-// Returns nil if fn is nil.
-func wrapAPIRealloc(fn api.Function) ReallocFunc {
-	if fn == nil {
-		return nil
-	}
+func wrapAPIRealloc(fn api.Function, invocation context.Context) ReallocFunc {
 	return func(ctx context.Context, origPtr, origSize, align, newSize uint32) (uint32, error) {
-		out, err := fn.Call(ctx, uint64(origPtr), uint64(origSize), uint64(align), uint64(newSize))
+		out, err := fn.Call(async.WithTask(ctx, invocation), uint64(origPtr), uint64(origSize), uint64(align), uint64(newSize))
 		if err != nil {
 			return 0, err
 		}

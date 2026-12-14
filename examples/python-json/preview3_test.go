@@ -48,10 +48,6 @@ func TestPythonJSONPreview3(t *testing.T) {
 	defer world.Close(ctx)
 	instance, err := component.Instantiate(ctx, world.Imports()...)
 	if err != nil {
-		const missing = "import \"wasi:sockets/types@0.3.0\": export `[method]tcp-socket.get-is-listening` was not found"
-		if strings.Contains(err.Error(), missing) {
-			t.Skipf("Python WASIp3 blocked at instantiation (#58): %v", err)
-		}
 		t.Fatal(err)
 	}
 	defer instance.Close(ctx)
@@ -62,6 +58,9 @@ func TestPythonJSONPreview3(t *testing.T) {
 	format := iface.ExportedFunc("format-json")
 	if format == nil {
 		t.Fatal("missing format-json export")
+	}
+	if !format.Type().Async || !format.AsyncLift() {
+		t.Fatal("expected an async format-json export with an async lift")
 	}
 	if err := checkFormatter(t, func(source []byte) ([]byte, error) {
 		return formatJSON(ctx, format, source)

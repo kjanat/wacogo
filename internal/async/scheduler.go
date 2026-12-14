@@ -87,6 +87,16 @@ func FromContext(ctx context.Context) *Scheduler {
 	return nil
 }
 
+// WithTask gives a raw allocator access to the invocation's task storage
+// while preserving the context and cancellation supplied to Realloc.
+func WithTask(ctx, invocation context.Context) context.Context {
+	if t := current(invocation); t != nil {
+		ctx = context.WithValue(ctx, taskKey{}, t)
+		ctx = context.WithValue(ctx, ownerKey{}, t.owner)
+	}
+	return ctx
+}
+
 func current(ctx context.Context) *task    { t, _ := ctx.Value(taskKey{}).(*task); return t }
 func childOf(ctx context.Context) *subtask { c, _ := ctx.Value(childKey{}).(*subtask); return c }
 
@@ -321,7 +331,7 @@ func (s *Scheduler) deliverCancellation(ctx context.Context) bool {
 
 // Lift drives a stackful entry point or its stackless callback loop. Keep the
 // task's storage and result sink live until the last callback exits.
-func (s *Scheduler) Lift(ctx context.Context, start, callback api.Function, params []uint64, onReturn func(context.Context, []uint64) error) (err error) {
+func (s *Scheduler) Lift(ctx context.Context, start, callback api.Function, lower func(context.Context) ([]uint64, error), onReturn func(context.Context, []uint64) error) (err error) {
 	if childOf(ctx) == nil {
 		// A root call may resolve its result while its implicit thread remains
 		// parked. Keep that continuation on the component's queue, with no
@@ -336,7 +346,7 @@ func (s *Scheduler) Lift(ctx context.Context, start, callback api.Function, para
 					s.exclusive = nil
 				}
 			}()
-			c.err = s.Lift(ctx, start, callback, params, onReturn)
+			c.err = s.Lift(ctx, start, callback, lower, onReturn)
 		})
 		if err := s.resumeSubtask(c); err != nil {
 			return err
@@ -350,7 +360,7 @@ func (s *Scheduler) Lift(ctx context.Context, start, callback api.Function, para
 		// Stackful tasks never hold the instance lock across a suspension.
 		s.exclusive = nil
 	}
-	t := &task{owner: s, onReturn: onReturn}
+	t := &task{owner: s}
 	ctx = context.WithValue(ctx, taskKey{}, t)
 	defer s.exitThread(ctx)
 	ctx = context.WithValue(ctx, ownerKey{}, s)
@@ -367,6 +377,16 @@ func (s *Scheduler) Lift(ctx context.Context, start, callback api.Function, para
 			return err
 		}
 	}
+	// Guest realloc may use context.get/set to maintain its stack pointer.
+	// Lower in this task, but only allow task.return once entry begins.
+	var params []uint64
+	if lower != nil {
+		params, err = lower(ctx)
+		if err != nil {
+			return err
+		}
+	}
+	t.onReturn = onReturn
 	result, err := start.Call(ctx, params...)
 	if err != nil {
 		return err

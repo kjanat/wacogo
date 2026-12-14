@@ -18,7 +18,7 @@ import (
 // client operations used by wasm-rquickjs. HTTP uses Config.HttpClient and
 // shares an 8 MiB staging budget across requests in a world. Trailer errors abort
 // the upload. Trailer fields and request options are unsupported. DNS and raw
-// socket creation return access-denied. Filesystem imports use Preview 2.
+// socket creation return access-denied. Only Preview 2 exposes configured preopens.
 // Stdout and Stderr remain caller-owned. Nil output writers discard output.
 func NewPreview3World(ctx context.Context, e *wacogo.Engine, cfg *Config) (*World, error) {
 	if !e.AsyncEnabled() {
@@ -62,6 +62,9 @@ func NewPreview3World(ctx context.Context, e *wacogo.Engine, cfg *Config) (*Worl
 			return nil, errors.Join(err, w.Close(ctx))
 		}
 	}
+	if err := w.addFilesystem(ctx, e, opts); err != nil {
+		return nil, errors.Join(err, w.Close(ctx))
+	}
 	if err := w.addLogging(ctx, e, cfg, opts); err != nil {
 		return nil, errors.Join(err, w.Close(ctx))
 	}
@@ -97,6 +100,28 @@ func (w *World) buildNamed(ctx context.Context, b *host.Builder, name string, op
 
 func (w *World) addPreview3(name string, inst *host.ComponentInstance) {
 	w.preview3 = append(w.preview3, wacogo.WithInstanceImport("wasi:"+name+"@0.3.0", inst.Core()))
+}
+
+func variantWithOther(b *host.Builder, name string, names ...string) host.TypeExpr {
+	var cases []host.Case
+	for _, n := range names {
+		cases = append(cases, host.Case{Name: n})
+	}
+	cases = append(cases, host.Case{Name: "other", Payload: host.Option{Inner: host.String}})
+	return b.AddType(name, host.Variant{Cases: cases})
+}
+
+// These resource types have no live handles. Declare the methods for
+// linking, and trap if a call ever reaches the implementation.
+func unavailableMethods(b *host.Builder, name string, rt *host.ResourceType) func(string, bool, host.TypeExpr, ...host.Param) {
+	return func(op string, async bool, out host.TypeExpr, args ...host.Param) {
+		ft := outputType(out)
+		ft.Async = async
+		ft.Params = append([]host.Param{{Name: "self", Type: rt.Borrow()}}, args...)
+		b.AddFunction("[method]"+name+"."+op, ft, func(context.Context, *host.CallContext, *host.ComponentInstance, []uint64) error {
+			return fmt.Errorf("wasi: no %s capability", name)
+		})
+	}
 }
 
 func outputType(typ host.TypeExpr) *host.FuncType {

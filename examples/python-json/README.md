@@ -41,7 +41,5 @@ The component exports `format-json: async func(source: list<u8>) -> result<list<
 Its CLI, clocks, filesystem, sockets and random imports all use WASI 0.3.0.
 It also imports `componentize-py:init/types`.
 
-`WithAsync()` loads the component. Instantiation with `NewPreview3World` stops
-at `wasi:sockets/types@0.3.0`, which lacks `[method]tcp-socket.get-is-listening`
-([#58](https://github.com/kjanat/wacogo/issues/58)). The test skips on that
-specific error. The async formatter has yet to run on this host.
+`WithAsync()` and `NewPreview3World` run the async export. The guest sees
+no preopened directories. Socket creation and DNS lookups return `access-denied`.

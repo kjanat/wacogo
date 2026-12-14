@@ -139,8 +139,6 @@ func (a *asyncAdapter) invoke(ctx context.Context, stack []uint64) (err error) {
 		}
 	}
 	tc.registers = registers
-	a.transferParams(ctx, tc)
-	tc.calleeTouched = true
 
 	receive := func(ctx context.Context, values []uint64) error {
 		if len(values) != a.plan.nResultRegs {
@@ -172,8 +170,12 @@ func (a *asyncAdapter) invoke(ctx context.Context, stack []uint64) (err error) {
 		return nil
 	}
 	if a.callee.Async {
-		return a.callee.lift(ctx, registers[:a.plan.nParamRegs], a.results, receive)
+		return a.callee.lift(ctx, func(ctx context.Context) ([]uint64, error) {
+			a.transferParams(ctx, tc)
+			return registers[:a.plan.nParamRegs], nil
+		}, a.results, receive)
 	}
+	a.transferParams(ctx, tc)
 	if (a.caller.Async || a.callee.AsyncType) && a.callee.Direct != nil {
 		if gate, ok := inst.(interface{ ParkHostCall() func() error }); ok {
 			async.BindHostGate(ctx, gate.ParkHostCall)
@@ -218,6 +220,7 @@ func (a *asyncAdapter) transferParams(ctx context.Context, tc *transferContext) 
 		tc.registers[0] = uint64(dst)
 	}
 	runPhasedTransfer(ctx, tc, a.plan.paramSteps, src, dst)
+	tc.calleeTouched = true
 }
 
 // The WIT function type, independent of the selected lift ABI, controls
