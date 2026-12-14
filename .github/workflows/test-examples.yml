@@ -9,8 +9,22 @@ permissions:
   contents: read
 
 jobs:
-  examples:
+  quickjs-preview2:
     runs-on: &ubuntu ubuntu-26.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with: { persist-credentials: false }
+      - uses: kjanat/mise-action@v6
+        with: { mise_env: "quickjs,p2" }
+      - name: Verify the embedded wrapper rebuild
+        run: |
+          touch examples/jsinterp/wrapper/wrapper.wasm
+          mise -E quickjs,p2 run rebuild-wrapper
+          cmp target/quickjs/p2/target/wasm32-wasip2/release/component.wasm examples/jsinterp/wrapper/wrapper.wasm
+
+  examples:
+    runs-on: *ubuntu
     timeout-minutes: 15
     defaults:
       run:

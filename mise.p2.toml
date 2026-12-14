@@ -5,27 +5,26 @@ wasm-rquickjs = {
   checksum      = "sha256:419f06b11428c111f487258651196016cdd59b49f2a204e0106356abf6dd683a"
 }
 
-[tasks.build-embedded-wrapper]
-description = "Build the embedded Preview 2 QuickJS component"
+[tasks.rebuild-wrapper]
+description = "Build, test and install the embedded Preview 2 QuickJS component"
+alias       = "build-embedded-wrapper"
 dir         = "{{ vars.jsinterp }}"
-sources     = ["{{ config_root }}/mise.toml", "{{ config_root }}/mise.quickjs.toml", "wrapper/wrapper.js", "wrapper/wit/**/*.wit"]
-outputs     = ["wrapper/wrapper.wasm"]
 run         = '''
 #!/usr/bin/env bash
 set -euo pipefail
-temp=$(mktemp -d)
-trap 'rm -rf "${temp}"' EXIT
-wasm-rquickjs generate-wrapper-crate --target wasi-p2 \
-	--wit wrapper/wit --js wrapper/wrapper.js --output "${temp}/guest"
-cargo build --release --locked --target {{ vars.wasm_target }} \
-	--manifest-path "${temp}/guest/Cargo.toml" --target-dir "${temp}/target"
-component="${temp}/target/{{ vars.wasm_target }}/release/component.wasm"
-wasm-tools validate "${component}"
-cp "${component}" wrapper/wrapper.wasm
-'''
 
-[tasks.rebuild-wrapper]
-description = "Build and test the embedded Preview 2 QuickJS component"
-dir         = "{{ vars.jsinterp }}"
-depends     = ["build-embedded-wrapper"]
-run         = "go test -count=1 ."
+work={{ (config_root ~ "/target/quickjs/p2") | quote }}
+mkdir -p "${work}"
+exec 9>"${work}/build.lock"
+flock 9
+rm -rf -- "${work}/guest"
+wasm-rquickjs generate-wrapper-crate --target wasi-p2 \
+	--wit wrapper/wit --js wrapper/wrapper.js --output "${work}/guest"
+cargo build --release --locked --target {{ vars.wasm_target }} \
+	--manifest-path "${work}/guest/Cargo.toml" --target-dir "${work}/target"
+component="${work}/target/{{ vars.wasm_target }}/release/component.wasm"
+wasm-tools validate "${component}"
+JSINTERP_WRAPPER="${component}" go test -count=1 .
+cp "${component}" "${work}/wrapper.new"
+mv -f "${work}/wrapper.new" wrapper/wrapper.wasm
+'''

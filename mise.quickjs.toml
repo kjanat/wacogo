@@ -39,9 +39,10 @@ dir         = "{{ cwd }}"
 [tasks.build-sync-wrapper]
 description = "Build the synchronous Preview 3 wrapper"
 extends     = "quickjs-build"
-vars        = { wrapper = "quickjs-sync.wasm", build_flags = "--sync" }
+vars        = { variant = "p3-sync", build_flags = "--sync" }
 sources     = [
   "mise.toml",
+  "mise.quickjs.toml",
   "{{ vars.jsinterp }}/p3/build.sh",
   "{{ vars.jsinterp }}/wrapper/wrapper.js",
   "{{ vars.jsinterp }}/wrapper/wit/**/*.wit"
@@ -50,28 +51,33 @@ sources     = [
 [tasks.build-async-wrapper]
 description = "Build the async Preview 3 wrapper"
 extends     = "quickjs-build"
-vars        = { wrapper = "quickjs-async.wasm", build_flags = "" }
-sources     = ["mise.toml", "{{ vars.jsinterp }}/p3/build.sh", "{{ vars.jsinterp }}/p3/wrapper.js", "{{ vars.jsinterp }}/p3/wit/**/*.wit"]
+vars        = { variant = "p3-async", build_flags = "" }
+sources     = [
+  "mise.toml",
+  "mise.quickjs.toml",
+  "{{ vars.jsinterp }}/p3/build.sh",
+  "{{ vars.jsinterp }}/p3/wrapper.js",
+  "{{ vars.jsinterp }}/p3/wit/**/*.wit"
+]
 
 [tasks.test-wrapper]
 description = "Test the synchronous wrapper on Preview 2 and Preview 3"
 extends     = "quickjs-test"
-vars        = { wrapper = "quickjs-sync.wasm", test_args = "." }
+vars        = { variant = "p3-sync", test_args = "." }
 depends     = ["build-sync-wrapper"]
 
 [tasks.test-preview3]
 description = "Test QuickJS async exports, timers and HTTP"
 extends     = "quickjs-test"
-vars        = { wrapper = "quickjs-async.wasm", test_args = "-v ./p3" }
+vars        = { variant = "p3-async", test_args = "-v ./p3" }
 depends     = ["build-async-wrapper"]
 
 [task_templates.quickjs-build]
-outputs = [".tmp/{{ vars.wrapper }}"]
+outputs = ["target/quickjs/{{ vars.variant }}/wrapper.wasm"]
 run     = '''
 #!/usr/bin/env bash
 set -euo pipefail
-mkdir -p .tmp
-mise -E quickjs run build-preview3 ".tmp/{{ vars.wrapper }}" {{ vars.build_flags }}
+mise -E quickjs run build-preview3 "target/quickjs/{{ vars.variant }}/wrapper.wasm" {{ vars.build_flags }}
 '''
 
 [task_templates.quickjs-test]
@@ -79,6 +85,6 @@ dir = "{{ vars.jsinterp }}"
 run = '''
 #!/usr/bin/env bash
 set -euo pipefail
-export JSINTERP_WRAPPER={{ (config_root ~ "/.tmp/" ~ vars.wrapper) | quote }}
+export JSINTERP_WRAPPER={{ (config_root ~ "/target/quickjs/" ~ vars.variant ~ "/wrapper.wasm") | quote }}
 go test -count=1 {{ vars.test_args }} "$@"
 '''
