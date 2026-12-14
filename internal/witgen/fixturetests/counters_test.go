@@ -3,6 +3,7 @@ package fixturetests_test
 import (
 	"bytes"
 	"context"
+	"strings"
 	"testing"
 
 	"github.com/kjanat/wacogo"
@@ -26,7 +27,12 @@ func (c *countersCounter) Drop(_ context.Context) error {
 	return nil
 }
 
-type countersGauge struct{ level int32 }
+type countersGauge struct {
+	level int32
+	drops int
+}
+
+func (g *countersGauge) Drop(context.Context) error { g.drops++; return nil }
 
 func (g *countersGauge) Level(ctx context.Context) (int32, error) { return g.level, nil }
 
@@ -324,11 +330,19 @@ func TestRegistry_ImportsFallibleCtorResource(t *testing.T) {
 	}
 	defer inst.Close(ctx)
 
+	wrong := counters.WrapInstance(countersInst, inst.Core())
+	if _, err := wrong.NewCounter(ctx, 1); err == nil || !strings.Contains(err.Error(), "[constructor]counter") {
+		t.Fatalf("missing constructor: %v", err)
+	}
 	w := registry.WrapInstance(inst, inst.Core())
-	countersInst.RegisterResource(&countersGauge{level: 99})
-	level, err := w.Adopt(ctx, counters.NewGaugeHandleIn(countersInst, &countersGauge{level: 4}))
+	other, adopted := &countersGauge{level: 99}, &countersGauge{level: 4}
+	countersInst.RegisterResource(other)
+	level, err := w.Adopt(ctx, counters.NewGaugeHandleIn(countersInst, adopted))
 	if err != nil {
 		t.Fatalf("Adopt: %v", err)
+	}
+	if other.drops != 0 || adopted.drops != 1 {
+		t.Errorf("other drops = %d, adopted drops = %d", other.drops, adopted.drops)
 	}
 	if level != 4 {
 		t.Errorf("Adopt = %d, want 4", level)

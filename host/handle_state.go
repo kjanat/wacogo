@@ -59,12 +59,12 @@ func (s *HandleState) Bind(cc *CallContext, owner *ComponentInstance) (uint32, e
 		}
 		rh := cc.IssueOwnHandle(tr, uint32(d.RegisterResource(h.impl)))
 		s.value = rh
-		return rh.HandleID(), nil
+		return owner.boundID(cc, rh), nil
 	case core.ResourceHandle:
 		if h.Instance() != cc.Instance() {
 			return 0, fmt.Errorf("wacogo/witgen: handle bound to wrong instance")
 		}
-		return h.HandleID(), nil
+		return owner.boundID(cc, h), nil
 	case *shortcutBorrow:
 		if cc.Instance() != h.defining.Core() {
 			return 0, fmt.Errorf("wacogo/witgen: shortcut-borrow handle cannot be re-passed to a non-defining instance")
@@ -106,4 +106,13 @@ func (s *HandleState) Drop(ctx context.Context, invalidate func()) error {
 		return h.Drop(ctx)
 	}
 	return nil
+}
+
+// Wrapper arguments use a separate CallRaw context with its own rollback.
+func (h *ComponentInstance) boundID(cc *CallContext, rh core.ResourceHandle) uint32 {
+	id := rh.HandleID()
+	if h != nil && cc == h.hostCallCC {
+		h.results.Track(rh)
+	}
+	return id
 }

@@ -100,7 +100,10 @@ func (r *rawCallResources) dropBorrows() {
 // Detach lists before destructors: a destructor can reenter a different binding
 // or mutate tables, and every recorded handle must still match its generation.
 func (r *rawCallResources) finishOwns(ctx context.Context, result *error) {
-	panicked := recover()
+	r.finish(ctx, result, recover())
+}
+
+func (r *rawCallResources) finish(ctx context.Context, result *error, panicked any) {
 	phase := r.phase
 	r.phase = rawFinished
 	arguments, results := r.arguments, r.results
@@ -158,4 +161,32 @@ func (r *rawCallResources) dropOwns(ctx context.Context, handles []*liveResource
 		}
 	}
 	return errors.Join(errs...)
+}
+
+// HostResults tracks owns that generated host bindings have already consumed
+// while encoding a result. The host callback runs before CallRaw's read phase,
+// so its partial writes aren't covered by the caller's transfer target.
+type HostResults struct {
+	pending []*liveResourceHandle
+}
+
+func (r *HostResults) Track(h ResourceHandle) {
+	if live, ok := h.(*liveResourceHandle); ok {
+		r.pending = append(r.pending, live)
+	}
+}
+
+// Finish commits a complete result, or drops consumed handles on error or
+// panic. Handles that weren't bound still belong to their Go producer.
+func (r *HostResults) Finish(ctx context.Context, owner *ComponentInstance, err *error) {
+	cause := recover()
+	handles := r.pending
+	if cause == nil && *err == nil {
+		clear(handles)
+		r.pending = handles[:0]
+		return
+	}
+	r.pending = nil
+	call := rawCallResources{caller: owner, phase: rawReading, results: handles}
+	call.finish(ctx, err, cause)
 }
