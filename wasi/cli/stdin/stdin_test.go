@@ -1,6 +1,7 @@
 package stdin_test
 
 import (
+	"bytes"
 	"context"
 	"io"
 	"strings"
@@ -11,6 +12,7 @@ import (
 	"github.com/kjanat/wacogo"
 	"github.com/kjanat/wacogo/wasi"
 	"github.com/kjanat/wacogo/wasi/cli/stdin"
+	"github.com/kjanat/wacogo/wasmtools"
 )
 
 type closeCountingReader struct {
@@ -206,5 +208,57 @@ func TestWorldCloseReleasesAnIdleStdinPipe(t *testing.T) {
 		}
 	case <-time.After(10 * time.Second):
 		t.Fatal("World.Close blocked on an idle stdin pipe")
+	}
+}
+
+// Each Preview 1 adapter acquires its own stdin handle at startup. Keep
+// both handles live until both start functions have run.
+func TestTwoStdinAdapters(t *testing.T) {
+	const wat = `(component
+	  (import "wasi:io/streams@0.2.8" (instance $streams
+	    (export "input-stream" (type (sub resource)))))
+	  (alias export $streams "input-stream" (type $stream))
+	  (import "wasi:cli/stdin@0.2.8" (instance $stdin
+	    (export "get-stdin" (func (result (own $stream))))))
+	  (core func $get (canon lower (func $stdin "get-stdin")))
+	  (core func $drop (canon resource.drop $stream))
+	  (core module $adapter
+	    (import "" "get" (func $get (result i32)))
+	    (import "" "drop" (func $drop (param i32)))
+	    (global $fd0 (mut i32) (i32.const 0))
+	    (func $start (global.set $fd0 (call $get)))
+	    (start $start)
+	    (func (export "close") (call $drop (global.get $fd0))))
+	  (core instance $imports (export "get" (func $get)) (export "drop" (func $drop)))
+	  (core instance $a (instantiate $adapter (with "" (instance $imports))))
+	  (core instance $b (instantiate $adapter (with "" (instance $imports))))
+	  (func (export "close-a") (canon lift (core func $a "close")))
+	  (func (export "close-b") (canon lift (core func $b "close"))))`
+	w := newStdinWorld(t, strings.NewReader("abc"))
+	tool, err := wasmtools.Default(w.ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	bin, err := tool.Parse(w.ctx, []byte(wat))
+	if err != nil {
+		t.Fatal(err)
+	}
+	c, err := w.engine.LoadComponent(w.ctx, bytes.NewReader(bin))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer c.Close(w.ctx)
+	inst, err := c.Instantiate(w.ctx, w.world.Imports()...)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer inst.Close(w.ctx)
+	for _, name := range []string{"close-a", "close-b"} {
+		if _, err := inst.ExportedFunc(name).Call(w.ctx); err != nil {
+			t.Fatalf("%s: %v", name, err)
+		}
+	}
+	if got := w.read("blocking-read", w.getStdin(), 3); got != "abc" {
+		t.Fatalf("stdin after both drops = %q", got)
 	}
 }
