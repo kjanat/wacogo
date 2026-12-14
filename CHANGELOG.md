@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-14
+
 ### Added
 
 - `NewPreview3World` supports the Python WASIp3 formatter built with componentize-py 0.26.0. Its filesystem has no preopens and raw socket access remains disabled.
@@ -130,7 +132,8 @@
 - `blocking-write-and-flush` reports a write failure as `last-operation-failed`.
 - `syncspec` confines archive extraction to the fixture mirror and rejects duplicate `.wast` entries without overwriting the first copy.
 
-[Unreleased]: https://github.com/kjanat/wacogo/compare/v0.6.1...HEAD
+[Unreleased]: https://github.com/kjanat/wacogo/compare/v0.7.0...HEAD
+[0.7.0]: https://github.com/kjanat/wacogo/compare/v0.6.1...v0.7.0
 [0.6.1]: https://github.com/kjanat/wacogo/compare/v0.6.0...v0.6.1
 [0.6.0]: https://github.com/kjanat/wacogo/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/kjanat/wacogo/compare/v0.4.1...v0.5.0
