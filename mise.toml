@@ -25,3 +25,25 @@ run         = "go generate ./testdata"
 description = "Generate fixtures and run the Go suite"
 depends     = ["generate-fixtures"]
 run         = "go test ./..."
+
+[tasks.build-python-p3]
+description = "Build the Python WASIp3 formatter"
+sources     = [
+  "mise.toml",
+  "examples/python-json/guest/format_json.py",
+  "examples/python-json/p3/*.py",
+  "examples/python-json/p3/*.wit",
+  "examples/python-json/p3/requirements.txt"
+]
+outputs     = ["target/python-json/p3.wasm"]
+run         = '''
+#!/usr/bin/env bash
+set -euo pipefail
+out=target/python-json
+example=examples/python-json
+python -m venv "${out}/venv"
+"${out}/venv/bin/python" -m pip install -r "${example}/p3/requirements.txt"
+"${out}/venv/bin/componentize-py" -d "${example}/p3/formatter.wit" -w json-formatter componentize \
+	--target wasm32-wasip3 -p "${example}/p3" -p "${example}/guest" async_formatter -o "${out}/p3.wasm"
+wasm-tools validate --features cm-async "${out}/p3.wasm"
+'''
