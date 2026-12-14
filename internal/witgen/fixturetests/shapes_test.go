@@ -2,6 +2,7 @@ package fixturetests_test
 
 import (
 	"context"
+	"reflect"
 	"strings"
 	"testing"
 
@@ -20,13 +21,16 @@ func shapeSize(s shapes.Shape) uint32 {
 	return 0
 }
 
-type myShapes struct{}
+type myShapes struct{ received *shapes.Scene }
 
 func (myShapes) Count(ctx context.Context, d shapes.Drawing) (uint32, error) {
 	return uint32(len(d.Shapes)), nil
 }
 
-func (myShapes) Depth(ctx context.Context, s shapes.Scene) (uint32, error) {
+func (m myShapes) Depth(ctx context.Context, s shapes.Scene) (uint32, error) {
+	if m.received != nil {
+		*m.received = s
+	}
 	var n uint32
 	for _, l := range s.Layers {
 		if d, ok := l.(shapes.LayerDrawn); ok {
@@ -66,7 +70,8 @@ func TestShapes_RecordsUseLaterVariants(t *testing.T) {
 	}
 	defer fac.Close(ctx)
 
-	inst, err := fac.NewInstance(ctx, myShapes{}, nil)
+	var received shapes.Scene
+	inst, err := fac.NewInstance(ctx, myShapes{received: &received}, nil)
 	if err != nil {
 		t.Fatalf("NewInstance: %v", err)
 	}
@@ -99,6 +104,17 @@ func TestShapes_RecordsUseLaterVariants(t *testing.T) {
 	}
 	if want := uint32(14 + 10*4 + 100*(4+1) + 1000*6); depth != want {
 		t.Errorf("Depth = %d, want %d", depth, want)
+	}
+
+	want := scene
+	want.Layers = []shapes.Layer{
+		shapes.LayerDrawn{Value: d},
+		shapes.LayerEmpty{},
+		shapes.LayerDrawn{Value: shapes.Drawing{Shapes: []shapes.Shape{shapes.ShapeSquare{Value: 3}}}},
+	}
+	want.Last = shapes.ResultDrawingShapeErr{Value: shapes.ShapeCircle{Value: 6}}
+	if !reflect.DeepEqual(received, want) {
+		t.Errorf("received scene %#v, want %#v", received, want)
 	}
 
 	// Lowering errors poison the instance, so each case needs a fresh one.

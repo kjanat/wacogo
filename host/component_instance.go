@@ -45,6 +45,7 @@ type ComponentInstance struct {
 	userState    any
 	callListener CallListener
 	hostCallCC   *core.CallContext
+	results      core.HostResults
 	validateArgs map[*funcRuntime]*canon.LiftValidator
 	hostCode     wazero.CompiledModule
 }
@@ -130,4 +131,9 @@ func (h *ComponentInstance) drainExternTable(ctx context.Context) error {
 // or already free.
 func (h *ComponentInstance) releaseResource(eh ExternHandle) (any, bool) {
 	return h.extTable.release(eh)
+}
+
+func (h *ComponentInstance) invoke(ctx context.Context, fn Func, stack []uint64) (err error) {
+	defer h.results.Finish(ctx, h.core, &err)
+	return fn(ctx, h.hostCallCC, h, stack)
 }

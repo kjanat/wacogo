@@ -43,7 +43,7 @@ func buildPerInstanceHostMod(
 						return err
 					}
 				}
-				return fr.userFn(ctx, h.hostCallCC, h, stack)
+				return h.invoke(ctx, fr.userFn, stack)
 			})
 		})
 		hmb.NewFunctionBuilder().

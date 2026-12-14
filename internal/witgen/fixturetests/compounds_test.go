@@ -3,6 +3,7 @@ package fixturetests_test
 import (
 	"bytes"
 	"context"
+	"strings"
 	"testing"
 
 	"github.com/kjanat/wacogo"
@@ -374,5 +375,46 @@ func TestCompounds_NewCountersHandles_GoRoundTrip(t *testing.T) {
 	}
 	if got != 99 {
 		t.Errorf("rec.C.Get(): got %d, want 99", got)
+	}
+}
+
+type partialCounters struct {
+	myCompounds
+	drops int
+}
+
+func (p *partialCounters) NewCounters(context.Context, []uint32) ([]*compounds.CounterHandle, error) {
+	first := compounds.NewCounterHandle(&countersCounter{drops: &p.drops})
+	second := compounds.NewCounterHandle(&countersCounter{drops: &p.drops})
+	// A repeated own is invalid. The first two bindings must be unwound.
+	return []*compounds.CounterHandle{first, second, first}, nil
+}
+
+func TestPartialCounterResultDropsBeforeClose(t *testing.T) {
+	ctx := t.Context()
+	e := wacogo.NewEngine(ctx)
+	defer e.Close(ctx)
+	f, err := compounds.NewFactory(ctx, e)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer f.Close(ctx)
+	p := &partialCounters{}
+	h, err := f.NewInstance(ctx, p, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = compounds.WrapInstance(h, h.Core()).NewCounters(ctx, []uint32{1, 2, 3})
+	if err == nil || !strings.Contains(err.Error(), "invalidated") {
+		t.Errorf("want invalid handle, got %v", err)
+	}
+	if p.drops != 2 {
+		t.Errorf("before close: %d drops, want 2", p.drops)
+	}
+	if err := h.Close(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if p.drops != 2 {
+		t.Fatalf("after close: %d drops, want 2", p.drops)
 	}
 }
