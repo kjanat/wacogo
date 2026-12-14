@@ -106,7 +106,7 @@ func (cb *CallBinding) callAsyncRaw(ctx context.Context, write func(context.Cont
 	}, finish)
 }
 
-func (cb *CallBinding) invokeAsync(ctx context.Context, write func(context.Context, []uint64) error, read func(context.Context, []uint64) error, finish func() error) (err error) {
+func (cb *CallBinding) invokeAsync(ctx context.Context, write, read func(context.Context, []uint64) error, finish func() error) (err error) {
 	inst := cb.callee.Instance
 	if err = inst.Enter(ctx); err != nil {
 		return err
