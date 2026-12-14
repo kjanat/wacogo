@@ -1,0 +1,83 @@
+{
+  "$schema": "https://beepboop.kjanat.dev/schema/v1.json",
+  "extends": ["beepboop:default"],
+  "streams": {
+    "main": {
+      "packages": ["pkg:golang/github.com/kjanat/wacogo"],
+      "mustPublish": ["pkg:golang/github.com/kjanat/wacogo"],
+      "versionSource": {
+        "kind": "tags",
+        "prefix": "v"
+      },
+      "versionFiles": [
+        {
+          "path": "CHANGELOG.md",
+          "format": "keep-a-changelog"
+        }
+      ],
+      "companionModules": ["pkg:golang/github.com/kjanat/wacogo"],
+      "prepare": {
+        "strategy": "managed",
+        "workflow": {
+          "setup": {
+            "job": "prepare",
+            "commands": "null"
+          },
+          "file": "release-github-com-kjanat-wacogo.yml",
+          "ref": "master",
+          "inputs": {
+            "beepboop_operation": "prepare"
+          }
+        },
+        "versionLands": "via-direct-commit"
+      },
+      "packageTags": ["pkg:golang/github.com/kjanat/wacogo"],
+      "release": {
+        "publishWhen": "version-commit-pushed",
+        "workflow": {
+          "setup": {
+            "job": "release",
+            "commands": "null",
+            "binaries": {
+              "builds": [
+                {
+                  "toolchain": "go",
+                  "name": "wacogo-witgen",
+                  "module": ".",
+                  "package": "./cmd/wacogo-witgen",
+                  "asset": "{name}-{go.os}-{go.arch}{ext}"
+                }
+              ],
+              "targets": [
+                "linux-amd64",
+                "linux-arm64",
+                "darwin-arm64",
+                "windows-amd64"
+              ]
+            }
+          },
+          "file": "release-github-com-kjanat-wacogo.yml",
+          "ref": "master",
+          "publications": [
+            "pkg:golang/github.com/kjanat/wacogo",
+            "github-release:kjanat/wacogo"
+          ],
+          "refs": {
+            "phase": "version",
+            "prefix": "v"
+          },
+          "inputs": {
+            "beepboop_operation": "release"
+          }
+        }
+      },
+      "startFrom": [
+        {
+          "via": "action",
+          "workflow": "start-release.yml"
+        }
+      ]
+    }
+  },
+  "managers": ["github-release", "go", "workflow"]
+}

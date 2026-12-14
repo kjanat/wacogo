@@ -1,0 +1,32 @@
+name: Start release
+on:
+  workflow_dispatch:
+    inputs:
+      stream:
+        description: Release stream
+        type: choice
+        options:
+          - main
+        default: main
+      bump:
+        description: Version bump
+        type: choice
+        options:
+          - patch
+          - minor
+          - major
+        default: patch
+      version:
+        description: Semantic version; replaces the bump when set
+        type: string
+permissions: {}
+jobs:
+  start:
+    runs-on: ubuntu-26.04
+    permissions:
+      id-token: write
+    steps:
+      - uses: kjanat/beepboop/actions/start@v1
+        with:
+          stream: ${{ inputs.stream }}
+          version: ${{ inputs.version || inputs.bump }}
