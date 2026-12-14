@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.6.1] - 2026-12-14
+
 ### Fixed
 
 - If a generated host binding fails to encode a result, it now drops the resources it already consumed.
@@ -120,7 +122,8 @@
 - `blocking-write-and-flush` reports a write failure as `last-operation-failed`.
 - `syncspec` confines archive extraction to the fixture mirror and rejects duplicate `.wast` entries without overwriting the first copy.
 
-[Unreleased]: https://github.com/kjanat/wacogo/compare/v0.6.0...HEAD
+[Unreleased]: https://github.com/kjanat/wacogo/compare/v0.6.1...HEAD
+[0.6.1]: https://github.com/kjanat/wacogo/compare/v0.6.0...v0.6.1
 [0.6.0]: https://github.com/kjanat/wacogo/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/kjanat/wacogo/compare/v0.4.1...v0.5.0
 [0.4.1]: https://github.com/kjanat/wacogo/compare/v0.4.0...v0.4.1
