@@ -23,6 +23,7 @@ go.work.sum
 .claude/
 gocache/
 .tmp/
+/target/quickjs/
 # Built example binaries
 /dump
 /imports-exports

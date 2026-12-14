@@ -20,12 +20,12 @@ From the repository root, run
 mise -E quickjs run test-preview3
 ```
 
-The task reuses `.tmp/quickjs-async.wasm` until a build input changes.
+The task reuses `target/quickjs/p3-async/wrapper.wasm` until a build input changes.
 
 To build to a specific path, pass it to `build-preview3`.
 Add `--sync` to build the [synchronous wrapper](../wrapper/) instead.
 
 ```bash
-mise -E quickjs run build-preview3 /tmp/quickjs.wasm
-JSINTERP_WRAPPER=/tmp/quickjs.wasm go test -count=1 -v ./examples/jsinterp/p3
+mise -E quickjs run build-preview3 target/quickjs/custom.wasm
+JSINTERP_WRAPPER="$PWD/target/quickjs/custom.wasm" go test -count=1 -v ./examples/jsinterp/p3
 ```

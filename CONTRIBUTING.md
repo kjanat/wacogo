@@ -8,7 +8,7 @@ go generate ./testdata # first time, and after changing a .wast file
 go test ./...
 ```
 
-`mise run test` regenerates stale fixtures and runs the suite. Pass Go test flags
+`mise run test` regenerates all fixtures and runs the suite. Pass Go test flags
 after the task name, for example `mise run test -run TestSpecConformance`.
 
 To run a single test or a specific subtest:
