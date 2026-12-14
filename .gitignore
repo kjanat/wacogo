@@ -24,6 +24,8 @@ go.work.sum
 gocache/
 .tmp/
 /target/quickjs/
+/target/python-json/
+/examples/python-json/**/__pycache__/
 # Built example binaries
 /dump
 /imports-exports

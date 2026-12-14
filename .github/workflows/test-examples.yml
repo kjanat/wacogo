@@ -45,11 +45,15 @@ jobs:
           --stub-wasi
           -p guest formatter
           -o "${PYTHON_JSON_COMPONENT}"
+      - name: Build the Python WASIp3 component
+        run: mise run build-python-p3
       - name: Build the wasi-greet component
         env: { GUEST: &guest "${{ runner.temp }}/greet.wasm" }
         run: wasm-tools parse examples/wasi-greet/guest/greet.wat -o "${GUEST}"
       - name: Test the examples
-        env: { PYTHON_JSON_COMPONENT: *python }
+        env:
+          PYTHON_JSON_COMPONENT: *python
+          PYTHON_JSON_P3_COMPONENT: ${{ github.workspace }}/target/python-json/p3.wasm
         run: go test -count=1 -v ./examples/...
       - name: Run the example CLIs
         env: { PYTHON_JSON_COMPONENT: *python, GUEST: *guest }
