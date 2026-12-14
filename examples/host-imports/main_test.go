@@ -43,4 +43,9 @@ func TestHostImports_CrossPackageMint(t *testing.T) {
 	if err != nil || before != 42 || after != 100 {
 		t.Fatal(before, after, err)
 	}
+	// The first stream occupies slot 1 in the fresh lender. Check before
+	// Close can drain a leaked stream.
+	if _, ok := streamsInst.LookupResource(1); ok {
+		t.Fatal("data stream still registered after exercise")
+	}
 }
