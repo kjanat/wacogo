@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- If a generated host binding fails to encode a result, it now drops the resources it already consumed.
+- `wacogo-witgen` checks all output paths before writing so it won't overwrite handwritten files, including `doc.go`.
+- `wacogo-witgen generate --format gofmt` now formats indented examples in generated package comments.
+
 ## [0.6.0] - 2026-12-14
 
 ### Added
