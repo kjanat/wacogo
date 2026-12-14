@@ -34,11 +34,11 @@ func sameResultType(results []Type, result Type) bool {
 // lift executes the entry point and any continuations. Consume results at
 // task.return itself: the guest may reuse their backing memory immediately
 // afterwards, even while the callback continues to run.
-func (c Callee) lift(ctx context.Context, params []uint64, results []Type, receive func(context.Context, []uint64) error) error {
+func (c Callee) lift(ctx context.Context, lower func(context.Context) ([]uint64, error), results []Type, receive func(context.Context, []uint64) error) error {
 	if c.Scheduler == nil {
 		return fmt.Errorf("async lift has no scheduler")
 	}
-	return c.Scheduler.Lift(ctx, c.CoreFunc, c.Callback, params, func(ctx context.Context, stack []uint64) error {
+	return c.Scheduler.Lift(ctx, c.CoreFunc, c.Callback, lower, func(ctx context.Context, stack []uint64) error {
 		info, ok := ctx.Value(returnSideKey{}).(returnSide)
 		// A result-less task.return has no memory or encoding to lift.
 		// The entry point can still require memory for indirect parameters.
@@ -78,7 +78,7 @@ func (cb *CallBinding) callAsync(ctx context.Context, args []Val) (results []Val
 		ended = true
 		return gcc.Task.End()
 	}
-	err = cb.invokeAsync(ctx, func(stack []uint64) error {
+	err = cb.invokeAsync(ctx, func(ctx context.Context, stack []uint64) error {
 		gcc.registers = stack
 		return lowerGoParams(ctx, cb.plan, &gcc, args)
 	}, func(ctx context.Context, stack []uint64) error {
@@ -93,11 +93,11 @@ func (cb *CallBinding) callAsync(ctx context.Context, args []Val) (results []Val
 	return results, err
 }
 
-func (cb *CallBinding) callAsyncRaw(ctx context.Context, write, read func([]uint64) error, finish func() error) error {
-	return cb.invokeAsync(ctx, func(stack []uint64) error {
+func (cb *CallBinding) callAsyncRaw(ctx context.Context, write func(context.Context, []uint64) error, read func([]uint64) error, finish func() error) error {
+	return cb.invokeAsync(ctx, func(ctx context.Context, stack []uint64) error {
 		prev := cb.callee.Instance.SuspendLeave()
 		defer cb.callee.Instance.RestoreLeave(prev)
-		return write(stack)
+		return write(ctx, stack)
 	}, func(ctx context.Context, stack []uint64) error {
 		if e := cb.preflightRawResults(ctx, stack); e != nil {
 			return e
@@ -106,7 +106,7 @@ func (cb *CallBinding) callAsyncRaw(ctx context.Context, write, read func([]uint
 	}, finish)
 }
 
-func (cb *CallBinding) invokeAsync(ctx context.Context, write func([]uint64) error, read func(context.Context, []uint64) error, finish func() error) (err error) {
+func (cb *CallBinding) invokeAsync(ctx context.Context, write func(context.Context, []uint64) error, read func(context.Context, []uint64) error, finish func() error) (err error) {
 	inst := cb.callee.Instance
 	if err = inst.Enter(ctx); err != nil {
 		return err
@@ -117,11 +117,11 @@ func (cb *CallBinding) invokeAsync(ctx context.Context, write func([]uint64) err
 		defer finalizeRawCall(&err, finish)
 	}
 	// Keep every mutable value on the invocation, never on a shared plan.
-	stack := make([]uint64, cb.plan.nParamRegs)
-	if err = write(stack); err != nil {
-		return err
+	lower := func(ctx context.Context) ([]uint64, error) {
+		stack := make([]uint64, cb.plan.nParamRegs)
+		return stack, write(ctx, stack)
 	}
-	return cb.callee.lift(ctx, stack, cb.results, func(ctx context.Context, values []uint64) error {
+	return cb.callee.lift(ctx, lower, cb.results, func(ctx context.Context, values []uint64) error {
 		if len(values) != cb.plan.nResultRegs {
 			return fmt.Errorf("task.return passed %d registers, want %d", len(values), cb.plan.nResultRegs)
 		}

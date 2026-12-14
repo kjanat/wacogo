@@ -70,10 +70,12 @@ generated Go methods synchronous from the caller's perspective.
 
 `NewPreview3World` keeps the Preview 2 world and adds the Preview 3 CLI,
 clock and random interfaces and the client-side HTTP operations exercised
-by QuickJS. This is a subset of WASI 0.3.0.
+by QuickJS. The [Python formatter](../examples/python-json/#python-on-wasip3)
+runs with only WASI 0.3.0 interfaces and no WASI stubs.
 
 - Configure stdout, stderr, stdin, environment and preopened files via
-  `wasi.Config`. The QuickJS example loads files via Preview 2.
+  `wasi.Config`. Only Preview 2 exposes configured directories. Preview 3
+  provides the filesystem interfaces with an empty list of preopens.
 - Set `Config.HttpClient` to control outgoing HTTP. The default uses
   `http.DefaultClient`. All pending requests in a world share an 8 MiB
   staging budget. Sending or dropping a request releases its buffer.

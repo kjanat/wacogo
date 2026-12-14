@@ -90,7 +90,9 @@ func (cb *CallBinding) CallRaw(
 	writeArgs func(stack []uint64) error,
 	readResult func(stack []uint64) error,
 ) error {
-	return cb.CallRawWithFinalizer(ctx, writeArgs, readResult, nil)
+	return cb.CallRawWithFinalizer(ctx, func(_ context.Context, stack []uint64) error {
+		return writeArgs(stack)
+	}, readResult, nil)
 }
 
 // CallRawWithFinalizer additionally ends caller-side resource accounting before
@@ -98,7 +100,7 @@ func (cb *CallBinding) CallRaw(
 // It is invoked once for an entered call and never if Enter fails.
 func (cb *CallBinding) CallRawWithFinalizer(
 	ctx context.Context,
-	writeArgs func(stack []uint64) error,
+	writeArgs func(context.Context, []uint64) error,
 	readResult func(stack []uint64) error,
 	finish func() error,
 ) (err error) {
@@ -125,7 +127,7 @@ func (cb *CallBinding) CallRawWithFinalizer(
 	if err = func() error {
 		prev := cb.callee.Instance.SuspendLeave()
 		defer cb.callee.Instance.RestoreLeave(prev)
-		return writeArgs(stack)
+		return writeArgs(ctx, stack)
 	}(); err != nil {
 		return err
 	}

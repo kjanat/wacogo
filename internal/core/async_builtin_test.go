@@ -343,3 +343,62 @@ func TestAsyncEngineCloseParkedTransfer(t *testing.T) {
 		})
 	}
 }
+
+// A WASIp3 libc can keep its stack pointer in a task context slot. The
+// allocator runs before the entry point, while lowering a string argument.
+func TestAsyncReallocSharesTaskContext(t *testing.T) {
+	const wat = `(component
+	  (canon context.get i32 0 (core func $get))
+	  (canon context.set i32 0 (core func $set))
+	  (core module $mem (memory (export "memory") 1))
+	  (core instance $mem (instantiate $mem))
+	  (canon task.return (result u32) (memory (core memory $mem "memory")) (core func $done))
+	  (core module $m
+	    (import "" "get" (func $get (result i32)))
+	    (import "" "set" (func $set (param i32)))
+	    (import "" "done" (func $done (param i32)))
+	    (func (export "alloc") (param i32 i32 i32 i32) (result i32)
+	      (if (call $get) (then unreachable))
+	      (call $set (local.get 3))
+	      (i32.const 16))
+	    (func (export "start") (param i32 i32)
+	      (call $done (call $get))))
+	  (core instance $i (instantiate $m (with "" (instance
+	    (export "get" (func $get))
+	    (export "set" (func $set))
+	    (export "done" (func $done))))))
+	  (func (export "length") async (param "s" string) (result u32)
+	    (canon lift (core func $i "start") async (memory (core memory $mem "memory")) (realloc (core func $i "alloc")))))`
+	ctx := t.Context()
+	e := NewEngine(ctx, WithAsync())
+	defer e.Close(ctx)
+	c, err := e.LoadComponent(ctx, bytes.NewReader(buildComponentBytes(t, wat)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer c.Close(ctx)
+	inst, err := c.Instantiate(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer inst.Close(ctx)
+	f := inst.ExportedFunc("length")
+	for _, input := range []string{"abc", "café"} {
+		got, err := f.Call(ctx, ValString(input))
+		if err != nil || len(got) != 1 || got[0] != ValU32(len(input)) {
+			t.Fatalf("length(%q) = %v, %v", input, got, err)
+		}
+	}
+	var length uint64
+	err = f.CallRaw(ctx, nil, func(_, callee *CallContext, stack []uint64) error {
+		p, err := callee.Realloc(ctx, 0, 0, 1, 4)
+		stack[0], stack[1] = uint64(p), 4
+		return err
+	}, func(_, _ *CallContext, stack []uint64) error {
+		length = stack[0]
+		return nil
+	})
+	if err != nil || length != 4 {
+		t.Fatalf("raw length = %d, %v", length, err)
+	}
+}

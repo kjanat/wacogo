@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+### Added
+
+- `NewPreview3World` supports the Python WASIp3 formatter built with componentize-py 0.26.0. Its filesystem has no preopens and raw socket access remains disabled.
+
+### Fixed
+
+- Guest allocators can read and write task context while lowering arguments to async exports.
+
 ## [0.6.1] - 2026-12-14
 
 ### Fixed
