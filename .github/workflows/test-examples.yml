@@ -57,7 +57,7 @@ jobs:
 
   quickjs-preview3:
     env:
-      JSINTERP_WRAPPER: ${{ github.workspace }}/quickjs-p3.wasm
+      JSINTERP_WRAPPER: ${{ github.workspace }}/target/quickjs/p3-async/wrapper.wasm
     runs-on: *ubuntu
     timeout-minutes: 20
     steps:
@@ -66,7 +66,7 @@ jobs:
       - uses: kjanat/mise-action@v6
         with: { mise_env: quickjs }
       - name: Build and validate the Preview 3 component
-        run: mise -E quickjs run build-preview3 "${JSINTERP_WRAPPER}"
+        run: mise -E quickjs run build-async-wrapper
       - name: Run QuickJS through Wacogo
         run: go test -count=1 -v ./examples/jsinterp ./examples/jsinterp/p3
       - name: Run jsinterp with the Preview 3 wrapper
