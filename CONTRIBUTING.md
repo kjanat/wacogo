@@ -174,3 +174,13 @@ this case.
   forwarding imports between core instances. Do not use host modules
   for import wiring.
 - **Standard Go naming** throughout.
+
+## Changelog links
+
+The first release compares against v0.3.8. To change it, set the repository
+variable `CHANGELOG` to e.g. `{"first-base":"0.3.7"}` and update the oldest
+comparison link. After a rename, update the repository path in **every**
+comparison link, including historical releases.
+
+Variable changes don't trigger Actions. Run the Changelog workflow manually
+on master and each affected PR branch after editing the variable.
