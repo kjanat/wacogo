@@ -187,12 +187,12 @@ jobs:
             execution-id: "${{ steps.beepboop.outputs.execution-id }}",
             publications: "
               [{
-                ''id'': ''pkg:golang/github.com/kjanat/wacogo'',
-                ''manager'': ''go'',
-                ''name'': ''github.com/kjanat/wacogo'',
-                ''version'': ''${{ fromJSON(steps.beepboop.outputs.context).version }}'',
-                ''required'': true,
-                ''outcome'': ''${{ case(steps.beepboop_refs.outcome == 'success', 'succeeded', steps.beepboop_refs.outcome == 'failure', 'failed', job.status == 'cancelled', 'cancelled', 'failed') }}''
+              \"id\": \"pkg:golang/github.com/kjanat/wacogo\",
+              \"manager\": \"go\",
+              \"name\": \"github.com/kjanat/wacogo\",
+              \"version\": \"${{ fromJSON(steps.beepboop.outputs.context).version }}\",
+              \"required\": true,
+              \"outcome\": \"${{ case(steps.beepboop_refs.outcome == 'success', 'succeeded', steps.beepboop_refs.outcome == 'failure', 'failed', job.status == 'cancelled', 'cancelled', 'failed') }}\"
               }]",
           },
         },
