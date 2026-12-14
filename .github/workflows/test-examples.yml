@@ -37,36 +37,9 @@ jobs:
       - name: Test the examples
         env: { PYTHON_JSON_COMPONENT: *python }
         run: go test -count=1 -v ./examples/...
-      - name: Run calculator
-        env:
-          EXPECTED: 7 + 35 = 42
-        run: go run ./examples/calculator | diff -u /dev/fd/3 - 3<<<"${EXPECTED}"
-      - name: Run host-imports
-        env:
-          EXPECTED: |-
-            opened seed: 42
-            after write: 100
-        run: go run ./examples/host-imports | diff -u /dev/fd/3 - 3<<<"${EXPECTED}"
-      - name: Run jsinterp
-        env: &timer { EXPECTED: "42" }
-        run: &run-timer go run ./examples/jsinterp examples/jsinterp/answer.js | diff -u /dev/fd/3 - 3<<<"${EXPECTED}"
-      - name: Run python-json
-        env:
-          PYTHON_JSON_COMPONENT: *python
-          INPUT: '{"name":"café","valid":true}'
-          EXPECTED: |-
-            {
-              "name": "café",
-              "valid": true
-            }
-        run: |
-          go run ./examples/python-json "${PYTHON_JSON_COMPONENT}" <<< "${INPUT}" |
-          	diff -u /dev/fd/3 - 3<<<"${EXPECTED}"
-      - name: Run wasi-greet
-        env:
-          GUEST: *guest
-          EXPECTED: hello, Bob
-        run: go run ./examples/wasi-greet "${GUEST}" Bob | diff -u /dev/fd/3 - 3<<<"${EXPECTED}"
+      - name: Run the example CLIs
+        env: { PYTHON_JSON_COMPONENT: *python, GUEST: *guest }
+        run: go test -count=1 -v ./examples -smoke
 
   quickjs-preview3:
     env:
@@ -83,6 +56,4 @@ jobs:
       - name: Run QuickJS through Wacogo
         run: go test -count=1 -v ./examples/jsinterp ./examples/jsinterp/p3
       - name: Run jsinterp with the Preview 3 wrapper
-        shell: bash
-        env: *timer
-        run: *run-timer
+        run: go test -count=1 -v ./examples -run '^TestExampleCLI$/^jsinterp$' -smoke

@@ -52,6 +52,8 @@ func main() {
 	}
 }
 
+var errEvaluation = errors.New("script evaluation failed")
+
 // run evaluates script in the wrapper component with the given stdio.
 func run(ctx context.Context, wrapper, script []byte, stdin io.Reader, stdout, stderr io.Writer) error {
 	scriptFS := fstest.MapFS{
@@ -104,7 +106,7 @@ func run(ctx context.Context, wrapper, script []byte, stdin io.Reader, stdout, s
 		return fmt.Errorf("expected result<_,_> from eval-path, got %T", results[0])
 	}
 	if !r.IsOk() {
-		return errors.New("script evaluation failed")
+		return errEvaluation
 	}
 	return nil
 }
