@@ -104,7 +104,7 @@ func run(ctx context.Context, wrapper, script []byte, stdin io.Reader, stdout, s
 		return fmt.Errorf("expected result<_,_> from eval-path, got %T", results[0])
 	}
 	if !r.IsOk() {
-		return fmt.Errorf("script exited with error %v", r.Err())
+		return errors.New("script evaluation failed")
 	}
 	return nil
 }

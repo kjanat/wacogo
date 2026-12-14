@@ -3,5 +3,6 @@ export async function evalPath(path) {
 		await import(path);
 	} catch (err) {
 		console.error('Error evaluating code:', err);
+		throw err;
 	}
 }

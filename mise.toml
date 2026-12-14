@@ -17,3 +17,22 @@ idiomatic_version_file_enable_tools = ["go"]
 
 [wrappers]
 actionlint = { command = "npx", args = ["-y", "--allow-remote=all", "https://pkg.pr.new/@kjanat/actionlint@master"] }
+
+[tasks.generate-fixtures]
+description = "Compile the spec fixtures"
+sources     = [
+  "go.mod",
+  "go.sum",
+  "testdata/generate.go",
+  "testdata/spec/skip.json",
+  "testdata/spec/**/*.wast",
+  "testdata/local/**/*.wast",
+  "internal/{spectest,spectestgen}/**/*.go"
+]
+outputs     = ["testdata/generated/local", "testdata/generated/spec"]
+run         = "go generate ./testdata"
+
+[tasks.test]
+description = "Generate fixtures and run the Go suite"
+depends     = ["generate-fixtures"]
+run         = "go test ./..."

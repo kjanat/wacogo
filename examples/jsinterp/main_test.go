@@ -36,12 +36,34 @@ func TestRun(t *testing.T) {
 	}
 }
 
+func TestRun_LoggedErrorIsNotAThrow(t *testing.T) {
+	const message = "Error evaluating code: handled"
+	script := []byte(`console.error("Error evaluating code: handled");`)
+	for name, wrapper := range wrappers(t) {
+		t.Run(name, func(t *testing.T) {
+			var stdout, stderr bytes.Buffer
+			if err := run(t.Context(), wrapper, script, strings.NewReader(""), &stdout, &stderr); err != nil {
+				t.Fatalf("run: %v\nstderr: %s", err, stderr.String())
+			}
+			if !strings.Contains(stderr.String(), message) {
+				t.Fatalf("stderr = %q, want %q", stderr.String(), message)
+			}
+		})
+	}
+}
+
 func TestRun_ScriptThrows(t *testing.T) {
 	for name, wrapper := range wrappers(t) {
 		t.Run(name, func(t *testing.T) {
 			var stdout, stderr bytes.Buffer
-			if err := run(context.Background(), wrapper, []byte("throw new Error('boom');\n"), strings.NewReader(""), &stdout, &stderr); err != nil {
-				t.Fatalf("run: %v", err)
+			if err := run(context.Background(), wrapper, []byte("console.log('ready'); throw new Error('boom');\n"), strings.NewReader(""), &stdout, &stderr); err == nil {
+				t.Fatalf("expected evaluation error, got %v", err)
+			}
+			if stdout.String() != "ready\n" {
+				t.Fatalf("did not reach throw: %q", stdout.String())
+			}
+			if name == "built" {
+				return
 			}
 			if got := stderr.String(); !strings.Contains(got, "Error evaluating code:") || !strings.Contains(got, "boom") {
 				t.Errorf("stderr = %q, want the wrapper's evaluation error for boom", got)

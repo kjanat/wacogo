@@ -1,49 +1,34 @@
 # JavaScript interpreter example
 
-Runs a JavaScript file inside a QuickJS wrapper component from Go.
-
-The host embeds [`wrapper/wrapper.wasm`](wrapper/), wires up the `wasi:cli`
-and `wasi:http` imports with this process's stdio, and exposes the script
-read-only at `/script.js`. The wrapper exports `eval-path` (see
-[`wrapper/wrapper.wit`](wrapper/wrapper.wit)), which imports and runs that
-module.
-
-The embedded component uses Preview 2. To run a newly built Preview 3
-wrapper, set `JSINTERP_WRAPPER` to its absolute path. Both versions use
-the same `eval-path` call. See [the Preview 3 integration test](p3/) for an
-async export, timers, and HTTP requests with a local test client.
-
-## Files
-
-- `main.go`: the host, which loads the wrapper and calls `eval-path`
-- `main_test.go`: runs scripts through the embedded wrapper, and through a
-  rebuilt one when `JSINTERP_WRAPPER` names its path
-- `script.js`: sample script with timers, a promise and a `fetch` of
-  `https://httpbin.org/get`
-- `wrapper/`: the wrapper's JavaScript, WIT, component and build steps
+Run a JavaScript file in QuickJS from Go. The host embeds a Preview 2
+component, connects its WASI imports to the host, and makes the script
+available read-only at `/script.js`. It then calls
+[`eval-path`](wrapper/wit/wrapper.wit).
 
 ## Run
+
+From the repository root, run [answer.js](answer.js) to wait for a timer
+and print `42` without network access.
+
+```sh
+go run github.com/kjanat/wacogo/examples/jsinterp examples/jsinterp/answer.js
+```
+
+[script.js](script.js) also shows how to use `fetch`.
 
 ```sh
 go run github.com/kjanat/wacogo/examples/jsinterp examples/jsinterp/script.js
 ```
 
-Expected output starts with:
-
-```
-hello, world!
-1 + 2 = 3
-This is printed immediately
-This is printed after a 1 ms delay
-This is printed immediately after awaiting the promise
-httpbin response: {
-```
-
-`wrapper.js` catches every exception and prints `Error evaluating code:` to
-stderr, so a failing script still exits with status 0.
+A thrown exception during evaluation fails the command. Writing to stderr
+leaves the exit status alone.
 
 ## Test
 
 ```sh
 go test ./examples/jsinterp
 ```
+
+Set `JSINTERP_WRAPPER` to a rebuilt component to run the CLI with it and test
+it alongside the embedded wrapper. See [rebuilding the wrapper](wrapper/)
+and the [Preview 3 integration test](p3/).

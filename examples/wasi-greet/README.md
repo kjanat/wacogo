@@ -1,46 +1,20 @@
-# wasi-greet example
+# Call a Wasm component from Go
 
-Loads a component from disk, calls one of its exported `func(name: string) -> string`
-functions and prints the result.
-
-The host provides the full `wasi:cli/imports` world, with this process's
-stdio, and an `example:people/people` host instance:
-
-```wit
-interface people {
-  resource person {
-    get-name: func() -> string;
-  }
-}
-```
-
-`person.get-name` always returns `Alice`.
-
-## Run
-
-```sh
-go run github.com/kjanat/wacogo/examples/wasi-greet <component.wasm> <name> [export]
-```
-
-`export` selects the function to call:
-
-- `example:people/greet#greeting` (default): function `greeting` in the
-  exported instance `example:people/greet`
-- `iface#fn`: function `fn` in the exported instance `iface`
-- `fn`: the top-level export `fn`
-
-[`guest/greet.wat`](guest/greet.wat) is a guest that imports
-`example:people/people` and returns `hello, <name>`. Build and run it with:
+Build the [guest](guest/greet.wat) from the repository root and pass it a name.
 
 ```sh
 wasm-tools parse examples/wasi-greet/guest/greet.wat -o greet.wasm
-go run github.com/kjanat/wacogo/examples/wasi-greet greet.wasm Bob
+go run ./examples/wasi-greet greet.wasm Bob
+# hello, Bob
 ```
 
-Expected: `hello, Bob`.
-
-## Test
+Select `host-name` to get the name from the Go host instead.
 
 ```sh
-go test ./examples/wasi-greet
+go run ./examples/wasi-greet greet.wasm Bob host-name
+# Alice
 ```
+
+For another component, pass its path, a name and a string-to-string export.
+Use `fn` for a top-level function or `iface#fn` for an interface member.
+The default is `example:people/greet#greeting`.

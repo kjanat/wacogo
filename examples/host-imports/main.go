@@ -14,6 +14,7 @@ package main
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log"
 
@@ -22,8 +23,6 @@ import (
 	streams "github.com/kjanat/wacogo/examples/host-imports/gen/example/host-imports/streams"
 	"github.com/kjanat/wacogo/host"
 )
-
-var _ = host.WithUserState // keep host import in scope for godoc cross-references
 
 //go:generate go run github.com/kjanat/wacogo/cmd/wacogo-witgen generate --format gofumpt -w example:host-imports/host-imports -o ./gen -p github.com/kjanat/wacogo/examples/host-imports/gen ./host-imports.wit
 
@@ -40,23 +39,29 @@ type myDataStream struct{ value uint32 }
 func (s *myDataStream) Read(ctx context.Context) (uint32, error)  { return s.value, nil }
 func (s *myDataStream) Write(ctx context.Context, v uint32) error { s.value = v; return nil }
 
-// myFilesystem is the Go implementation of the filesystem interface.
-// Open creates a new data-stream seeded with the given value. In the
-// trampolined path (driven by a wasm consumer) the bind.go trampoline
-// calls streams.NewDataStreamHandleIn(streamsInst, impl) to register
-// the resource in streamsInst's table and bind the handle to the caller's
-// canon resource table. The direct-call path here returns an unbound handle
-// as a convenience stub.
-type myFilesystem struct {
-	streamsInst *host.ComponentInstance //nolint:unused // referenced by trampoline path
+// Filesystem returns resources defined by the streams instance.
+type myFilesystem struct{ streamsInst *host.ComponentInstance }
+
+func (f *myFilesystem) Open(_ context.Context, seed uint32) (*streams.DataStreamHandle, error) {
+	return streams.NewDataStreamHandleIn(f.streamsInst, &myDataStream{value: seed}), nil
 }
 
-func (f *myFilesystem) Open(ctx context.Context, seed uint32) (*streams.DataStreamHandle, error) {
-	// Direct-call stub: returns an unbound handle (no canon binding).
-	// The trampolined export in gen/.../filesystem/filesystem.bind.go
-	// uses streams.NewDataStreamHandleIn(streamsInst, impl) to mint
-	// a properly bound cross-package handle.
-	return streams.NewDataStreamHandle(&myDataStream{value: seed}), nil
+func exercise(ctx context.Context, inst *host.ComponentInstance) (before, after uint32, err error) {
+	fs := filesystem.WrapInstance(inst, inst.Core())
+	ds, err := fs.Open(ctx, 42)
+	if err != nil {
+		return 0, 0, err
+	}
+	defer func() { err = errors.Join(err, ds.Drop(ctx)) }()
+	before, err = ds.Read(ctx)
+	if err != nil {
+		return 0, 0, err
+	}
+	if err = ds.Write(ctx, 100); err != nil {
+		return 0, 0, err
+	}
+	after, err = ds.Read(ctx)
+	return before, after, err
 }
 
 func main() {
@@ -92,21 +97,9 @@ func main() {
 		log.Fatal(err)
 	}
 	defer fsInst.Close(ctx)
-	_ = wacogo.WithInstanceImport // keep import alive for examples below
-
-	// Drive the filesystem impl directly. (A wasm consumer of this
-	// component would call into the trampolined Open export; here the
-	// direct path is a stub that returns an unbound handle — the
-	// cross-package mint requires a live wasm trampoline call.)
-	ds, err := fsImpl.Open(ctx, 42)
+	before, after, err := exercise(ctx, fsInst)
 	if err != nil {
 		log.Fatal(err)
 	}
-	fmt.Println("minted unbound data-stream handle")
-
-	// Drop the handle. With an unbound handle this is a no-op.
-	if err := ds.Drop(ctx); err != nil {
-		log.Printf("drop error: %v", err)
-	}
-	fmt.Println("dropped handle")
+	fmt.Printf("opened seed: %d\nafter write: %d\n", before, after)
 }

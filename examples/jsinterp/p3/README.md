@@ -14,23 +14,18 @@ libclang shared library, which is already present on GitHub's Ubuntu
 runners. The Rust target `wasm32-wasip2` is intentional. The generated code
 uses Preview 3 bindings alongside Rust's Preview 2 imports.
 
-Run from the repository root with mise activated.
+From the repository root, run
 
 ```bash
-(
-  set -euo pipefail
-  export MISE_ENV=quickjs
-  mise install
-  eval "$(mise env -s bash)"
-  temp=$(mktemp -d)
-  trap 'rm -rf "$temp"' EXIT
-  export JSINTERP_P3_WRAPPER="$temp/quickjs.wasm"
-  bash examples/jsinterp/p3/build.sh "$JSINTERP_P3_WRAPPER"
-  go test -count=1 -v ./examples/jsinterp/p3
-  echo 'await new Promise(resolve => setTimeout(resolve, 1)); console.log("ready");' >"$temp/timer.js"
-  JSINTERP_WRAPPER="$JSINTERP_P3_WRAPPER" go run ./examples/jsinterp "$temp/timer.js"
-)
+mise -E quickjs run test-preview3
 ```
 
-The test skips when `JSINTERP_P3_WRAPPER` is unset. You can point it at
-an existing build to avoid recompiling the guest.
+The task reuses `.tmp/quickjs-async.wasm` until a build input changes.
+
+To build to a specific path, pass it to `build-preview3`.
+Add `--sync` to build the [synchronous wrapper](../wrapper/) instead.
+
+```bash
+mise -E quickjs run build-preview3 /tmp/quickjs.wasm
+JSINTERP_WRAPPER=/tmp/quickjs.wasm go test -count=1 -v ./examples/jsinterp/p3
+```
