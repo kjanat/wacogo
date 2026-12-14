@@ -20,8 +20,7 @@
         "strategy": "managed",
         "workflow": {
           "setup": {
-            "job": "prepare",
-            "commands": "null"
+            "job": "prepare"
           },
           "file": "release-github-com-kjanat-wacogo.yml",
           "ref": "master",
@@ -37,7 +36,6 @@
         "workflow": {
           "setup": {
             "job": "release",
-            "commands": "null",
             "binaries": {
               "builds": [
                 {

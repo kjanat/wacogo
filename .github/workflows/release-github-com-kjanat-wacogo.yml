@@ -103,8 +103,6 @@ jobs:
           with: { ref: "${{ fromJSON(steps.beepboop.outputs.context).sourceSha }}", persist-credentials: false },
         },
         { uses: kjanat/beepboop/actions/prepare@v1, with: { mode: apply, context: "${{ steps.beepboop.outputs.context }}" } },
-        { uses: kjanat/mise-action@v6 },
-        { name: Prepare and validate, run: "null" },
         { uses: kjanat/beepboop/actions/prepare@v1, with: { mode: submit, context: "${{ steps.beepboop.outputs.context }}" } },
       ]
     permissions:
@@ -129,8 +127,6 @@ jobs:
           uses: actions/checkout@v7,
           with: { ref: "${{ fromJSON(steps.beepboop.outputs.context).sourceSha }}", persist-credentials: false },
         },
-        { uses: kjanat/mise-action@v6 },
-        { id: beepboop_publish, name: Publish selected packages, run: "null" },
         {
           uses: actions/download-artifact@v8,
           with: { path: dist, merge-multiple: true },
