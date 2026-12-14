@@ -10,8 +10,7 @@ permissions:
 
 jobs:
   examples:
-    runs-on: &ubuntu
-      ubuntu-26.04
+    runs-on: &ubuntu ubuntu-26.04
     timeout-minutes: 15
     defaults:
       run:
