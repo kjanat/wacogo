@@ -25,6 +25,7 @@ gocache/
 .tmp/
 /target/quickjs/
 /target/python-json/
+/target/wasi-greet/
 /examples/python-json/**/__pycache__/
 # Built example binaries
 /dump
