@@ -23,8 +23,7 @@ go.work.sum
 .claude/
 gocache/
 .tmp/
-/target/quickjs/
-/target/python-json/
+/target
 /examples/python-json/**/__pycache__/
 # Built example binaries
 /dump

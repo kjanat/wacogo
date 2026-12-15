@@ -36,8 +36,10 @@ jobs:
       - name: Install deps
         working-directory: examples/python-json
         run: python -m pip install -r requirements.txt
+      - name: Create example output directories
+        run: mkdir -p target/python-json target/wasi-greet
       - name: Build the Python component
-        env: { PYTHON_JSON_COMPONENT: &python "${{ runner.temp }}/python-json.wasm" }
+        env: { PYTHON_JSON_COMPONENT: &python "${{ github.workspace }}/target/python-json/p2.wasm" }
         working-directory: examples/python-json
         run: componentize-py
           -d guest/formatter.wit
@@ -48,7 +50,7 @@ jobs:
       - name: Build the Python WASIp3 component
         run: mise run build-python-p3
       - name: Build the wasi-greet component
-        env: { GUEST: &guest "${{ runner.temp }}/greet.wasm" }
+        env: { GUEST: &guest "${{ github.workspace }}/target/wasi-greet/greet.wasm" }
         run: wasm-tools parse examples/wasi-greet/guest/greet.wat -o "${GUEST}"
       - name: Test the examples
         env:

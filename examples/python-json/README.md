@@ -6,19 +6,20 @@ The Go host reads JSON from stdin and prints the formatted result.
 ```sh
 python -m venv .venv
 .venv/bin/python -m pip install -r examples/python-json/requirements.txt
+mkdir -p target/python-json
 .venv/bin/componentize-py -d examples/python-json/guest/formatter.wit -w json-formatter \
-  componentize --stub-wasi -p examples/python-json/guest formatter -o /tmp/python-json.wasm
+  componentize --stub-wasi -p examples/python-json/guest formatter -o target/python-json/p2.wasm
 ```
 
 ```sh
 printf '%s\n' '{"name":"café","valid":true}' \
-  | go run ./examples/python-json /tmp/python-json.wasm
+  | go run ./examples/python-json target/python-json/p2.wasm
 # {
 #   "name": "café",
 #   "valid": true
 # }
 
-PYTHON_JSON_COMPONENT=/tmp/python-json.wasm go test -count=1 -v ./examples/python-json
+PYTHON_JSON_COMPONENT="${PWD}/target/python-json/p2.wasm" go test -count=1 -v ./examples/python-json
 ```
 
 Python keeps the last value for duplicate keys and may round decimals.
@@ -33,7 +34,7 @@ formatter and test cases for output bytes and WIT errors.
 ```sh
 mise run build-python-p3
 wasm-tools component wit target/python-json/p3.wasm
-PYTHON_JSON_P3_COMPONENT="$PWD/target/python-json/p3.wasm" \
+PYTHON_JSON_P3_COMPONENT="${PWD}/target/python-json/p3.wasm" \
   go test -count=1 -v ./examples/python-json -run '^TestPythonJSONPreview3$'
 ```
 
