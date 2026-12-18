@@ -151,10 +151,10 @@ func (d_ *tcpSocketRemote) AddressFamily(ctx context.Context) (network.IpAddress
 				return nil
 			},
 			func(caller, callee *host.CallContext, stack []uint64) error {
-				if stack[0] >= 2 {
-					return fmt.Errorf("invalid ip-address-family discriminant %d", stack[0])
+				if uint32(stack[0]) >= 2 {
+					return fmt.Errorf("invalid ip-address-family discriminant %d", uint32(stack[0]))
 				}
-				resVal_ = network.IpAddressFamily(stack[0])
+				resVal_ = network.IpAddressFamily(uint32(stack[0]))
 				return nil
 			},
 		)
@@ -1005,6 +1005,9 @@ func (d_ *tcpSocketRemote) Shutdown(ctx context.Context, shutdownType ShutdownTy
 	var resVal_ Result_NetworkErrorCode
 	arg0_ := shutdownType
 	{
+		if uint64(arg0_) >= 3 {
+			return nil, fmt.Errorf("invalid shutdown-type discriminant %d", uint64(arg0_))
+		}
 		callErr_ := d_.w.fnTcpSocketShutdown.CallRaw(ctx, d_.w.callerInst,
 			func(caller, callee *host.CallContext, stack []uint64) error {
 				{

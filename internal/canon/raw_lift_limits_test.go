@@ -157,3 +157,52 @@ func TestCallRawRejectedResultKeepsOwnInCallee(t *testing.T) {
 		t.Fatalf("preflight consumed own: %v", err)
 	}
 }
+
+type rawEnumType struct{}
+
+func (rawEnumType) Accept(v TypeVisitor) { v.VisitEnum(4) }
+
+type rawEnumResultInstance struct {
+	auditPoisonInstance
+	table *stubResourceTable
+}
+
+func (i *rawEnumResultInstance) ResourceTable() ResourceTable { return i.table }
+
+func TestCallRawRejectedEnumResultKeepsOwnInCallee(t *testing.T) {
+	mem := setupMem(t, 0)
+	inst := &rawEnumResultInstance{table: newStubResourceTable()}
+	resource := &testResourceType{}
+	own := inst.table.IssueOwn(resource, 42)
+	mem.WriteUint32Le(0, own.HandleID())
+	mem.WriteByte(4, 4)
+	result := testTypeRecord{fields: []RecordField{
+		{Name: "own", Type: liftTestOwn{rt: resource}},
+		{Name: "direction", Type: rawEnumType{}},
+	}}
+	calls, reads, posts, finishes := 0, 0, 0, 0
+	binding := NewCallBinding(nil, []Type{result}, Callee{
+		Instance: inst, Memory: mem,
+		Direct: func(_ context.Context, stack []uint64) { calls++; stack[0] = 0 },
+	})
+	binding.postReturn = func(context.Context, []uint64) error { posts++; return nil }
+	call := func() error {
+		return binding.CallRawWithFinalizer(t.Context(),
+			func(context.Context, []uint64) error { return nil },
+			func([]uint64) error { reads++; return nil },
+			func() error { finishes++; return nil })
+	}
+	err := call()
+	if err == nil || inst.poisoned == nil {
+		t.Fatalf("invalid result was not rejected and poisoned: %v", err)
+	}
+	if _, err := inst.table.LookupOwn(resource, own.HandleID()); err != nil {
+		t.Fatalf("preflight consumed own: %v", err)
+	}
+	if err := call(); err == nil {
+		t.Fatal("poisoned instance was reused")
+	}
+	if calls != 1 || reads != 0 || posts != 0 || finishes != 1 {
+		t.Fatalf("calls=%d reads=%d posts=%d finalizations=%d", calls, reads, posts, finishes)
+	}
+}

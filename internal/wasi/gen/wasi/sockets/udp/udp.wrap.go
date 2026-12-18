@@ -92,10 +92,10 @@ func (d_ *udpSocketRemote) AddressFamily(ctx context.Context) (network.IpAddress
 				return nil
 			},
 			func(caller, callee *host.CallContext, stack []uint64) error {
-				if stack[0] >= 2 {
-					return fmt.Errorf("invalid ip-address-family discriminant %d", stack[0])
+				if uint32(stack[0]) >= 2 {
+					return fmt.Errorf("invalid ip-address-family discriminant %d", uint32(stack[0]))
 				}
-				resVal_ = network.IpAddressFamily(stack[0])
+				resVal_ = network.IpAddressFamily(uint32(stack[0]))
 				return nil
 			},
 		)

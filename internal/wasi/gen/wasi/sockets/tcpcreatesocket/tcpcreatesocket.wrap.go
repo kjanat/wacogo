@@ -32,6 +32,9 @@ func (w *tcpCreateSocketWrapper) CreateTcpSocket(ctx context.Context, addressFam
 	var resVal_ ResultTcpSocketNetworkErrorCode
 	arg0_ := addressFamily
 	{
+		if uint64(arg0_) >= 2 {
+			return nil, fmt.Errorf("invalid ip-address-family discriminant %d", uint64(arg0_))
+		}
 		callErr_ := w.fnCreateTcpSocket.CallRaw(ctx, w.callerInst,
 			func(caller, callee *host.CallContext, stack []uint64) error {
 				stack[0] = uint64(arg0_)

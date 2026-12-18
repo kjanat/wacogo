@@ -284,8 +284,8 @@ func TestEmitWrapFunc_EnumParam(t *testing.T) {
 	emitWrapFunc(&w, fn)
 	src := w.String()
 	for _, want := range []string{
-		`if stack[0] >= 1 { return fmt.Errorf("invalid color discriminant %d", stack[0]) }`,
-		"c := Color(",
+		`if uint32(stack[0]) >= 1 { return fmt.Errorf("invalid color discriminant %d", uint32(stack[0])) }`,
+		"c := Color(uint32(stack[0]))",
 		"result_, implErr_ := state_.impl.Echo(ctx, c)",
 		"stack[0] = uint64(result_)",
 	} {

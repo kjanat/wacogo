@@ -561,6 +561,12 @@ func wrapResolveAddresses(f *Factory) host.Func {
 		if implErr_ != nil {
 			return fmt.Errorf("wacogo/witgen: resolve-addresses: impl returned error: %w", implErr_)
 		}
+		switch enumValue0_ := normalizeResultResolveAddressStreamNetworkErrorCode(result_).(type) {
+		case ResultResolveAddressStreamNetworkErrorCodeErr:
+			if uint64(enumValue0_.Value) >= 21 {
+				return fmt.Errorf("invalid error-code discriminant %d", uint64(enumValue0_.Value))
+			}
+		}
 		if err_ := fromGoMemResultResolveAddressStreamNetworkErrorCode(ctx, cc, h, outPtr_, result_); err_ != nil {
 			return err_
 		}
@@ -585,6 +591,12 @@ func wrapResolveAddressStreamResolveNextAddress(f *Factory) host.Func {
 		result_, implErr_ := self_.ResolveNextAddress(ctx)
 		if implErr_ != nil {
 			return fmt.Errorf("wacogo/witgen: [method]resolve-address-stream.resolve-next-address: impl returned error: %w", implErr_)
+		}
+		switch enumValue0_ := normalizeResultOptionNetworkIpAddressNetworkErrorCode(result_).(type) {
+		case ResultOptionNetworkIpAddressNetworkErrorCodeErr:
+			if uint64(enumValue0_.Value) >= 21 {
+				return fmt.Errorf("invalid error-code discriminant %d", uint64(enumValue0_.Value))
+			}
 		}
 		if err_ := fromGoMemResultOptionNetworkIpAddressNetworkErrorCode(ctx, cc, h, outPtr_, result_); err_ != nil {
 			return err_

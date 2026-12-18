@@ -14,8 +14,11 @@ import (
 // as a Compass. Held internally; users hold it via the Compass
 // interface.
 type compassWrapper struct {
-	callerInst *host.ComponentInstance
-	fnReverse  *host.ExportedFunc
+	callerInst   *host.ComponentInstance
+	fnExchange   *host.ExportedFunc
+	fnNested     *host.ExportedFunc
+	fnReverse    *host.ExportedFunc
+	fnTokenValue *host.ExportedFunc
 }
 
 // WrapInstance returns a Compass that forwards method calls to
@@ -23,29 +26,142 @@ type compassWrapper struct {
 // handles minted by callee during those calls.
 func WrapInstance(caller *host.ComponentInstance, callee *wacogo.ComponentInstance) Compass {
 	w_ := &compassWrapper{callerInst: caller}
+	w_.fnExchange = host.LookupExport(callee, "exchange")
+	w_.fnNested = host.LookupExport(callee, "nested")
 	w_.fnReverse = host.LookupExport(callee, "reverse")
+	w_.fnTokenValue = host.LookupExport(callee, "[method]token.value")
 	return w_
+}
+
+func (w *compassWrapper) Exchange(ctx context.Context, s Shipment) (Shipment, error) {
+	var resVal_ Shipment
+	arg0_ := s
+	{
+		for _, enumValue1_ := range arg0_.Bearings {
+			switch enumValue2_ := normalizeBearing(enumValue1_).(type) {
+			case BearingCardinal:
+				if uint64(enumValue2_.Value) >= 4 {
+					return Shipment{}, fmt.Errorf("invalid direction discriminant %d", uint64(enumValue2_.Value))
+				}
+			}
+		}
+		callErr_ := w.fnExchange.CallRaw(ctx, w.callerInst,
+			func(caller, callee *host.CallContext, stack []uint64) error {
+				if err_ := lowerFlatShipment(ctx, caller, callee, w.callerInst, w.fnExchange.ParamType(0), stack[0:3], arg0_); err_ != nil {
+					return err_
+				}
+				return nil
+			},
+			func(caller, callee *host.CallContext, stack []uint64) error {
+				if v_, err_ := liftMemShipment(ctx, caller, callee, w.callerInst, w, w.fnExchange.ResultType(0), uint32(stack[0])); err_ != nil {
+					return err_
+				} else {
+					resVal_ = v_
+				}
+				return nil
+			},
+		)
+		if callErr_ != nil {
+			return Shipment{}, fmt.Errorf("wacogo/witgen: CallRaw failed: %w", callErr_)
+		}
+	}
+	return resVal_, nil
+}
+
+func (w *compassWrapper) Nested(ctx context.Context, b Bearing) (Direction, error) {
+	var resVal_ Direction
+	arg0_ := b
+	{
+		switch enumValue0_ := normalizeBearing(arg0_).(type) {
+		case BearingCardinal:
+			if uint64(enumValue0_.Value) >= 4 {
+				return Direction(0), fmt.Errorf("invalid direction discriminant %d", uint64(enumValue0_.Value))
+			}
+		}
+		callErr_ := w.fnNested.CallRaw(ctx, w.callerInst,
+			func(caller, callee *host.CallContext, stack []uint64) error {
+				if err_ := lowerFlatBearing(ctx, caller, callee, w.callerInst, w.fnNested.ParamType(0), stack[0:2], arg0_); err_ != nil {
+					return err_
+				}
+				return nil
+			},
+			func(caller, callee *host.CallContext, stack []uint64) error {
+				if uint32(stack[0]) >= 4 {
+					return fmt.Errorf("invalid direction discriminant %d", uint32(stack[0]))
+				}
+				resVal_ = Direction(uint32(stack[0]))
+				return nil
+			},
+		)
+		if callErr_ != nil {
+			return Direction(0), fmt.Errorf("wacogo/witgen: CallRaw failed: %w", callErr_)
+		}
+	}
+	return resVal_, nil
 }
 
 func (w *compassWrapper) Reverse(ctx context.Context, d Direction) (Direction, error) {
 	var resVal_ Direction
 	arg0_ := d
 	{
+		if uint64(arg0_) >= 4 {
+			return Direction(0), fmt.Errorf("invalid direction discriminant %d", uint64(arg0_))
+		}
 		callErr_ := w.fnReverse.CallRaw(ctx, w.callerInst,
 			func(caller, callee *host.CallContext, stack []uint64) error {
 				stack[0] = uint64(arg0_)
 				return nil
 			},
 			func(caller, callee *host.CallContext, stack []uint64) error {
-				if stack[0] >= 4 {
-					return fmt.Errorf("invalid direction discriminant %d", stack[0])
+				if uint32(stack[0]) >= 4 {
+					return fmt.Errorf("invalid direction discriminant %d", uint32(stack[0]))
 				}
-				resVal_ = Direction(stack[0])
+				resVal_ = Direction(uint32(stack[0]))
 				return nil
 			},
 		)
 		if callErr_ != nil {
 			return Direction(0), fmt.Errorf("wacogo/witgen: CallRaw failed: %w", callErr_)
+		}
+	}
+	return resVal_, nil
+}
+
+type tokenRemote struct {
+	w *compassWrapper
+	h *TokenHandle
+}
+
+func (d_ *tokenRemote) Value(ctx context.Context) (uint32, error) {
+	var resVal_ uint32
+	{
+		callErr_ := d_.w.fnTokenValue.CallRaw(ctx, d_.w.callerInst,
+			func(caller, callee *host.CallContext, stack []uint64) error {
+				{
+					tr_ := d_.w.fnTokenValue.ParamType(0).(wacogo.TypeBorrow).ResourceType
+					callerH_, err_ := d_.h.bind(caller, d_.w.callerInst)
+					if err_ != nil {
+						return err_
+					}
+					srcH_, err_ := caller.LookupBorrowable(tr_, callerH_)
+					if err_ != nil {
+						return err_
+					}
+					dstH_, err_ := srcH_.LendTo(callee.TransferTarget(), callee.Task())
+					if err_ != nil {
+						return err_
+					}
+					stack[0] = uint64(dstH_.HandleID())
+				}
+				return nil
+			},
+			func(caller, callee *host.CallContext, stack []uint64) error {
+				resVal_ = uint32(stack[0])
+				return nil
+			},
+		)
+		if callErr_ != nil {
+			return 0, fmt.Errorf("wacogo/witgen: CallRaw failed: %w", callErr_)
 		}
 	}
 	return resVal_, nil
