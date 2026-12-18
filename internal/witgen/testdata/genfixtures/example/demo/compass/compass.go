@@ -4,6 +4,9 @@ package compass
 
 import (
 	"context"
+
+	"github.com/kjanat/wacogo"
+	"github.com/kjanat/wacogo/host"
 )
 
 // InterfaceName is the canonical WIT id of the interface this binding
@@ -16,7 +19,108 @@ const InterfaceName = "example:demo/compass"
 // Resource-typed parameters and results appear as *<R>Handle values that can
 // be passed across component boundaries.
 type Compass interface {
+	Exchange(ctx context.Context, s Shipment) (Shipment, error)
+	Nested(ctx context.Context, b Bearing) (Direction, error)
 	Reverse(ctx context.Context, d Direction) (Direction, error)
+}
+
+// Token is the method set of the token resource. A Go value
+// satisfying Token can be wrapped with NewTokenHandle to
+// produce a handle that crosses component boundaries.
+type Token interface {
+	Value(ctx context.Context) (uint32, error)
+}
+
+// TokenHandle is a Go-side reference to a token resource. It embeds
+// Token, so resource methods can be called directly on the handle.
+// Pass TokenHandle values into and out of component calls; the
+// underlying resource is bound to the appropriate instance automatically.
+type TokenHandle struct {
+	Token // embedded — dispatch wrapper
+	state host.HandleState
+}
+
+// Drop releases the resource. Idempotent — safe to call on a never-used
+// or already-dropped handle.
+func (h *TokenHandle) Drop(ctx context.Context) error {
+	return h.state.Drop(ctx, h.Invalidate)
+}
+
+// Invalidate marks the handle as transferred so it cannot be reused.
+// Generated bind/wrap code calls this after passing the handle into a
+// wasm call as own; user code rarely needs it.
+func (h *TokenHandle) Invalidate() {
+	h.Token = nil
+	h.state = host.HandleState{}
+}
+
+// LocalImpl returns the Go value originally registered as the
+// implementation backing this handle when one is reachable in this
+// process. Returns (impl, true) for handles built from local Go values
+// and for handles whose rep resolves in the defining instance's extern
+// table. Returns (zero, false) for handles whose defining instance has
+// no extern table or no entry at the rep, and for handles that have
+// been dropped or invalidated.
+func (h *TokenHandle) LocalImpl() (Token, bool) {
+	impl, ok := h.state.LocalImpl().(Token)
+	return impl, ok
+}
+
+func (h *TokenHandle) bind(cc *host.CallContext, owner *host.ComponentInstance) (uint32, error) {
+	return h.state.Bind(cc, owner)
+}
+
+// NewTokenHandle wraps a Go implementation of Token as a
+// handle that can be passed across component boundaries.
+func NewTokenHandle(impl Token) *TokenHandle {
+	return NewTokenHandleIn(nil, impl)
+}
+
+// NewTokenHandleIn is like NewTokenHandle, but registers
+// impl with definer — the component instance that defines the token
+// resource — instead of resolving it from the call site. Use this when
+// constructing a handle outside the resource's defining package.
+func NewTokenHandleIn(definer *host.ComponentInstance, impl Token) *TokenHandle {
+	return &TokenHandle{
+		Token: impl,
+		state: host.PendingHandle(definer, impl, trGetterToken),
+	}
+}
+
+// trGetterToken returns the per-instance *wacogo.TypeResource
+// for the token resource by reading the field that NewInstance
+// populates on the package's instanceState struct.
+func trGetterToken(s *instanceState) *wacogo.TypeResource {
+	return s.tokenTR
+}
+
+// NewTokenHandleFrom wraps an existing wacogo.ResourceHandle as a
+// *TokenHandle. impl is the dispatcher used for the embedded
+// Token interface — pass the local Go impl when reachable, or a
+// forwarder constructed by the importing package when dispatch must
+// round-trip through wasm.
+func NewTokenHandleFrom(rh wacogo.ResourceHandle, impl Token) *TokenHandle {
+	return &TokenHandle{
+		Token: impl,
+		state: host.BoundHandle(rh),
+	}
+}
+
+// handle is the package-private sealed interface implemented by every
+// *<R>Handle in this package. Package-private to side-step potential
+// name collisions with resources literally named "handle"; structural
+// conformance still works for cross-package callers because only types
+// defined here satisfy the unexported methods.
+type handle interface {
+	bind(cc *host.CallContext, owner *host.ComponentInstance) (uint32, error)
+	Invalidate()
+}
+
+// HandleValueFor is intended for generated bindings in packages that
+// import this interface. End users do not call it directly. It returns
+// the canon handle value that should be placed on the wire for h.
+func HandleValueFor(cc *host.CallContext, owner *host.ComponentInstance, h handle) (uint32, error) {
+	return h.bind(cc, owner)
 }
 
 // Direction corresponds to the WIT enum direction.
@@ -42,3 +146,27 @@ func (v Direction) String() string {
 	}
 	return "Direction(unknown)"
 }
+
+// Shipment corresponds to the WIT record shipment.
+type Shipment struct {
+	Item     *TokenHandle
+	Bearings []Bearing
+}
+
+// Bearing corresponds to the WIT variant bearing. Sealed:
+// only the case structs below satisfy this interface.
+type Bearing interface{ isBearing() }
+
+// BearingCardinal is the "cardinal" case of Bearing.
+type BearingCardinal struct {
+	Value Direction
+}
+
+func (BearingCardinal) isBearing() {}
+
+// BearingDegrees is the "degrees" case of Bearing.
+type BearingDegrees struct {
+	Value uint64
+}
+
+func (BearingDegrees) isBearing() {}

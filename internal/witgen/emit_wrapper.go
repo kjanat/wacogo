@@ -250,6 +250,15 @@ func emitWrapBody(w *strings.Builder, fnExpr, callerInstExpr, wrapExpr string, p
 	// any user-chosen parameter name without conflict.
 	fmt.Fprint(w, "\t{\n")
 
+	// Validate all enum arguments before entering CallRaw or transferring handles.
+	var sink errSink = errSinkLower{}
+	if result != nil {
+		sink = errSinkLift{ZeroValueExpr: ZeroValueExpr(result)}
+	}
+	for i, p := range params {
+		emitEnumValidation(w, p.Type, fmt.Sprintf("arg%d_", i), sink)
+	}
+
 	// CallRaw header.
 	fmt.Fprintf(w, "\t\tcallErr_ := %s.CallRaw(ctx, %s,\n", fnExpr, callerInstExpr)
 
@@ -431,8 +440,7 @@ func emitWrapResultRead(w *strings.Builder, result Type, wrapExpr, callerInstExp
 	case Prim:
 		fmt.Fprintf(w, "\t\t\tresVal_ = %s\n", liftFlatExpr(ty, "stack[0]"))
 	case *TypeEnum:
-		fmt.Fprintln(w, enumDiscriminantCheck(ty, "stack[0]", errSinkLower{}))
-		fmt.Fprintf(w, "\t\t\tresVal_ = %s\n", liftFlatEnumExpr(ty, "stack[0]"))
+		emitFlatEnumRead(w, ty, "stack[0]", "resVal_", "=", errSinkLower{})
 	case *TypeFlags:
 		fmt.Fprintf(w, "\t\t\tresVal_ = %s\n", liftFlatFlagsExpr(ty, "stack[0]"))
 	case *TypeOwn:

@@ -1887,6 +1887,11 @@ func wrapFilesystemErrorCode(f *Factory) host.Func {
 		if implErr_ != nil {
 			return fmt.Errorf("wacogo/witgen: filesystem-error-code: impl returned error: %w", implErr_)
 		}
+		if result_.IsSome {
+			if uint64(result_.Value) >= 37 {
+				return fmt.Errorf("invalid error-code discriminant %d", uint64(result_.Value))
+			}
+		}
 		if err_ := fromGoMemOptionErrorCode(ctx, cc, h, outPtr_, result_); err_ != nil {
 			return err_
 		}
@@ -1906,10 +1911,10 @@ func wrapDescriptorAdvise(f *Factory) host.Func {
 		self_ := selfObj_.(Descriptor)
 		offset := stack[1]
 		length := stack[2]
-		if stack[3] >= 6 {
-			return fmt.Errorf("invalid advice discriminant %d", stack[3])
+		if uint32(stack[3]) >= 6 {
+			return fmt.Errorf("invalid advice discriminant %d", uint32(stack[3]))
 		}
-		advice := Advice(stack[3])
+		advice := Advice(uint32(stack[3]))
 		outPtr_, rerr_ := cc.Realloc(ctx, 0, 0, 1, 2)
 		if rerr_ != nil {
 			return fmt.Errorf("wacogo/witgen: [method]descriptor.advise: realloc failed: %w", rerr_)
@@ -1917,6 +1922,12 @@ func wrapDescriptorAdvise(f *Factory) host.Func {
 		result_, implErr_ := self_.Advise(ctx, offset, length, advice)
 		if implErr_ != nil {
 			return fmt.Errorf("wacogo/witgen: [method]descriptor.advise: impl returned error: %w", implErr_)
+		}
+		switch enumValue0_ := normalizeResult_ErrorCode(result_).(type) {
+		case Result_ErrorCodeErr:
+			if uint64(enumValue0_.Value) >= 37 {
+				return fmt.Errorf("invalid error-code discriminant %d", uint64(enumValue0_.Value))
+			}
 		}
 		if err_ := fromGoMemResult_ErrorCode(ctx, cc, h, outPtr_, result_); err_ != nil {
 			return err_
@@ -1942,6 +1953,12 @@ func wrapDescriptorAppendViaStream(f *Factory) host.Func {
 		result_, implErr_ := self_.AppendViaStream(ctx)
 		if implErr_ != nil {
 			return fmt.Errorf("wacogo/witgen: [method]descriptor.append-via-stream: impl returned error: %w", implErr_)
+		}
+		switch enumValue0_ := normalizeResultOutputStreamErrorCode(result_).(type) {
+		case ResultOutputStreamErrorCodeErr:
+			if uint64(enumValue0_.Value) >= 37 {
+				return fmt.Errorf("invalid error-code discriminant %d", uint64(enumValue0_.Value))
+			}
 		}
 		if err_ := fromGoMemResultOutputStreamErrorCode(ctx, cc, h, outPtr_, result_); err_ != nil {
 			return err_
@@ -1976,6 +1993,12 @@ func wrapDescriptorCreateDirectoryAt(f *Factory) host.Func {
 		if implErr_ != nil {
 			return fmt.Errorf("wacogo/witgen: [method]descriptor.create-directory-at: impl returned error: %w", implErr_)
 		}
+		switch enumValue0_ := normalizeResult_ErrorCode(result_).(type) {
+		case Result_ErrorCodeErr:
+			if uint64(enumValue0_.Value) >= 37 {
+				return fmt.Errorf("invalid error-code discriminant %d", uint64(enumValue0_.Value))
+			}
+		}
 		if err_ := fromGoMemResult_ErrorCode(ctx, cc, h, outPtr_, result_); err_ != nil {
 			return err_
 		}
@@ -2001,6 +2024,12 @@ func wrapDescriptorGetFlags(f *Factory) host.Func {
 		if implErr_ != nil {
 			return fmt.Errorf("wacogo/witgen: [method]descriptor.get-flags: impl returned error: %w", implErr_)
 		}
+		switch enumValue0_ := normalizeResultDescriptorFlagsErrorCode(result_).(type) {
+		case ResultDescriptorFlagsErrorCodeErr:
+			if uint64(enumValue0_.Value) >= 37 {
+				return fmt.Errorf("invalid error-code discriminant %d", uint64(enumValue0_.Value))
+			}
+		}
 		if err_ := fromGoMemResultDescriptorFlagsErrorCode(ctx, cc, h, outPtr_, result_); err_ != nil {
 			return err_
 		}
@@ -2025,6 +2054,16 @@ func wrapDescriptorGetType(f *Factory) host.Func {
 		result_, implErr_ := self_.GetType(ctx)
 		if implErr_ != nil {
 			return fmt.Errorf("wacogo/witgen: [method]descriptor.get-type: impl returned error: %w", implErr_)
+		}
+		switch enumValue0_ := normalizeResultDescriptorTypeErrorCode(result_).(type) {
+		case ResultDescriptorTypeErrorCodeOk:
+			if uint64(enumValue0_.Value) >= 8 {
+				return fmt.Errorf("invalid descriptor-type discriminant %d", uint64(enumValue0_.Value))
+			}
+		case ResultDescriptorTypeErrorCodeErr:
+			if uint64(enumValue0_.Value) >= 37 {
+				return fmt.Errorf("invalid error-code discriminant %d", uint64(enumValue0_.Value))
+			}
 		}
 		if err_ := fromGoMemResultDescriptorTypeErrorCode(ctx, cc, h, outPtr_, result_); err_ != nil {
 			return err_
@@ -2117,6 +2156,12 @@ func wrapDescriptorLinkAt(f *Factory) host.Func {
 		if implErr_ != nil {
 			return fmt.Errorf("wacogo/witgen: [method]descriptor.link-at: impl returned error: %w", implErr_)
 		}
+		switch enumValue0_ := normalizeResult_ErrorCode(result_).(type) {
+		case Result_ErrorCodeErr:
+			if uint64(enumValue0_.Value) >= 37 {
+				return fmt.Errorf("invalid error-code discriminant %d", uint64(enumValue0_.Value))
+			}
+		}
 		if err_ := fromGoMemResult_ErrorCode(ctx, cc, h, outPtr_, result_); err_ != nil {
 			return err_
 		}
@@ -2141,6 +2186,12 @@ func wrapDescriptorMetadataHash(f *Factory) host.Func {
 		result_, implErr_ := self_.MetadataHash(ctx)
 		if implErr_ != nil {
 			return fmt.Errorf("wacogo/witgen: [method]descriptor.metadata-hash: impl returned error: %w", implErr_)
+		}
+		switch enumValue0_ := normalizeResultMetadataHashValueErrorCode(result_).(type) {
+		case ResultMetadataHashValueErrorCodeErr:
+			if uint64(enumValue0_.Value) >= 37 {
+				return fmt.Errorf("invalid error-code discriminant %d", uint64(enumValue0_.Value))
+			}
 		}
 		if err_ := fromGoMemResultMetadataHashValueErrorCode(ctx, cc, h, outPtr_, result_); err_ != nil {
 			return err_
@@ -2175,6 +2226,12 @@ func wrapDescriptorMetadataHashAt(f *Factory) host.Func {
 		result_, implErr_ := self_.MetadataHashAt(ctx, pathFlags, path)
 		if implErr_ != nil {
 			return fmt.Errorf("wacogo/witgen: [method]descriptor.metadata-hash-at: impl returned error: %w", implErr_)
+		}
+		switch enumValue0_ := normalizeResultMetadataHashValueErrorCode(result_).(type) {
+		case ResultMetadataHashValueErrorCodeErr:
+			if uint64(enumValue0_.Value) >= 37 {
+				return fmt.Errorf("invalid error-code discriminant %d", uint64(enumValue0_.Value))
+			}
 		}
 		if err_ := fromGoMemResultMetadataHashValueErrorCode(ctx, cc, h, outPtr_, result_); err_ != nil {
 			return err_
@@ -2212,6 +2269,12 @@ func wrapDescriptorOpenAt(f *Factory) host.Func {
 		if implErr_ != nil {
 			return fmt.Errorf("wacogo/witgen: [method]descriptor.open-at: impl returned error: %w", implErr_)
 		}
+		switch enumValue0_ := normalizeResultDescriptorErrorCode(result_).(type) {
+		case ResultDescriptorErrorCodeErr:
+			if uint64(enumValue0_.Value) >= 37 {
+				return fmt.Errorf("invalid error-code discriminant %d", uint64(enumValue0_.Value))
+			}
+		}
 		if err_ := fromGoMemResultDescriptorErrorCode(ctx, cc, h, outPtr_, result_); err_ != nil {
 			return err_
 		}
@@ -2239,6 +2302,12 @@ func wrapDescriptorRead(f *Factory) host.Func {
 		if implErr_ != nil {
 			return fmt.Errorf("wacogo/witgen: [method]descriptor.read: impl returned error: %w", implErr_)
 		}
+		switch enumValue0_ := normalizeResultTupleListU8BoolErrorCode(result_).(type) {
+		case ResultTupleListU8BoolErrorCodeErr:
+			if uint64(enumValue0_.Value) >= 37 {
+				return fmt.Errorf("invalid error-code discriminant %d", uint64(enumValue0_.Value))
+			}
+		}
 		if err_ := fromGoMemResultTupleListU8BoolErrorCode(ctx, cc, h, outPtr_, result_); err_ != nil {
 			return err_
 		}
@@ -2263,6 +2332,12 @@ func wrapDescriptorReadDirectory(f *Factory) host.Func {
 		result_, implErr_ := self_.ReadDirectory(ctx)
 		if implErr_ != nil {
 			return fmt.Errorf("wacogo/witgen: [method]descriptor.read-directory: impl returned error: %w", implErr_)
+		}
+		switch enumValue0_ := normalizeResultDirectoryEntryStreamErrorCode(result_).(type) {
+		case ResultDirectoryEntryStreamErrorCodeErr:
+			if uint64(enumValue0_.Value) >= 37 {
+				return fmt.Errorf("invalid error-code discriminant %d", uint64(enumValue0_.Value))
+			}
 		}
 		if err_ := fromGoMemResultDirectoryEntryStreamErrorCode(ctx, cc, h, outPtr_, result_); err_ != nil {
 			return err_
@@ -2289,6 +2364,12 @@ func wrapDescriptorReadViaStream(f *Factory) host.Func {
 		result_, implErr_ := self_.ReadViaStream(ctx, offset)
 		if implErr_ != nil {
 			return fmt.Errorf("wacogo/witgen: [method]descriptor.read-via-stream: impl returned error: %w", implErr_)
+		}
+		switch enumValue0_ := normalizeResultInputStreamErrorCode(result_).(type) {
+		case ResultInputStreamErrorCodeErr:
+			if uint64(enumValue0_.Value) >= 37 {
+				return fmt.Errorf("invalid error-code discriminant %d", uint64(enumValue0_.Value))
+			}
 		}
 		if err_ := fromGoMemResultInputStreamErrorCode(ctx, cc, h, outPtr_, result_); err_ != nil {
 			return err_
@@ -2323,6 +2404,12 @@ func wrapDescriptorReadlinkAt(f *Factory) host.Func {
 		if implErr_ != nil {
 			return fmt.Errorf("wacogo/witgen: [method]descriptor.readlink-at: impl returned error: %w", implErr_)
 		}
+		switch enumValue0_ := normalizeResultStringErrorCode(result_).(type) {
+		case ResultStringErrorCodeErr:
+			if uint64(enumValue0_.Value) >= 37 {
+				return fmt.Errorf("invalid error-code discriminant %d", uint64(enumValue0_.Value))
+			}
+		}
 		if err_ := fromGoMemResultStringErrorCode(ctx, cc, h, outPtr_, result_); err_ != nil {
 			return err_
 		}
@@ -2355,6 +2442,12 @@ func wrapDescriptorRemoveDirectoryAt(f *Factory) host.Func {
 		result_, implErr_ := self_.RemoveDirectoryAt(ctx, path)
 		if implErr_ != nil {
 			return fmt.Errorf("wacogo/witgen: [method]descriptor.remove-directory-at: impl returned error: %w", implErr_)
+		}
+		switch enumValue0_ := normalizeResult_ErrorCode(result_).(type) {
+		case Result_ErrorCodeErr:
+			if uint64(enumValue0_.Value) >= 37 {
+				return fmt.Errorf("invalid error-code discriminant %d", uint64(enumValue0_.Value))
+			}
 		}
 		if err_ := fromGoMemResult_ErrorCode(ctx, cc, h, outPtr_, result_); err_ != nil {
 			return err_
@@ -2410,6 +2503,12 @@ func wrapDescriptorRenameAt(f *Factory) host.Func {
 		if implErr_ != nil {
 			return fmt.Errorf("wacogo/witgen: [method]descriptor.rename-at: impl returned error: %w", implErr_)
 		}
+		switch enumValue0_ := normalizeResult_ErrorCode(result_).(type) {
+		case Result_ErrorCodeErr:
+			if uint64(enumValue0_.Value) >= 37 {
+				return fmt.Errorf("invalid error-code discriminant %d", uint64(enumValue0_.Value))
+			}
+		}
 		if err_ := fromGoMemResult_ErrorCode(ctx, cc, h, outPtr_, result_); err_ != nil {
 			return err_
 		}
@@ -2435,6 +2534,12 @@ func wrapDescriptorSetSize(f *Factory) host.Func {
 		result_, implErr_ := self_.SetSize(ctx, size)
 		if implErr_ != nil {
 			return fmt.Errorf("wacogo/witgen: [method]descriptor.set-size: impl returned error: %w", implErr_)
+		}
+		switch enumValue0_ := normalizeResult_ErrorCode(result_).(type) {
+		case Result_ErrorCodeErr:
+			if uint64(enumValue0_.Value) >= 37 {
+				return fmt.Errorf("invalid error-code discriminant %d", uint64(enumValue0_.Value))
+			}
 		}
 		if err_ := fromGoMemResult_ErrorCode(ctx, cc, h, outPtr_, result_); err_ != nil {
 			return err_
@@ -2476,6 +2581,12 @@ func wrapDescriptorSetTimes(f *Factory) host.Func {
 		result_, implErr_ := self_.SetTimes(ctx, dataAccessTimestamp, dataModificationTimestamp)
 		if implErr_ != nil {
 			return fmt.Errorf("wacogo/witgen: [method]descriptor.set-times: impl returned error: %w", implErr_)
+		}
+		switch enumValue0_ := normalizeResult_ErrorCode(result_).(type) {
+		case Result_ErrorCodeErr:
+			if uint64(enumValue0_.Value) >= 37 {
+				return fmt.Errorf("invalid error-code discriminant %d", uint64(enumValue0_.Value))
+			}
 		}
 		if err_ := fromGoMemResult_ErrorCode(ctx, cc, h, outPtr_, result_); err_ != nil {
 			return err_
@@ -2527,6 +2638,12 @@ func wrapDescriptorSetTimesAt(f *Factory) host.Func {
 		if implErr_ != nil {
 			return fmt.Errorf("wacogo/witgen: [method]descriptor.set-times-at: impl returned error: %w", implErr_)
 		}
+		switch enumValue0_ := normalizeResult_ErrorCode(result_).(type) {
+		case Result_ErrorCodeErr:
+			if uint64(enumValue0_.Value) >= 37 {
+				return fmt.Errorf("invalid error-code discriminant %d", uint64(enumValue0_.Value))
+			}
+		}
 		if err_ := fromGoMemResult_ErrorCode(ctx, cc, h, outPtr_, result_); err_ != nil {
 			return err_
 		}
@@ -2551,6 +2668,16 @@ func wrapDescriptorStat(f *Factory) host.Func {
 		result_, implErr_ := self_.Stat(ctx)
 		if implErr_ != nil {
 			return fmt.Errorf("wacogo/witgen: [method]descriptor.stat: impl returned error: %w", implErr_)
+		}
+		switch enumValue0_ := normalizeResultDescriptorStatErrorCode(result_).(type) {
+		case ResultDescriptorStatErrorCodeOk:
+			if uint64(enumValue0_.Value.Type) >= 8 {
+				return fmt.Errorf("invalid descriptor-type discriminant %d", uint64(enumValue0_.Value.Type))
+			}
+		case ResultDescriptorStatErrorCodeErr:
+			if uint64(enumValue0_.Value) >= 37 {
+				return fmt.Errorf("invalid error-code discriminant %d", uint64(enumValue0_.Value))
+			}
 		}
 		if err_ := fromGoMemResultDescriptorStatErrorCode(ctx, cc, h, outPtr_, result_); err_ != nil {
 			return err_
@@ -2585,6 +2712,16 @@ func wrapDescriptorStatAt(f *Factory) host.Func {
 		result_, implErr_ := self_.StatAt(ctx, pathFlags, path)
 		if implErr_ != nil {
 			return fmt.Errorf("wacogo/witgen: [method]descriptor.stat-at: impl returned error: %w", implErr_)
+		}
+		switch enumValue0_ := normalizeResultDescriptorStatErrorCode(result_).(type) {
+		case ResultDescriptorStatErrorCodeOk:
+			if uint64(enumValue0_.Value.Type) >= 8 {
+				return fmt.Errorf("invalid descriptor-type discriminant %d", uint64(enumValue0_.Value.Type))
+			}
+		case ResultDescriptorStatErrorCodeErr:
+			if uint64(enumValue0_.Value) >= 37 {
+				return fmt.Errorf("invalid error-code discriminant %d", uint64(enumValue0_.Value))
+			}
 		}
 		if err_ := fromGoMemResultDescriptorStatErrorCode(ctx, cc, h, outPtr_, result_); err_ != nil {
 			return err_
@@ -2627,6 +2764,12 @@ func wrapDescriptorSymlinkAt(f *Factory) host.Func {
 		if implErr_ != nil {
 			return fmt.Errorf("wacogo/witgen: [method]descriptor.symlink-at: impl returned error: %w", implErr_)
 		}
+		switch enumValue0_ := normalizeResult_ErrorCode(result_).(type) {
+		case Result_ErrorCodeErr:
+			if uint64(enumValue0_.Value) >= 37 {
+				return fmt.Errorf("invalid error-code discriminant %d", uint64(enumValue0_.Value))
+			}
+		}
 		if err_ := fromGoMemResult_ErrorCode(ctx, cc, h, outPtr_, result_); err_ != nil {
 			return err_
 		}
@@ -2652,6 +2795,12 @@ func wrapDescriptorSync(f *Factory) host.Func {
 		if implErr_ != nil {
 			return fmt.Errorf("wacogo/witgen: [method]descriptor.sync: impl returned error: %w", implErr_)
 		}
+		switch enumValue0_ := normalizeResult_ErrorCode(result_).(type) {
+		case Result_ErrorCodeErr:
+			if uint64(enumValue0_.Value) >= 37 {
+				return fmt.Errorf("invalid error-code discriminant %d", uint64(enumValue0_.Value))
+			}
+		}
 		if err_ := fromGoMemResult_ErrorCode(ctx, cc, h, outPtr_, result_); err_ != nil {
 			return err_
 		}
@@ -2676,6 +2825,12 @@ func wrapDescriptorSyncData(f *Factory) host.Func {
 		result_, implErr_ := self_.SyncData(ctx)
 		if implErr_ != nil {
 			return fmt.Errorf("wacogo/witgen: [method]descriptor.sync-data: impl returned error: %w", implErr_)
+		}
+		switch enumValue0_ := normalizeResult_ErrorCode(result_).(type) {
+		case Result_ErrorCodeErr:
+			if uint64(enumValue0_.Value) >= 37 {
+				return fmt.Errorf("invalid error-code discriminant %d", uint64(enumValue0_.Value))
+			}
 		}
 		if err_ := fromGoMemResult_ErrorCode(ctx, cc, h, outPtr_, result_); err_ != nil {
 			return err_
@@ -2709,6 +2864,12 @@ func wrapDescriptorUnlinkFileAt(f *Factory) host.Func {
 		result_, implErr_ := self_.UnlinkFileAt(ctx, path)
 		if implErr_ != nil {
 			return fmt.Errorf("wacogo/witgen: [method]descriptor.unlink-file-at: impl returned error: %w", implErr_)
+		}
+		switch enumValue0_ := normalizeResult_ErrorCode(result_).(type) {
+		case Result_ErrorCodeErr:
+			if uint64(enumValue0_.Value) >= 37 {
+				return fmt.Errorf("invalid error-code discriminant %d", uint64(enumValue0_.Value))
+			}
 		}
 		if err_ := fromGoMemResult_ErrorCode(ctx, cc, h, outPtr_, result_); err_ != nil {
 			return err_
@@ -2744,6 +2905,12 @@ func wrapDescriptorWrite(f *Factory) host.Func {
 		if implErr_ != nil {
 			return fmt.Errorf("wacogo/witgen: [method]descriptor.write: impl returned error: %w", implErr_)
 		}
+		switch enumValue0_ := normalizeResultU64ErrorCode(result_).(type) {
+		case ResultU64ErrorCodeErr:
+			if uint64(enumValue0_.Value) >= 37 {
+				return fmt.Errorf("invalid error-code discriminant %d", uint64(enumValue0_.Value))
+			}
+		}
 		if err_ := fromGoMemResultU64ErrorCode(ctx, cc, h, outPtr_, result_); err_ != nil {
 			return err_
 		}
@@ -2770,6 +2937,12 @@ func wrapDescriptorWriteViaStream(f *Factory) host.Func {
 		if implErr_ != nil {
 			return fmt.Errorf("wacogo/witgen: [method]descriptor.write-via-stream: impl returned error: %w", implErr_)
 		}
+		switch enumValue0_ := normalizeResultOutputStreamErrorCode(result_).(type) {
+		case ResultOutputStreamErrorCodeErr:
+			if uint64(enumValue0_.Value) >= 37 {
+				return fmt.Errorf("invalid error-code discriminant %d", uint64(enumValue0_.Value))
+			}
+		}
 		if err_ := fromGoMemResultOutputStreamErrorCode(ctx, cc, h, outPtr_, result_); err_ != nil {
 			return err_
 		}
@@ -2794,6 +2967,18 @@ func wrapDirectoryEntryStreamReadDirectoryEntry(f *Factory) host.Func {
 		result_, implErr_ := self_.ReadDirectoryEntry(ctx)
 		if implErr_ != nil {
 			return fmt.Errorf("wacogo/witgen: [method]directory-entry-stream.read-directory-entry: impl returned error: %w", implErr_)
+		}
+		switch enumValue0_ := normalizeResultOptionDirectoryEntryErrorCode(result_).(type) {
+		case ResultOptionDirectoryEntryErrorCodeOk:
+			if enumValue0_.Value.IsSome {
+				if uint64(enumValue0_.Value.Value.Type) >= 8 {
+					return fmt.Errorf("invalid descriptor-type discriminant %d", uint64(enumValue0_.Value.Value.Type))
+				}
+			}
+		case ResultOptionDirectoryEntryErrorCodeErr:
+			if uint64(enumValue0_.Value) >= 37 {
+				return fmt.Errorf("invalid error-code discriminant %d", uint64(enumValue0_.Value))
+			}
 		}
 		if err_ := fromGoMemResultOptionDirectoryEntryErrorCode(ctx, cc, h, outPtr_, result_); err_ != nil {
 			return err_

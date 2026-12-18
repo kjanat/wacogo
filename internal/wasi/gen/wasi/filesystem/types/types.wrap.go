@@ -135,6 +135,9 @@ func (d_ *descriptorRemote) Advise(ctx context.Context, offset, length uint64, a
 	arg1_ := length
 	arg2_ := advice
 	{
+		if uint64(arg2_) >= 6 {
+			return nil, fmt.Errorf("invalid advice discriminant %d", uint64(arg2_))
+		}
 		callErr_ := d_.w.fnDescriptorAdvise.CallRaw(ctx, d_.w.callerInst,
 			func(caller, callee *host.CallContext, stack []uint64) error {
 				{

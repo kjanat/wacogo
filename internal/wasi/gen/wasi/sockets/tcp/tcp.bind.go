@@ -1588,6 +1588,12 @@ func wrapTcpSocketAccept(f *Factory) host.Func {
 		if implErr_ != nil {
 			return fmt.Errorf("wacogo/witgen: [method]tcp-socket.accept: impl returned error: %w", implErr_)
 		}
+		switch enumValue0_ := normalizeResultTupleTcpSocketInputStreamOutputStreamNetworkErrorCode(result_).(type) {
+		case ResultTupleTcpSocketInputStreamOutputStreamNetworkErrorCodeErr:
+			if uint64(enumValue0_.Value) >= 21 {
+				return fmt.Errorf("invalid error-code discriminant %d", uint64(enumValue0_.Value))
+			}
+		}
 		if err_ := fromGoMemResultTupleTcpSocketInputStreamOutputStreamNetworkErrorCode(ctx, cc, h, outPtr_, result_); err_ != nil {
 			return err_
 		}
@@ -1608,6 +1614,9 @@ func wrapTcpSocketAddressFamily(f *Factory) host.Func {
 		result_, implErr_ := self_.AddressFamily(ctx)
 		if implErr_ != nil {
 			return fmt.Errorf("wacogo/witgen: [method]tcp-socket.address-family: impl returned error: %w", implErr_)
+		}
+		if uint64(result_) >= 2 {
+			return fmt.Errorf("invalid ip-address-family discriminant %d", uint64(result_))
 		}
 		stack[0] = uint64(result_)
 		return nil
@@ -1630,6 +1639,12 @@ func wrapTcpSocketFinishBind(f *Factory) host.Func {
 		result_, implErr_ := self_.FinishBind(ctx)
 		if implErr_ != nil {
 			return fmt.Errorf("wacogo/witgen: [method]tcp-socket.finish-bind: impl returned error: %w", implErr_)
+		}
+		switch enumValue0_ := normalizeResult_NetworkErrorCode(result_).(type) {
+		case Result_NetworkErrorCodeErr:
+			if uint64(enumValue0_.Value) >= 21 {
+				return fmt.Errorf("invalid error-code discriminant %d", uint64(enumValue0_.Value))
+			}
 		}
 		if err_ := fromGoMemResult_NetworkErrorCode(ctx, cc, h, outPtr_, result_); err_ != nil {
 			return err_
@@ -1656,6 +1671,12 @@ func wrapTcpSocketFinishConnect(f *Factory) host.Func {
 		if implErr_ != nil {
 			return fmt.Errorf("wacogo/witgen: [method]tcp-socket.finish-connect: impl returned error: %w", implErr_)
 		}
+		switch enumValue0_ := normalizeResultTupleInputStreamOutputStreamNetworkErrorCode(result_).(type) {
+		case ResultTupleInputStreamOutputStreamNetworkErrorCodeErr:
+			if uint64(enumValue0_.Value) >= 21 {
+				return fmt.Errorf("invalid error-code discriminant %d", uint64(enumValue0_.Value))
+			}
+		}
 		if err_ := fromGoMemResultTupleInputStreamOutputStreamNetworkErrorCode(ctx, cc, h, outPtr_, result_); err_ != nil {
 			return err_
 		}
@@ -1681,6 +1702,12 @@ func wrapTcpSocketFinishListen(f *Factory) host.Func {
 		if implErr_ != nil {
 			return fmt.Errorf("wacogo/witgen: [method]tcp-socket.finish-listen: impl returned error: %w", implErr_)
 		}
+		switch enumValue0_ := normalizeResult_NetworkErrorCode(result_).(type) {
+		case Result_NetworkErrorCodeErr:
+			if uint64(enumValue0_.Value) >= 21 {
+				return fmt.Errorf("invalid error-code discriminant %d", uint64(enumValue0_.Value))
+			}
+		}
 		if err_ := fromGoMemResult_NetworkErrorCode(ctx, cc, h, outPtr_, result_); err_ != nil {
 			return err_
 		}
@@ -1705,6 +1732,12 @@ func wrapTcpSocketHopLimit(f *Factory) host.Func {
 		result_, implErr_ := self_.HopLimit(ctx)
 		if implErr_ != nil {
 			return fmt.Errorf("wacogo/witgen: [method]tcp-socket.hop-limit: impl returned error: %w", implErr_)
+		}
+		switch enumValue0_ := normalizeResultU8NetworkErrorCode(result_).(type) {
+		case ResultU8NetworkErrorCodeErr:
+			if uint64(enumValue0_.Value) >= 21 {
+				return fmt.Errorf("invalid error-code discriminant %d", uint64(enumValue0_.Value))
+			}
 		}
 		if err_ := fromGoMemResultU8NetworkErrorCode(ctx, cc, h, outPtr_, result_); err_ != nil {
 			return err_
@@ -1754,6 +1787,12 @@ func wrapTcpSocketKeepAliveCount(f *Factory) host.Func {
 		if implErr_ != nil {
 			return fmt.Errorf("wacogo/witgen: [method]tcp-socket.keep-alive-count: impl returned error: %w", implErr_)
 		}
+		switch enumValue0_ := normalizeResultU32NetworkErrorCode(result_).(type) {
+		case ResultU32NetworkErrorCodeErr:
+			if uint64(enumValue0_.Value) >= 21 {
+				return fmt.Errorf("invalid error-code discriminant %d", uint64(enumValue0_.Value))
+			}
+		}
 		if err_ := fromGoMemResultU32NetworkErrorCode(ctx, cc, h, outPtr_, result_); err_ != nil {
 			return err_
 		}
@@ -1778,6 +1817,12 @@ func wrapTcpSocketKeepAliveEnabled(f *Factory) host.Func {
 		result_, implErr_ := self_.KeepAliveEnabled(ctx)
 		if implErr_ != nil {
 			return fmt.Errorf("wacogo/witgen: [method]tcp-socket.keep-alive-enabled: impl returned error: %w", implErr_)
+		}
+		switch enumValue0_ := normalizeResultBoolNetworkErrorCode(result_).(type) {
+		case ResultBoolNetworkErrorCodeErr:
+			if uint64(enumValue0_.Value) >= 21 {
+				return fmt.Errorf("invalid error-code discriminant %d", uint64(enumValue0_.Value))
+			}
 		}
 		if err_ := fromGoMemResultBoolNetworkErrorCode(ctx, cc, h, outPtr_, result_); err_ != nil {
 			return err_
@@ -1804,6 +1849,12 @@ func wrapTcpSocketKeepAliveIdleTime(f *Factory) host.Func {
 		if implErr_ != nil {
 			return fmt.Errorf("wacogo/witgen: [method]tcp-socket.keep-alive-idle-time: impl returned error: %w", implErr_)
 		}
+		switch enumValue0_ := normalizeResultU64NetworkErrorCode(result_).(type) {
+		case ResultU64NetworkErrorCodeErr:
+			if uint64(enumValue0_.Value) >= 21 {
+				return fmt.Errorf("invalid error-code discriminant %d", uint64(enumValue0_.Value))
+			}
+		}
 		if err_ := fromGoMemResultU64NetworkErrorCode(ctx, cc, h, outPtr_, result_); err_ != nil {
 			return err_
 		}
@@ -1828,6 +1879,12 @@ func wrapTcpSocketKeepAliveInterval(f *Factory) host.Func {
 		result_, implErr_ := self_.KeepAliveInterval(ctx)
 		if implErr_ != nil {
 			return fmt.Errorf("wacogo/witgen: [method]tcp-socket.keep-alive-interval: impl returned error: %w", implErr_)
+		}
+		switch enumValue0_ := normalizeResultU64NetworkErrorCode(result_).(type) {
+		case ResultU64NetworkErrorCodeErr:
+			if uint64(enumValue0_.Value) >= 21 {
+				return fmt.Errorf("invalid error-code discriminant %d", uint64(enumValue0_.Value))
+			}
 		}
 		if err_ := fromGoMemResultU64NetworkErrorCode(ctx, cc, h, outPtr_, result_); err_ != nil {
 			return err_
@@ -1854,6 +1911,12 @@ func wrapTcpSocketLocalAddress(f *Factory) host.Func {
 		if implErr_ != nil {
 			return fmt.Errorf("wacogo/witgen: [method]tcp-socket.local-address: impl returned error: %w", implErr_)
 		}
+		switch enumValue0_ := normalizeResultNetworkIpSocketAddressNetworkErrorCode(result_).(type) {
+		case ResultNetworkIpSocketAddressNetworkErrorCodeErr:
+			if uint64(enumValue0_.Value) >= 21 {
+				return fmt.Errorf("invalid error-code discriminant %d", uint64(enumValue0_.Value))
+			}
+		}
 		if err_ := fromGoMemResultNetworkIpSocketAddressNetworkErrorCode(ctx, cc, h, outPtr_, result_); err_ != nil {
 			return err_
 		}
@@ -1878,6 +1941,12 @@ func wrapTcpSocketReceiveBufferSize(f *Factory) host.Func {
 		result_, implErr_ := self_.ReceiveBufferSize(ctx)
 		if implErr_ != nil {
 			return fmt.Errorf("wacogo/witgen: [method]tcp-socket.receive-buffer-size: impl returned error: %w", implErr_)
+		}
+		switch enumValue0_ := normalizeResultU64NetworkErrorCode(result_).(type) {
+		case ResultU64NetworkErrorCodeErr:
+			if uint64(enumValue0_.Value) >= 21 {
+				return fmt.Errorf("invalid error-code discriminant %d", uint64(enumValue0_.Value))
+			}
 		}
 		if err_ := fromGoMemResultU64NetworkErrorCode(ctx, cc, h, outPtr_, result_); err_ != nil {
 			return err_
@@ -1904,6 +1973,12 @@ func wrapTcpSocketRemoteAddress(f *Factory) host.Func {
 		if implErr_ != nil {
 			return fmt.Errorf("wacogo/witgen: [method]tcp-socket.remote-address: impl returned error: %w", implErr_)
 		}
+		switch enumValue0_ := normalizeResultNetworkIpSocketAddressNetworkErrorCode(result_).(type) {
+		case ResultNetworkIpSocketAddressNetworkErrorCodeErr:
+			if uint64(enumValue0_.Value) >= 21 {
+				return fmt.Errorf("invalid error-code discriminant %d", uint64(enumValue0_.Value))
+			}
+		}
 		if err_ := fromGoMemResultNetworkIpSocketAddressNetworkErrorCode(ctx, cc, h, outPtr_, result_); err_ != nil {
 			return err_
 		}
@@ -1928,6 +2003,12 @@ func wrapTcpSocketSendBufferSize(f *Factory) host.Func {
 		result_, implErr_ := self_.SendBufferSize(ctx)
 		if implErr_ != nil {
 			return fmt.Errorf("wacogo/witgen: [method]tcp-socket.send-buffer-size: impl returned error: %w", implErr_)
+		}
+		switch enumValue0_ := normalizeResultU64NetworkErrorCode(result_).(type) {
+		case ResultU64NetworkErrorCodeErr:
+			if uint64(enumValue0_.Value) >= 21 {
+				return fmt.Errorf("invalid error-code discriminant %d", uint64(enumValue0_.Value))
+			}
 		}
 		if err_ := fromGoMemResultU64NetworkErrorCode(ctx, cc, h, outPtr_, result_); err_ != nil {
 			return err_
@@ -1955,6 +2036,12 @@ func wrapTcpSocketSetHopLimit(f *Factory) host.Func {
 		if implErr_ != nil {
 			return fmt.Errorf("wacogo/witgen: [method]tcp-socket.set-hop-limit: impl returned error: %w", implErr_)
 		}
+		switch enumValue0_ := normalizeResult_NetworkErrorCode(result_).(type) {
+		case Result_NetworkErrorCodeErr:
+			if uint64(enumValue0_.Value) >= 21 {
+				return fmt.Errorf("invalid error-code discriminant %d", uint64(enumValue0_.Value))
+			}
+		}
 		if err_ := fromGoMemResult_NetworkErrorCode(ctx, cc, h, outPtr_, result_); err_ != nil {
 			return err_
 		}
@@ -1980,6 +2067,12 @@ func wrapTcpSocketSetKeepAliveCount(f *Factory) host.Func {
 		result_, implErr_ := self_.SetKeepAliveCount(ctx, value)
 		if implErr_ != nil {
 			return fmt.Errorf("wacogo/witgen: [method]tcp-socket.set-keep-alive-count: impl returned error: %w", implErr_)
+		}
+		switch enumValue0_ := normalizeResult_NetworkErrorCode(result_).(type) {
+		case Result_NetworkErrorCodeErr:
+			if uint64(enumValue0_.Value) >= 21 {
+				return fmt.Errorf("invalid error-code discriminant %d", uint64(enumValue0_.Value))
+			}
 		}
 		if err_ := fromGoMemResult_NetworkErrorCode(ctx, cc, h, outPtr_, result_); err_ != nil {
 			return err_
@@ -2007,6 +2100,12 @@ func wrapTcpSocketSetKeepAliveEnabled(f *Factory) host.Func {
 		if implErr_ != nil {
 			return fmt.Errorf("wacogo/witgen: [method]tcp-socket.set-keep-alive-enabled: impl returned error: %w", implErr_)
 		}
+		switch enumValue0_ := normalizeResult_NetworkErrorCode(result_).(type) {
+		case Result_NetworkErrorCodeErr:
+			if uint64(enumValue0_.Value) >= 21 {
+				return fmt.Errorf("invalid error-code discriminant %d", uint64(enumValue0_.Value))
+			}
+		}
 		if err_ := fromGoMemResult_NetworkErrorCode(ctx, cc, h, outPtr_, result_); err_ != nil {
 			return err_
 		}
@@ -2032,6 +2131,12 @@ func wrapTcpSocketSetKeepAliveIdleTime(f *Factory) host.Func {
 		result_, implErr_ := self_.SetKeepAliveIdleTime(ctx, value)
 		if implErr_ != nil {
 			return fmt.Errorf("wacogo/witgen: [method]tcp-socket.set-keep-alive-idle-time: impl returned error: %w", implErr_)
+		}
+		switch enumValue0_ := normalizeResult_NetworkErrorCode(result_).(type) {
+		case Result_NetworkErrorCodeErr:
+			if uint64(enumValue0_.Value) >= 21 {
+				return fmt.Errorf("invalid error-code discriminant %d", uint64(enumValue0_.Value))
+			}
 		}
 		if err_ := fromGoMemResult_NetworkErrorCode(ctx, cc, h, outPtr_, result_); err_ != nil {
 			return err_
@@ -2059,6 +2164,12 @@ func wrapTcpSocketSetKeepAliveInterval(f *Factory) host.Func {
 		if implErr_ != nil {
 			return fmt.Errorf("wacogo/witgen: [method]tcp-socket.set-keep-alive-interval: impl returned error: %w", implErr_)
 		}
+		switch enumValue0_ := normalizeResult_NetworkErrorCode(result_).(type) {
+		case Result_NetworkErrorCodeErr:
+			if uint64(enumValue0_.Value) >= 21 {
+				return fmt.Errorf("invalid error-code discriminant %d", uint64(enumValue0_.Value))
+			}
+		}
 		if err_ := fromGoMemResult_NetworkErrorCode(ctx, cc, h, outPtr_, result_); err_ != nil {
 			return err_
 		}
@@ -2084,6 +2195,12 @@ func wrapTcpSocketSetListenBacklogSize(f *Factory) host.Func {
 		result_, implErr_ := self_.SetListenBacklogSize(ctx, value)
 		if implErr_ != nil {
 			return fmt.Errorf("wacogo/witgen: [method]tcp-socket.set-listen-backlog-size: impl returned error: %w", implErr_)
+		}
+		switch enumValue0_ := normalizeResult_NetworkErrorCode(result_).(type) {
+		case Result_NetworkErrorCodeErr:
+			if uint64(enumValue0_.Value) >= 21 {
+				return fmt.Errorf("invalid error-code discriminant %d", uint64(enumValue0_.Value))
+			}
 		}
 		if err_ := fromGoMemResult_NetworkErrorCode(ctx, cc, h, outPtr_, result_); err_ != nil {
 			return err_
@@ -2111,6 +2228,12 @@ func wrapTcpSocketSetReceiveBufferSize(f *Factory) host.Func {
 		if implErr_ != nil {
 			return fmt.Errorf("wacogo/witgen: [method]tcp-socket.set-receive-buffer-size: impl returned error: %w", implErr_)
 		}
+		switch enumValue0_ := normalizeResult_NetworkErrorCode(result_).(type) {
+		case Result_NetworkErrorCodeErr:
+			if uint64(enumValue0_.Value) >= 21 {
+				return fmt.Errorf("invalid error-code discriminant %d", uint64(enumValue0_.Value))
+			}
+		}
 		if err_ := fromGoMemResult_NetworkErrorCode(ctx, cc, h, outPtr_, result_); err_ != nil {
 			return err_
 		}
@@ -2137,6 +2260,12 @@ func wrapTcpSocketSetSendBufferSize(f *Factory) host.Func {
 		if implErr_ != nil {
 			return fmt.Errorf("wacogo/witgen: [method]tcp-socket.set-send-buffer-size: impl returned error: %w", implErr_)
 		}
+		switch enumValue0_ := normalizeResult_NetworkErrorCode(result_).(type) {
+		case Result_NetworkErrorCodeErr:
+			if uint64(enumValue0_.Value) >= 21 {
+				return fmt.Errorf("invalid error-code discriminant %d", uint64(enumValue0_.Value))
+			}
+		}
 		if err_ := fromGoMemResult_NetworkErrorCode(ctx, cc, h, outPtr_, result_); err_ != nil {
 			return err_
 		}
@@ -2154,10 +2283,10 @@ func wrapTcpSocketShutdown(f *Factory) host.Func {
 			return fmt.Errorf("wacogo/witgen: [method]tcp-socket.shutdown: missing rep")
 		}
 		self_ := selfObj_.(TcpSocket)
-		if stack[1] >= 3 {
-			return fmt.Errorf("invalid shutdown-type discriminant %d", stack[1])
+		if uint32(stack[1]) >= 3 {
+			return fmt.Errorf("invalid shutdown-type discriminant %d", uint32(stack[1]))
 		}
-		shutdownType := ShutdownType(stack[1])
+		shutdownType := ShutdownType(uint32(stack[1]))
 		outPtr_, rerr_ := cc.Realloc(ctx, 0, 0, 1, 2)
 		if rerr_ != nil {
 			return fmt.Errorf("wacogo/witgen: [method]tcp-socket.shutdown: realloc failed: %w", rerr_)
@@ -2165,6 +2294,12 @@ func wrapTcpSocketShutdown(f *Factory) host.Func {
 		result_, implErr_ := self_.Shutdown(ctx, shutdownType)
 		if implErr_ != nil {
 			return fmt.Errorf("wacogo/witgen: [method]tcp-socket.shutdown: impl returned error: %w", implErr_)
+		}
+		switch enumValue0_ := normalizeResult_NetworkErrorCode(result_).(type) {
+		case Result_NetworkErrorCodeErr:
+			if uint64(enumValue0_.Value) >= 21 {
+				return fmt.Errorf("invalid error-code discriminant %d", uint64(enumValue0_.Value))
+			}
 		}
 		if err_ := fromGoMemResult_NetworkErrorCode(ctx, cc, h, outPtr_, result_); err_ != nil {
 			return err_
@@ -2211,6 +2346,12 @@ func wrapTcpSocketStartBind(f *Factory) host.Func {
 		if implErr_ != nil {
 			return fmt.Errorf("wacogo/witgen: [method]tcp-socket.start-bind: impl returned error: %w", implErr_)
 		}
+		switch enumValue0_ := normalizeResult_NetworkErrorCode(result_).(type) {
+		case Result_NetworkErrorCodeErr:
+			if uint64(enumValue0_.Value) >= 21 {
+				return fmt.Errorf("invalid error-code discriminant %d", uint64(enumValue0_.Value))
+			}
+		}
 		if err_ := fromGoMemResult_NetworkErrorCode(ctx, cc, h, outPtr_, result_); err_ != nil {
 			return err_
 		}
@@ -2256,6 +2397,12 @@ func wrapTcpSocketStartConnect(f *Factory) host.Func {
 		if implErr_ != nil {
 			return fmt.Errorf("wacogo/witgen: [method]tcp-socket.start-connect: impl returned error: %w", implErr_)
 		}
+		switch enumValue0_ := normalizeResult_NetworkErrorCode(result_).(type) {
+		case Result_NetworkErrorCodeErr:
+			if uint64(enumValue0_.Value) >= 21 {
+				return fmt.Errorf("invalid error-code discriminant %d", uint64(enumValue0_.Value))
+			}
+		}
 		if err_ := fromGoMemResult_NetworkErrorCode(ctx, cc, h, outPtr_, result_); err_ != nil {
 			return err_
 		}
@@ -2280,6 +2427,12 @@ func wrapTcpSocketStartListen(f *Factory) host.Func {
 		result_, implErr_ := self_.StartListen(ctx)
 		if implErr_ != nil {
 			return fmt.Errorf("wacogo/witgen: [method]tcp-socket.start-listen: impl returned error: %w", implErr_)
+		}
+		switch enumValue0_ := normalizeResult_NetworkErrorCode(result_).(type) {
+		case Result_NetworkErrorCodeErr:
+			if uint64(enumValue0_.Value) >= 21 {
+				return fmt.Errorf("invalid error-code discriminant %d", uint64(enumValue0_.Value))
+			}
 		}
 		if err_ := fromGoMemResult_NetworkErrorCode(ctx, cc, h, outPtr_, result_); err_ != nil {
 			return err_

@@ -276,14 +276,23 @@ wasm-exported interface. It pre-resolves each export to a
 error-returning closures: a write closure that lowers args into the callee's wire
 form, and a read closure that lifts results back into the caller's
 representation. The wrapper is plan-free — `CallRaw` deliberately
-bypasses the canon plan, so every lift/lower op is explicit in those
-closures.
+does not use the canon plan to construct Go values, so every lift/lower op
+is explicit in those closures. The runtime still preflights raw results before
+calling the generated reader.
+
+The generated wrapper checks all Go enum arguments before entering `CallRaw` or transferring owned handles. Host trampolines check returned Go enums before lowering results, including enums in nested compounds.
 
 The generated closures return conversion failures directly to `CallRaw`.
 Argument lowering must finish before guest execution, and result lifting must
 finish before post-return. Regenerate bindings when upgrading from void
 callbacks; returning an error through a captured variable cannot stop the
 remaining call phases.
+
+On synchronous calls, a rejected result skips post-return and poisons the
+callee instance. Preflight does not transfer returned owned resources into
+the caller. Host call finalization still runs, but guest execution has already
+happened and its effects are not rolled back; do not retry on the poisoned
+instance or assume that retrying on a fresh instance is safe.
 
 Resource methods on a remote (`*<r>Remote`) follow the same shape. The
 lift helpers take the `*<iface>Wrapper` as `w_`. When a returned own

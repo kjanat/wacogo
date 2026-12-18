@@ -13,12 +13,14 @@ import (
 // Factory builds host-side instances of the Compass interface
 // from a Go implementation.
 type Factory struct {
-	engine *wacogo.Engine
-	comp   *host.Component
+	engine  *wacogo.Engine
+	comp    *host.Component
+	tokenRT *host.ResourceType
 }
 
 type instanceState struct {
-	impl Compass
+	impl    Compass
+	tokenTR *wacogo.TypeResource
 }
 
 // Deps groups the cross-component dependencies required to instantiate
@@ -31,13 +33,34 @@ func NewFactory(ctx context.Context, e *wacogo.Engine) (*Factory, error) {
 	f_ := &Factory{engine: e}
 	b_ := e.NewHostBuilder("example_demo_compass")
 
+	f_.tokenRT = b_.AddResource("token", resourceDtor)
+
 	typDirection_ := b_.AddType("direction", host.Enum{Cases: []string{"north", "south", "east", "west"}})
 	_ = typDirection_
+	typBearing_ := b_.AddType("bearing", host.Variant{Cases: []host.Case{{Name: "cardinal", Payload: typDirection_}, {Name: "degrees", Payload: host.U64}}})
+	_ = typBearing_
+	typShipment_ := b_.AddType("shipment", host.Record{Fields: []host.Field{{Name: "item", Type: f_.tokenRT.Own()}, {Name: "bearings", Type: host.List{Elem: typBearing_}}}})
+	_ = typShipment_
+
+	b_.AddFunction("exchange", &host.FuncType{
+		Params:  []host.Param{{Name: "s", Type: typShipment_}},
+		Results: []host.ResultDecl{{Name: "", Type: typShipment_}},
+	}, wrapExchange(f_))
+
+	b_.AddFunction("nested", &host.FuncType{
+		Params:  []host.Param{{Name: "b", Type: typBearing_}},
+		Results: []host.ResultDecl{{Name: "", Type: typDirection_}},
+	}, wrapNested(f_))
 
 	b_.AddFunction("reverse", &host.FuncType{
 		Params:  []host.Param{{Name: "d", Type: typDirection_}},
 		Results: []host.ResultDecl{{Name: "", Type: typDirection_}},
 	}, wrapReverse(f_))
+
+	b_.AddFunction("[method]token.value", &host.FuncType{
+		Params:  []host.Param{{Name: "self", Type: f_.tokenRT.Borrow()}},
+		Results: []host.ResultDecl{{Name: "", Type: host.U32}},
+	}, wrapTokenValue(f_))
 
 	comp_, err_ := b_.Build(ctx)
 	if err_ != nil {
@@ -59,6 +82,7 @@ func (f *Factory) NewInstance(ctx context.Context, impl Compass, deps *Deps, opt
 	if err_ != nil {
 		return nil, err_
 	}
+	state_.tokenTR = inst_.Core().ExportedType("token").(*wacogo.TypeResource)
 	return inst_, nil
 }
 
@@ -66,18 +90,469 @@ func (f *Factory) NewInstance(ctx context.Context, impl Compass, deps *Deps, opt
 // remain callable until each is closed individually.
 func (f *Factory) Close(ctx context.Context) error { return f.comp.Close(ctx) }
 
+// resourceDtor is the generic destructor invoked when canon orchestrates
+// terminal-drop on a host-defined resource handle. Type-asserts the
+// underlying Go object for an optional Drop(ctx) error method and
+// calls it.
+func resourceDtor(ctx context.Context, _ *host.ComponentInstance, obj any) error {
+	if d_, ok_ := obj.(interface{ Drop(context.Context) error }); ok_ {
+		return d_.Drop(ctx)
+	}
+	return nil
+}
+
+func normalizeBearing(v Bearing) Bearing {
+	switch p := v.(type) {
+	case *BearingCardinal:
+		if p != nil {
+			return *p
+		}
+	case *BearingDegrees:
+		if p != nil {
+			return *p
+		}
+	default:
+		return v
+	}
+	return nil
+}
+
+func toGoFlatBearing(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, stack []uint64) (Bearing, error) {
+	varT_ := ty.(wacogo.TypeVariant)
+	_ = varT_
+	disc_ := uint32(stack[0])
+	switch disc_ {
+	case 0:
+		var val Direction
+		if uint32(stack[1]) >= 4 {
+			return nil, fmt.Errorf("invalid direction discriminant %d", uint32(stack[1]))
+		}
+		val = Direction(uint32(stack[1]))
+		return BearingCardinal{Value: val}, nil
+	case 1:
+		var val uint64
+		val = stack[1]
+		return BearingDegrees{Value: val}, nil
+	}
+	return nil, fmt.Errorf("wacogo/witgen: toGoFlatBearing: invalid discriminant %d", disc_)
+}
+
+func toGoMemBearing(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, ptr uint32) (Bearing, error) {
+	varT_ := ty.(wacogo.TypeVariant)
+	_ = varT_
+	var disc_ uint8
+	if tmp_, ok_ := cc.Memory().ReadByte(ptr); !ok_ {
+		return nil, fmt.Errorf("wacogo/witgen: toGoMemBearing: discriminant: bad memory read")
+	} else {
+		disc_ = tmp_
+	}
+	switch disc_ {
+	case 0:
+		var val Direction
+		if tmp_, ok_ := cc.Memory().ReadByte(ptr + 8); !ok_ {
+			return nil, fmt.Errorf("wacogo/witgen: toGoMemBearing: case 0 payload: bad memory read")
+		} else {
+			if uint64(tmp_) >= 4 {
+				return nil, fmt.Errorf("invalid direction discriminant %d", uint64(tmp_))
+			}
+			val = Direction(tmp_)
+		}
+		return BearingCardinal{Value: val}, nil
+	case 1:
+		var val uint64
+		if tmp_, ok_ := cc.Memory().ReadUint64Le(ptr + 8); !ok_ {
+			return nil, fmt.Errorf("wacogo/witgen: toGoMemBearing: case 1 payload: bad memory read")
+		} else {
+			val = tmp_
+		}
+		return BearingDegrees{Value: val}, nil
+	}
+	return nil, fmt.Errorf("wacogo/witgen: toGoMemBearing: invalid discriminant %d", disc_)
+}
+
+func fromGoMemBearing(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ptr uint32, v Bearing) error {
+	switch x := normalizeBearing(v).(type) {
+	case BearingCardinal:
+		if ok_ := cc.Memory().WriteByte(ptr, uint8(0)); !ok_ {
+			return fmt.Errorf("wacogo/witgen: fromGoMemBearing: discriminant: bad memory write")
+		}
+		if ok_ := cc.Memory().WriteByte(ptr+8, uint8(x.Value)); !ok_ {
+			return fmt.Errorf("wacogo/witgen: fromGoMemBearing: case 0 payload: bad memory write")
+		}
+	case BearingDegrees:
+		if ok_ := cc.Memory().WriteByte(ptr, uint8(1)); !ok_ {
+			return fmt.Errorf("wacogo/witgen: fromGoMemBearing: discriminant: bad memory write")
+		}
+		if ok_ := cc.Memory().WriteUint64Le(ptr+8, x.Value); !ok_ {
+			return fmt.Errorf("wacogo/witgen: fromGoMemBearing: case 1 payload: bad memory write")
+		}
+	default:
+		return fmt.Errorf("wacogo/witgen: fromGoMemBearing: unknown variant case")
+	}
+	return nil
+}
+
+func liftMemBearing(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, w_ *compassWrapper, ty wacogo.Type, ptr uint32) (Bearing, error) {
+	varT_ := ty.(wacogo.TypeVariant)
+	_ = varT_
+	var disc_ uint8
+	if tmp_, ok_ := callee.Memory().ReadByte(ptr); !ok_ {
+		return nil, fmt.Errorf("wacogo/witgen: liftMemBearing: discriminant: bad memory read")
+	} else {
+		disc_ = tmp_
+	}
+	switch disc_ {
+	case 0:
+		var val Direction
+		if tmp_, ok_ := callee.Memory().ReadByte(ptr + 8); !ok_ {
+			return nil, fmt.Errorf("wacogo/witgen: liftMemBearing: case 0 payload: bad memory read")
+		} else {
+			if uint64(tmp_) >= 4 {
+				return nil, fmt.Errorf("invalid direction discriminant %d", uint64(tmp_))
+			}
+			val = Direction(tmp_)
+		}
+		return BearingCardinal{Value: val}, nil
+	case 1:
+		var val uint64
+		if tmp_, ok_ := callee.Memory().ReadUint64Le(ptr + 8); !ok_ {
+			return nil, fmt.Errorf("wacogo/witgen: liftMemBearing: case 1 payload: bad memory read")
+		} else {
+			val = tmp_
+		}
+		return BearingDegrees{Value: val}, nil
+	}
+	return nil, fmt.Errorf("wacogo/witgen: liftMemBearing: invalid discriminant %d", disc_)
+}
+
+func lowerFlatBearing(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, stack []uint64, v Bearing) error {
+	varT_ := ty.(wacogo.TypeVariant)
+	_ = varT_
+	switch x := normalizeBearing(v).(type) {
+	case BearingCardinal:
+		stack[0] = 0
+		stack[1] = uint64(x.Value)
+	case BearingDegrees:
+		stack[0] = 1
+		stack[1] = x.Value
+	default:
+		return fmt.Errorf("wacogo/witgen: lowerFlatBearing: unknown variant case")
+	}
+	return nil
+}
+
+func lowerMemBearing(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, ptr uint32, v Bearing) error {
+	varT_ := ty.(wacogo.TypeVariant)
+	_ = varT_
+	switch x := normalizeBearing(v).(type) {
+	case BearingCardinal:
+		if ok_ := callee.Memory().WriteByte(ptr, uint8(0)); !ok_ {
+			return fmt.Errorf("wacogo/witgen: lowerMemBearing: discriminant: bad memory write")
+		}
+		if ok_ := callee.Memory().WriteByte(ptr+8, uint8(x.Value)); !ok_ {
+			return fmt.Errorf("wacogo/witgen: lowerMemBearing: case 0 payload: bad memory write")
+		}
+	case BearingDegrees:
+		if ok_ := callee.Memory().WriteByte(ptr, uint8(1)); !ok_ {
+			return fmt.Errorf("wacogo/witgen: lowerMemBearing: discriminant: bad memory write")
+		}
+		if ok_ := callee.Memory().WriteUint64Le(ptr+8, x.Value); !ok_ {
+			return fmt.Errorf("wacogo/witgen: lowerMemBearing: case 1 payload: bad memory write")
+		}
+	default:
+		return fmt.Errorf("wacogo/witgen: lowerMemBearing: unknown variant case")
+	}
+	return nil
+}
+
+func toGoFlatListBearing(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, stack []uint64) ([]Bearing, error) {
+	lstT_ := ty.(wacogo.TypeList)
+	_ = lstT_
+	ptr_ := uint32(stack[0])
+	ln_ := uint32(stack[1])
+	if err_ := host.CheckListRange(cc.Memory(), ptr_, ln_, 16, 8); err_ != nil {
+		return nil, err_
+	}
+	out_ := make([]Bearing, ln_)
+	for i_ := uint32(0); i_ < ln_; i_++ {
+		if tmp_, err_ := toGoMemBearing(ctx, cc, h, lstT_.Elem, ptr_+i_*16); err_ != nil {
+			return nil, err_
+		} else {
+			out_[i_] = tmp_
+		}
+	}
+	return out_, nil
+}
+
+func fromGoMemListBearing(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ptr uint32, v []Bearing) error {
+	if err_ := host.CheckListSize(uint64(len(v)), 16); err_ != nil {
+		return err_
+	}
+	ln_ := uint32(len(v))
+	lptr_, err_ := cc.Realloc(ctx, 0, 0, 8, ln_*16)
+	if err_ != nil {
+		return fmt.Errorf("wacogo/witgen: fromGoMemListBearing: realloc failed: %w", err_)
+	}
+	for i_ := uint32(0); i_ < ln_; i_++ {
+		if err_ := fromGoMemBearing(ctx, cc, h, lptr_+i_*16, v[i_]); err_ != nil {
+			return err_
+		}
+	}
+	if ok_ := cc.Memory().WriteUint32Le(ptr, lptr_); !ok_ {
+		return fmt.Errorf("wacogo/witgen: fromGoMemListBearing: list ptr: bad memory write")
+	}
+	if ok_ := cc.Memory().WriteUint32Le(ptr+4, ln_); !ok_ {
+		return fmt.Errorf("wacogo/witgen: fromGoMemListBearing: list len: bad memory write")
+	}
+	return nil
+}
+
+func liftMemListBearing(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, w_ *compassWrapper, ty wacogo.Type, ptr uint32) ([]Bearing, error) {
+	lstT_ := ty.(wacogo.TypeList)
+	_ = lstT_
+	var lptr_ uint32
+	if tmp_, ok_ := callee.Memory().ReadUint32Le(ptr); !ok_ {
+		return nil, fmt.Errorf("wacogo/witgen: liftMemListBearing: list ptr: bad memory read")
+	} else {
+		lptr_ = tmp_
+	}
+	var ln_ uint32
+	if tmp_, ok_ := callee.Memory().ReadUint32Le(ptr + 4); !ok_ {
+		return nil, fmt.Errorf("wacogo/witgen: liftMemListBearing: list len: bad memory read")
+	} else {
+		ln_ = tmp_
+	}
+	if err_ := host.CheckListRange(callee.Memory(), lptr_, ln_, 16, 8); err_ != nil {
+		return nil, err_
+	}
+	out_ := make([]Bearing, ln_)
+	for i_ := uint32(0); i_ < ln_; i_++ {
+		if tmp_, err_ := liftMemBearing(ctx, caller, callee, h, w_, lstT_.Elem, lptr_+i_*16); err_ != nil {
+			return nil, err_
+		} else {
+			out_[i_] = tmp_
+		}
+	}
+	return out_, nil
+}
+
+func lowerFlatListBearing(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, stack []uint64, v []Bearing) error {
+	lstT_ := ty.(wacogo.TypeList)
+	_ = lstT_
+	if err_ := host.CheckListSize(uint64(len(v)), 16); err_ != nil {
+		return err_
+	}
+	ln_ := uint32(len(v))
+	ptr_, err_ := callee.Realloc(ctx, 0, 0, 8, ln_*16)
+	if err_ != nil {
+		return fmt.Errorf("wacogo/witgen: lowerFlatListBearing: realloc failed: %w", err_)
+	}
+	for i_ := uint32(0); i_ < ln_; i_++ {
+		if err_ := lowerMemBearing(ctx, caller, callee, h, lstT_.Elem, ptr_+i_*16, v[i_]); err_ != nil {
+			return err_
+		}
+	}
+	stack[0] = uint64(ptr_)
+	stack[1] = uint64(ln_)
+	return nil
+}
+
+func toGoFlatShipment(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, stack []uint64) (Shipment, error) {
+	var v_ Shipment
+	recT_ := ty.(wacogo.TypeRecord)
+	_ = recT_
+	{
+		oh_ := uint32(stack[0])
+		tbl_ := recT_.Fields[0].Type.(wacogo.TypeOwn).ResourceType
+		rh_, lookupErr_ := cc.LookupBorrowable(tbl_, oh_)
+		if lookupErr_ != nil {
+			return Shipment{}, lookupErr_
+		}
+		var impl_ Token
+		if obj_, ok_ := rh_.Type().Instance().LookupExtern(rh_.Rep()); ok_ {
+			if typed_, ok2_ := obj_.(Token); ok2_ {
+				impl_ = typed_
+			}
+		}
+		v_.Item = NewTokenHandleFrom(rh_, impl_)
+	}
+	if tmp_, err_ := toGoFlatListBearing(ctx, cc, h, recT_.Fields[1].Type, stack[1:3]); err_ != nil {
+		return Shipment{}, err_
+	} else {
+		v_.Bearings = tmp_
+	}
+	return v_, nil
+}
+
+func fromGoMemShipment(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ptr uint32, v Shipment) error {
+	{
+		oh_, err_ := v.Item.bind(cc, h)
+		if err_ != nil {
+			return err_
+		}
+		v.Item.Invalidate()
+		if ok_ := cc.Memory().WriteUint32Le(ptr, oh_); !ok_ {
+			return fmt.Errorf("wacogo/witgen: fromGoMemShipment: field Item: handle: bad memory write")
+		}
+	}
+	if err_ := fromGoMemListBearing(ctx, cc, h, ptr+4, v.Bearings); err_ != nil {
+		return err_
+	}
+	return nil
+}
+
+func liftMemShipment(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, w_ *compassWrapper, ty wacogo.Type, ptr uint32) (Shipment, error) {
+	var v_ Shipment
+	recT_ := ty.(wacogo.TypeRecord)
+	_ = recT_
+	{
+		var calleeOh_ uint32
+		if tmp_, ok_ := callee.Memory().ReadUint32Le(ptr); !ok_ {
+			return Shipment{}, fmt.Errorf("wacogo/witgen: liftMemShipment: field Item: handle: bad memory read")
+		} else {
+			calleeOh_ = tmp_
+		}
+		tr_ := recT_.Fields[0].Type.(wacogo.TypeOwn).ResourceType
+		dstH_, dstErr_ := callee.TransferOwnTo(caller, tr_, calleeOh_)
+		if dstErr_ != nil {
+			return Shipment{}, dstErr_
+		}
+		var impl_ Token
+		if obj_, ok_ := dstH_.Type().Instance().LookupExtern(dstH_.Rep()); ok_ {
+			if typed_, ok2_ := obj_.(Token); ok2_ {
+				impl_ = typed_
+			}
+		}
+		v_.Item = NewTokenHandleFrom(dstH_, impl_)
+		if impl_ == nil {
+			v_.Item.Token = &tokenRemote{w: w_, h: v_.Item}
+		}
+	}
+	if tmp_, err_ := liftMemListBearing(ctx, caller, callee, h, w_, recT_.Fields[1].Type, ptr+4); err_ != nil {
+		return Shipment{}, err_
+	} else {
+		v_.Bearings = tmp_
+	}
+	return v_, nil
+}
+
+func lowerFlatShipment(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, stack []uint64, v Shipment) error {
+	recT_ := ty.(wacogo.TypeRecord)
+	_ = recT_
+	{
+		callerH_, err_ := v.Item.bind(caller, h)
+		if err_ != nil {
+			return err_
+		}
+		tr_ := recT_.Fields[0].Type.(wacogo.TypeOwn).ResourceType
+		dstH_, err3_ := caller.TransferOwnTo(callee, tr_, callerH_)
+		if err3_ != nil {
+			return err3_
+		}
+		stack[0] = uint64(dstH_.HandleID())
+		v.Item.Invalidate()
+	}
+	if err_ := lowerFlatListBearing(ctx, caller, callee, h, recT_.Fields[1].Type, stack[1:3], v.Bearings); err_ != nil {
+		return err_
+	}
+	return nil
+}
+
+func wrapExchange(f *Factory) host.Func {
+	return func(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, stack []uint64) error {
+		state_ := h.UserState().(*instanceState)
+		fnType_ := cc.Instance().ExportedFunc("exchange").Type()
+		_ = fnType_
+		var s Shipment
+		{
+			v_, err_ := toGoFlatShipment(ctx, cc, h, fnType_.Params[0].Type, stack[0:3])
+			if err_ != nil {
+				return err_
+			}
+			s = v_
+		}
+		outPtr_, rerr_ := cc.Realloc(ctx, 0, 0, 4, 12)
+		if rerr_ != nil {
+			return fmt.Errorf("wacogo/witgen: exchange: realloc failed: %w", rerr_)
+		}
+		result_, implErr_ := state_.impl.Exchange(ctx, s)
+		if implErr_ != nil {
+			return fmt.Errorf("wacogo/witgen: exchange: impl returned error: %w", implErr_)
+		}
+		for _, enumValue1_ := range result_.Bearings {
+			switch enumValue2_ := normalizeBearing(enumValue1_).(type) {
+			case BearingCardinal:
+				if uint64(enumValue2_.Value) >= 4 {
+					return fmt.Errorf("invalid direction discriminant %d", uint64(enumValue2_.Value))
+				}
+			}
+		}
+		if err_ := fromGoMemShipment(ctx, cc, h, outPtr_, result_); err_ != nil {
+			return err_
+		}
+		stack[0] = uint64(outPtr_)
+		return nil
+	}
+}
+
+func wrapNested(f *Factory) host.Func {
+	return func(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, stack []uint64) error {
+		state_ := h.UserState().(*instanceState)
+		fnType_ := cc.Instance().ExportedFunc("nested").Type()
+		_ = fnType_
+		var b Bearing
+		{
+			v_, err_ := toGoFlatBearing(ctx, cc, h, fnType_.Params[0].Type, stack[0:2])
+			if err_ != nil {
+				return err_
+			}
+			b = v_
+		}
+		result_, implErr_ := state_.impl.Nested(ctx, b)
+		if implErr_ != nil {
+			return fmt.Errorf("wacogo/witgen: nested: impl returned error: %w", implErr_)
+		}
+		if uint64(result_) >= 4 {
+			return fmt.Errorf("invalid direction discriminant %d", uint64(result_))
+		}
+		stack[0] = uint64(result_)
+		return nil
+	}
+}
+
 func wrapReverse(f *Factory) host.Func {
 	return func(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, stack []uint64) error {
 		state_ := h.UserState().(*instanceState)
 		fnType_ := cc.Instance().ExportedFunc("reverse").Type()
 		_ = fnType_
-		if stack[0] >= 4 {
-			return fmt.Errorf("invalid direction discriminant %d", stack[0])
+		if uint32(stack[0]) >= 4 {
+			return fmt.Errorf("invalid direction discriminant %d", uint32(stack[0]))
 		}
-		d := Direction(stack[0])
+		d := Direction(uint32(stack[0]))
 		result_, implErr_ := state_.impl.Reverse(ctx, d)
 		if implErr_ != nil {
 			return fmt.Errorf("wacogo/witgen: reverse: impl returned error: %w", implErr_)
+		}
+		if uint64(result_) >= 4 {
+			return fmt.Errorf("invalid direction discriminant %d", uint64(result_))
+		}
+		stack[0] = uint64(result_)
+		return nil
+	}
+}
+
+func wrapTokenValue(f *Factory) host.Func {
+	return func(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, stack []uint64) error {
+		fnType_ := cc.Instance().ExportedFunc("[method]token.value").Type()
+		_ = fnType_
+		selfObj_, ok_ := h.LookupResource(host.ExternHandle(uint32(stack[0])))
+		if !ok_ {
+			return fmt.Errorf("wacogo/witgen: [method]token.value: missing rep")
+		}
+		self_ := selfObj_.(Token)
+		result_, implErr_ := self_.Value(ctx)
+		if implErr_ != nil {
+			return fmt.Errorf("wacogo/witgen: [method]token.value: impl returned error: %w", implErr_)
 		}
 		stack[0] = uint64(result_)
 		return nil

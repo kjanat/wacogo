@@ -185,6 +185,11 @@ func wrapNetworkErrorCode(f *Factory) host.Func {
 		if implErr_ != nil {
 			return fmt.Errorf("wacogo/witgen: network-error-code: impl returned error: %w", implErr_)
 		}
+		if result_.IsSome {
+			if uint64(result_.Value) >= 21 {
+				return fmt.Errorf("invalid error-code discriminant %d", uint64(result_.Value))
+			}
+		}
 		if err_ := fromGoMemOptionErrorCode(ctx, cc, h, outPtr_, result_); err_ != nil {
 			return err_
 		}

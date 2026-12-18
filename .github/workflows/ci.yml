@@ -35,4 +35,4 @@ jobs:
       - name: Generate spec fixtures
         run: go generate ./testdata
       - name: Test
-        run: go test ./...
+        run: go test ./... ./internal/witgen/testdata/genfixtures/example/demo/compass
