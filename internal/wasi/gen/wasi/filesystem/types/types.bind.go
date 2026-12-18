@@ -1906,10 +1906,10 @@ func wrapDescriptorAdvise(f *Factory) host.Func {
 		self_ := selfObj_.(Descriptor)
 		offset := stack[1]
 		length := stack[2]
-		if stack[3] >= 6 {
-			return fmt.Errorf("invalid advice discriminant %d", stack[3])
+		if uint32(stack[3]) >= 6 {
+			return fmt.Errorf("invalid advice discriminant %d", uint32(stack[3]))
 		}
-		advice := Advice(stack[3])
+		advice := Advice(uint32(stack[3]))
 		outPtr_, rerr_ := cc.Realloc(ctx, 0, 0, 1, 2)
 		if rerr_ != nil {
 			return fmt.Errorf("wacogo/witgen: [method]descriptor.advise: realloc failed: %w", rerr_)

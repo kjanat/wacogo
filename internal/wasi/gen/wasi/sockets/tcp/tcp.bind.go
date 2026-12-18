@@ -2154,10 +2154,10 @@ func wrapTcpSocketShutdown(f *Factory) host.Func {
 			return fmt.Errorf("wacogo/witgen: [method]tcp-socket.shutdown: missing rep")
 		}
 		self_ := selfObj_.(TcpSocket)
-		if stack[1] >= 3 {
-			return fmt.Errorf("invalid shutdown-type discriminant %d", stack[1])
+		if uint32(stack[1]) >= 3 {
+			return fmt.Errorf("invalid shutdown-type discriminant %d", uint32(stack[1]))
 		}
-		shutdownType := ShutdownType(stack[1])
+		shutdownType := ShutdownType(uint32(stack[1]))
 		outPtr_, rerr_ := cc.Realloc(ctx, 0, 0, 1, 2)
 		if rerr_ != nil {
 			return fmt.Errorf("wacogo/witgen: [method]tcp-socket.shutdown: realloc failed: %w", rerr_)

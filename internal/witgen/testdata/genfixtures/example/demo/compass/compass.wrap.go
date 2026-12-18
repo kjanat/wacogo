@@ -15,6 +15,7 @@ import (
 // interface.
 type compassWrapper struct {
 	callerInst *host.ComponentInstance
+	fnNested   *host.ExportedFunc
 	fnReverse  *host.ExportedFunc
 }
 
@@ -23,8 +24,35 @@ type compassWrapper struct {
 // handles minted by callee during those calls.
 func WrapInstance(caller *host.ComponentInstance, callee *wacogo.ComponentInstance) Compass {
 	w_ := &compassWrapper{callerInst: caller}
+	w_.fnNested = host.LookupExport(callee, "nested")
 	w_.fnReverse = host.LookupExport(callee, "reverse")
 	return w_
+}
+
+func (w *compassWrapper) Nested(ctx context.Context, b Bearing) (Direction, error) {
+	var resVal_ Direction
+	arg0_ := b
+	{
+		callErr_ := w.fnNested.CallRaw(ctx, w.callerInst,
+			func(caller, callee *host.CallContext, stack []uint64) error {
+				if err_ := lowerFlatBearing(ctx, caller, callee, w.callerInst, w.fnNested.ParamType(0), stack[0:2], arg0_); err_ != nil {
+					return err_
+				}
+				return nil
+			},
+			func(caller, callee *host.CallContext, stack []uint64) error {
+				if uint32(stack[0]) >= 4 {
+					return fmt.Errorf("invalid direction discriminant %d", uint32(stack[0]))
+				}
+				resVal_ = Direction(uint32(stack[0]))
+				return nil
+			},
+		)
+		if callErr_ != nil {
+			return Direction(0), fmt.Errorf("wacogo/witgen: CallRaw failed: %w", callErr_)
+		}
+	}
+	return resVal_, nil
 }
 
 func (w *compassWrapper) Reverse(ctx context.Context, d Direction) (Direction, error) {
@@ -37,10 +65,10 @@ func (w *compassWrapper) Reverse(ctx context.Context, d Direction) (Direction, e
 				return nil
 			},
 			func(caller, callee *host.CallContext, stack []uint64) error {
-				if stack[0] >= 4 {
-					return fmt.Errorf("invalid direction discriminant %d", stack[0])
+				if uint32(stack[0]) >= 4 {
+					return fmt.Errorf("invalid direction discriminant %d", uint32(stack[0]))
 				}
-				resVal_ = Direction(stack[0])
+				resVal_ = Direction(uint32(stack[0]))
 				return nil
 			},
 		)

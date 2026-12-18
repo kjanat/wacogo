@@ -33,6 +33,13 @@ func NewFactory(ctx context.Context, e *wacogo.Engine) (*Factory, error) {
 
 	typDirection_ := b_.AddType("direction", host.Enum{Cases: []string{"north", "south", "east", "west"}})
 	_ = typDirection_
+	typBearing_ := b_.AddType("bearing", host.Variant{Cases: []host.Case{{Name: "cardinal", Payload: typDirection_}, {Name: "degrees", Payload: host.U64}}})
+	_ = typBearing_
+
+	b_.AddFunction("nested", &host.FuncType{
+		Params:  []host.Param{{Name: "b", Type: typBearing_}},
+		Results: []host.ResultDecl{{Name: "", Type: typDirection_}},
+	}, wrapNested(f_))
 
 	b_.AddFunction("reverse", &host.FuncType{
 		Params:  []host.Param{{Name: "d", Type: typDirection_}},
@@ -66,15 +73,89 @@ func (f *Factory) NewInstance(ctx context.Context, impl Compass, deps *Deps, opt
 // remain callable until each is closed individually.
 func (f *Factory) Close(ctx context.Context) error { return f.comp.Close(ctx) }
 
+func normalizeBearing(v Bearing) Bearing {
+	switch p := v.(type) {
+	case *BearingCardinal:
+		if p != nil {
+			return *p
+		}
+	case *BearingDegrees:
+		if p != nil {
+			return *p
+		}
+	default:
+		return v
+	}
+	return nil
+}
+
+func toGoFlatBearing(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, stack []uint64) (Bearing, error) {
+	varT_ := ty.(wacogo.TypeVariant)
+	_ = varT_
+	disc_ := uint32(stack[0])
+	switch disc_ {
+	case 0:
+		var val Direction
+		if uint32(stack[1]) >= 4 {
+			return nil, fmt.Errorf("invalid direction discriminant %d", uint32(stack[1]))
+		}
+		val = Direction(uint32(stack[1]))
+		return BearingCardinal{Value: val}, nil
+	case 1:
+		var val uint64
+		val = stack[1]
+		return BearingDegrees{Value: val}, nil
+	}
+	return nil, fmt.Errorf("wacogo/witgen: toGoFlatBearing: invalid discriminant %d", disc_)
+}
+
+func lowerFlatBearing(ctx context.Context, caller, callee *host.CallContext, h *host.ComponentInstance, ty wacogo.Type, stack []uint64, v Bearing) error {
+	varT_ := ty.(wacogo.TypeVariant)
+	_ = varT_
+	switch x := normalizeBearing(v).(type) {
+	case BearingCardinal:
+		stack[0] = 0
+		stack[1] = uint64(x.Value)
+	case BearingDegrees:
+		stack[0] = 1
+		stack[1] = x.Value
+	default:
+		return fmt.Errorf("wacogo/witgen: lowerFlatBearing: unknown variant case")
+	}
+	return nil
+}
+
+func wrapNested(f *Factory) host.Func {
+	return func(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, stack []uint64) error {
+		state_ := h.UserState().(*instanceState)
+		fnType_ := cc.Instance().ExportedFunc("nested").Type()
+		_ = fnType_
+		var b Bearing
+		{
+			v_, err_ := toGoFlatBearing(ctx, cc, h, fnType_.Params[0].Type, stack[0:2])
+			if err_ != nil {
+				return err_
+			}
+			b = v_
+		}
+		result_, implErr_ := state_.impl.Nested(ctx, b)
+		if implErr_ != nil {
+			return fmt.Errorf("wacogo/witgen: nested: impl returned error: %w", implErr_)
+		}
+		stack[0] = uint64(result_)
+		return nil
+	}
+}
+
 func wrapReverse(f *Factory) host.Func {
 	return func(ctx context.Context, cc *host.CallContext, h *host.ComponentInstance, stack []uint64) error {
 		state_ := h.UserState().(*instanceState)
 		fnType_ := cc.Instance().ExportedFunc("reverse").Type()
 		_ = fnType_
-		if stack[0] >= 4 {
-			return fmt.Errorf("invalid direction discriminant %d", stack[0])
+		if uint32(stack[0]) >= 4 {
+			return fmt.Errorf("invalid direction discriminant %d", uint32(stack[0]))
 		}
-		d := Direction(stack[0])
+		d := Direction(uint32(stack[0]))
 		result_, implErr_ := state_.impl.Reverse(ctx, d)
 		if implErr_ != nil {
 			return fmt.Errorf("wacogo/witgen: reverse: impl returned error: %w", implErr_)

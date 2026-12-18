@@ -940,10 +940,10 @@ func wrapCreateUdpSocket(f *Factory) host.Func {
 		state_ := h.UserState().(*instanceState)
 		fnType_ := cc.Instance().ExportedFunc("create-udp-socket").Type()
 		_ = fnType_
-		if stack[0] >= 2 {
-			return fmt.Errorf("invalid ip-address-family discriminant %d", stack[0])
+		if uint32(stack[0]) >= 2 {
+			return fmt.Errorf("invalid ip-address-family discriminant %d", uint32(stack[0]))
 		}
-		addressFamily := network.IpAddressFamily(stack[0])
+		addressFamily := network.IpAddressFamily(uint32(stack[0]))
 		outPtr_, rerr_ := cc.Realloc(ctx, 0, 0, 4, 8)
 		if rerr_ != nil {
 			return fmt.Errorf("wacogo/witgen: create-udp-socket: realloc failed: %w", rerr_)
@@ -1054,10 +1054,10 @@ func (f *udpUdpSocketForwarder) AddressFamily(ctx context.Context) (network.IpAd
 		callErr_ := f.fns.fnAddressFamily.CallMethodRaw(ctx, f.caller, f.rh,
 			nil,
 			func(caller, callee *host.CallContext, stack []uint64) error {
-				if stack[0] >= 2 {
-					return fmt.Errorf("invalid ip-address-family discriminant %d", stack[0])
+				if uint32(stack[0]) >= 2 {
+					return fmt.Errorf("invalid ip-address-family discriminant %d", uint32(stack[0]))
 				}
-				resVal_ = network.IpAddressFamily(stack[0])
+				resVal_ = network.IpAddressFamily(uint32(stack[0]))
 				return nil
 			},
 		)

@@ -16,6 +16,7 @@ const InterfaceName = "example:demo/compass"
 // Resource-typed parameters and results appear as *<R>Handle values that can
 // be passed across component boundaries.
 type Compass interface {
+	Nested(ctx context.Context, b Bearing) (Direction, error)
 	Reverse(ctx context.Context, d Direction) (Direction, error)
 }
 
@@ -42,3 +43,21 @@ func (v Direction) String() string {
 	}
 	return "Direction(unknown)"
 }
+
+// Bearing corresponds to the WIT variant bearing. Sealed:
+// only the case structs below satisfy this interface.
+type Bearing interface{ isBearing() }
+
+// BearingCardinal is the "cardinal" case of Bearing.
+type BearingCardinal struct {
+	Value Direction
+}
+
+func (BearingCardinal) isBearing() {}
+
+// BearingDegrees is the "degrees" case of Bearing.
+type BearingDegrees struct {
+	Value uint64
+}
+
+func (BearingDegrees) isBearing() {}

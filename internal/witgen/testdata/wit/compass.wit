@@ -3,6 +3,9 @@ package example:demo;
 interface compass {
     enum direction { north, south, east, west }
 
+    variant bearing { cardinal(direction), degrees(u64) }
+
+    nested: func(b: bearing) -> direction;
     reverse: func(d: direction) -> direction;
 }
 
