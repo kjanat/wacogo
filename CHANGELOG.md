@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.7.1] - 2026-12-18
+
 ### Fixed
 
 - Generated Go bindings reject invalid enum discriminants before converting memory and flat ABI values to Go enums.
@@ -136,7 +138,8 @@
 - `blocking-write-and-flush` reports a write failure as `last-operation-failed`.
 - `syncspec` confines archive extraction to the fixture mirror and rejects duplicate `.wast` entries without overwriting the first copy.
 
-[Unreleased]: https://github.com/kjanat/wacogo/compare/v0.7.0...HEAD
+[Unreleased]: https://github.com/kjanat/wacogo/compare/v0.7.1...HEAD
+[0.7.1]: https://github.com/kjanat/wacogo/compare/v0.7.0...v0.7.1
 [0.7.0]: https://github.com/kjanat/wacogo/compare/v0.6.1...v0.7.0
 [0.6.1]: https://github.com/kjanat/wacogo/compare/v0.6.0...v0.6.1
 [0.6.0]: https://github.com/kjanat/wacogo/compare/v0.5.0...v0.6.0
