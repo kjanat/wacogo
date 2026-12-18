@@ -21,7 +21,7 @@ on:
 jobs:
   begin:
     name: Begin release
-    runs-on: ubuntu-26.04
+    runs-on: ubuntu-slim
     timeout-minutes: 10
     permissions:
       contents: read
@@ -89,7 +89,7 @@ jobs:
           if-no-files-found: error
     if: ${{ inputs.beepboop_operation == 'release' }}
   prepare:
-    runs-on: ubuntu-26.04
+    runs-on: ubuntu-slim
     steps:
       [
         { uses: actions/checkout@v7, with: { persist-credentials: false } },
@@ -111,7 +111,7 @@ jobs:
     timeout-minutes: 120
     if: ${{ inputs.beepboop_operation == 'prepare' }}
   release:
-    runs-on: ubuntu-26.04
+    runs-on: ubuntu-slim
     steps:
       [
         {
