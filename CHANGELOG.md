@@ -2,16 +2,13 @@
 
 ## [Unreleased]
 
-### Fixed
-
-- Generated enum readers validate the canonical i32 value before converting it to a Go enum, including variant payloads sharing a 64-bit slot.
-- Generated bindings reject invalid Go enum arguments and results before encoding values or transferring owned resources.
-
 ## [0.7.1] - 2026-12-18
 
 ### Fixed
 
 - Generated Go bindings reject invalid enum discriminants before converting memory and flat ABI values to Go enums.
+- Generated enum readers validate the canonical i32 value before converting it to a Go enum, including variant payloads sharing a 64-bit slot.
+- Generated bindings reject invalid Go enum arguments and results before encoding values or transferring owned resources.
 
 ## [0.7.0] - 2026-12-14
 
