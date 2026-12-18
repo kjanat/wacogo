@@ -417,6 +417,9 @@ func liftMemResultOptionNetworkIpAddressNetworkErrorCode(ctx context.Context, ca
 	if tmp_, ok_ := callee.Memory().ReadByte(ptr + 2); !ok_ {
 		return nil, fmt.Errorf("wacogo/witgen: liftMemResultOptionNetworkIpAddressNetworkErrorCode: Err arm: bad memory read")
 	} else {
+		if uint64(tmp_) >= 21 {
+			return nil, fmt.Errorf("invalid error-code discriminant %d", uint64(tmp_))
+		}
 		errVal_ = network.ErrorCode(tmp_)
 	}
 	return ResultOptionNetworkIpAddressNetworkErrorCodeErr{Value: errVal_}, nil
@@ -510,6 +513,9 @@ func liftMemResultResolveAddressStreamNetworkErrorCode(ctx context.Context, call
 	if tmp_, ok_ := callee.Memory().ReadByte(ptr + 4); !ok_ {
 		return nil, fmt.Errorf("wacogo/witgen: liftMemResultResolveAddressStreamNetworkErrorCode: Err arm: bad memory read")
 	} else {
+		if uint64(tmp_) >= 21 {
+			return nil, fmt.Errorf("invalid error-code discriminant %d", uint64(tmp_))
+		}
 		errVal_ = network.ErrorCode(tmp_)
 	}
 	return ResultResolveAddressStreamNetworkErrorCodeErr{Value: errVal_}, nil

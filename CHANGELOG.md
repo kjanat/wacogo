@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- Generated Go bindings reject invalid enum discriminants before converting memory and flat ABI values to Go enums.
+
 ## [0.7.0] - 2026-12-14
 
 ### Added

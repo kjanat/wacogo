@@ -3,9 +3,11 @@ package fixturetests_test
 import (
 	"bytes"
 	"context"
+	"strings"
 	"testing"
 
 	"github.com/kjanat/wacogo"
+	"github.com/kjanat/wacogo/host"
 	"github.com/kjanat/wacogo/internal/witgen/testdata/genfixtures/example/demo/compass"
 )
 
@@ -80,6 +82,34 @@ func TestCompass_EnumRoundTrip(t *testing.T) {
 		e := got[0].(*wacogo.ValEnum)
 		if e.Discriminant() != c.want {
 			t.Errorf("Reverse(%d) = %d, want %d", c.in, e.Discriminant(), c.want)
+		}
+	}
+}
+
+func TestCompassRejectsInvalidEnum(t *testing.T) {
+	ctx := t.Context()
+	e := wacogo.NewEngine(ctx)
+	defer e.Close(ctx)
+	fac, err := compass.NewFactory(ctx, e)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer fac.Close(ctx)
+	for _, invalid := range []uint64{4, 256} {
+		h, err := fac.NewInstance(ctx, myCompass{}, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		err = host.LookupExport(h.Core(), "reverse").CallRaw(ctx, h, func(_, _ *host.CallContext, stack []uint64) error {
+			stack[0] = invalid
+			return nil
+		}, func(_, _ *host.CallContext, _ []uint64) error {
+			t.Error("returned a result for an invalid enum")
+			return nil
+		})
+		h.Close(ctx)
+		if err == nil || !strings.Contains(err.Error(), "invalid direction discriminant") {
+			t.Fatalf("discriminant %d: error %v", invalid, err)
 		}
 	}
 }

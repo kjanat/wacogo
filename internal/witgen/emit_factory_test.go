@@ -284,6 +284,7 @@ func TestEmitWrapFunc_EnumParam(t *testing.T) {
 	emitWrapFunc(&w, fn)
 	src := w.String()
 	for _, want := range []string{
+		`if stack[0] >= 1 { return fmt.Errorf("invalid color discriminant %d", stack[0]) }`,
 		"c := Color(",
 		"result_, implErr_ := state_.impl.Echo(ctx, c)",
 		"stack[0] = uint64(result_)",
@@ -450,5 +451,14 @@ func assertNominalOrder(t *testing.T, stmts []string, vars ...string) {
 		if !strings.HasPrefix(stmts[i], v+" := b_.AddType(") {
 			t.Errorf("statement %d: got %q, want %s declared", i, stmts[i], v)
 		}
+	}
+}
+
+func TestEnumMemoryReadChecksDiscriminant(t *testing.T) {
+	enum := &TypeEnum{Name: "color", GoName: "Color", Cases: make([]EnumCase, 2)}
+	src := elemMemReadStmt(enum, "value", "ptr", "mem", "liftMemResult", "OK arm", errSinkLift{ZeroValueExpr: "nil"})
+	check := `if uint64(tmp_) >= 2 { return nil, fmt.Errorf("invalid color discriminant %d", uint64(tmp_)) }`
+	if i, j := strings.Index(src, check), strings.Index(src, "value = Color(tmp_)"); i < 0 || j < 0 || i > j {
+		t.Fatalf("missing enum validation before cast:\n%s", src)
 	}
 }

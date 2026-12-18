@@ -176,13 +176,13 @@ func elemMemReadStmt(t Type, dstVar, ptrExpr, memExpr, helperName, op string, si
 		return primMemReadStmt(p, dstVar, ptrExpr, memExpr, helperName, op, sink)
 	}
 	if e, ok := t.(*TypeEnum); ok {
-		// Enum is a single-byte read with a cast.
 		errExpr := fmt.Sprintf(`fmt.Errorf("wacogo/witgen: %s: %s: bad memory read")`, helperName, op)
 		return fmt.Sprintf(`if tmp_, ok_ := %s.ReadByte(%s); !ok_ {
 %s
 } else {
+%s
 %s = %s(tmp_)
-}`, memExpr, ptrExpr, sink.Emit(errExpr), dstVar, GoTypeOf(e))
+}`, memExpr, ptrExpr, sink.Emit(errExpr), enumDiscriminantCheck(e, "uint64(tmp_)", sink), dstVar, GoTypeOf(e))
 	}
 	if f, ok := t.(*TypeFlags); ok {
 		errExpr := fmt.Sprintf(`fmt.Errorf("wacogo/witgen: %s: %s: bad memory read")`, helperName, op)
@@ -234,6 +234,12 @@ func elemMemWriteStmtErr(t Type, ptrExpr, valExpr, memExpr, helperName, op strin
 		panic("witgen: elemMemWriteStmtErr called on TypeBorrow — caller must dispatch resource handling")
 	}
 	panic(fmt.Sprintf("witgen: elemMemWriteStmtErr: unhandled %T", t))
+}
+
+// enumDiscriminantCheck validates the value before narrowing it to the Go enum.
+func enumDiscriminantCheck(e *TypeEnum, src string, sink errSink) string {
+	errExpr := fmt.Sprintf(`fmt.Errorf("invalid %s discriminant %%d", %s)`, e.Name, src)
+	return fmt.Sprintf("if %s >= %d { %s }", src, len(e.Cases), sink.Emit(errExpr))
 }
 
 // liftFlatEnumExpr returns a Go expression that decodes an enum value
@@ -757,6 +763,7 @@ func emitTrampolineParamLift(w *strings.Builder, p *Param, off int, _ bool, tyEx
 	case Prim:
 		fmt.Fprintf(w, "\t\t%s := %s\n", varName, liftFlatExpr(ty, slotExpr))
 	case *TypeEnum:
+		fmt.Fprintln(w, enumDiscriminantCheck(ty, slotExpr, errSinkLower{}))
 		fmt.Fprintf(w, "\t\t%s := %s\n", varName, liftFlatEnumExpr(ty, slotExpr))
 	case *TypeFlags:
 		fmt.Fprintf(w, "\t\t%s := %s\n", varName, liftFlatFlagsExpr(ty, slotExpr))
@@ -1493,7 +1500,9 @@ func emitFlatSlotReadIntoToGo(w *strings.Builder, ty Type, dstVar string, slotOf
 	case Prim:
 		fmt.Fprintf(w, "%s%s = %s\n", indent, dstVar, liftFlatExpr(tt, fmt.Sprintf("stack[%d]", slotOff)))
 	case *TypeEnum:
-		fmt.Fprintf(w, "%s%s = %s\n", indent, dstVar, liftFlatEnumExpr(tt, fmt.Sprintf("stack[%d]", slotOff)))
+		src := fmt.Sprintf("stack[%d]", slotOff)
+		fmt.Fprintln(w, enumDiscriminantCheck(tt, src, sink))
+		fmt.Fprintf(w, "%s%s = %s\n", indent, dstVar, liftFlatEnumExpr(tt, src))
 	case *TypeFlags:
 		fmt.Fprintf(w, "%s%s = %s\n", indent, dstVar, liftFlatFlagsExpr(tt, fmt.Sprintf("stack[%d]", slotOff)))
 	case *TypeOwn:
@@ -2095,7 +2104,9 @@ func emitFlatSlotReadIntoLift(w *strings.Builder, ty Type, dstVar string, slotOf
 	case Prim:
 		fmt.Fprintf(w, "%s%s = %s\n", indent, dstVar, liftFlatExpr(tt, fmt.Sprintf("stack[%d]", slotOff)))
 	case *TypeEnum:
-		fmt.Fprintf(w, "%s%s = %s\n", indent, dstVar, liftFlatEnumExpr(tt, fmt.Sprintf("stack[%d]", slotOff)))
+		src := fmt.Sprintf("stack[%d]", slotOff)
+		fmt.Fprintln(w, enumDiscriminantCheck(tt, src, sink))
+		fmt.Fprintf(w, "%s%s = %s\n", indent, dstVar, liftFlatEnumExpr(tt, src))
 	case *TypeFlags:
 		fmt.Fprintf(w, "%s%s = %s\n", indent, dstVar, liftFlatFlagsExpr(tt, fmt.Sprintf("stack[%d]", slotOff)))
 	case *TypeOwn:

@@ -792,6 +792,9 @@ func liftMemResultBoolNetworkErrorCode(ctx context.Context, caller, callee *host
 	if tmp_, ok_ := callee.Memory().ReadByte(ptr + 1); !ok_ {
 		return nil, fmt.Errorf("wacogo/witgen: liftMemResultBoolNetworkErrorCode: Err arm: bad memory read")
 	} else {
+		if uint64(tmp_) >= 21 {
+			return nil, fmt.Errorf("invalid error-code discriminant %d", uint64(tmp_))
+		}
 		errVal_ = network.ErrorCode(tmp_)
 	}
 	return ResultBoolNetworkErrorCodeErr{Value: errVal_}, nil
@@ -860,6 +863,9 @@ func liftMemResultNetworkIpSocketAddressNetworkErrorCode(ctx context.Context, ca
 	if tmp_, ok_ := callee.Memory().ReadByte(ptr + 4); !ok_ {
 		return nil, fmt.Errorf("wacogo/witgen: liftMemResultNetworkIpSocketAddressNetworkErrorCode: Err arm: bad memory read")
 	} else {
+		if uint64(tmp_) >= 21 {
+			return nil, fmt.Errorf("invalid error-code discriminant %d", uint64(tmp_))
+		}
 		errVal_ = network.ErrorCode(tmp_)
 	}
 	return ResultNetworkIpSocketAddressNetworkErrorCodeErr{Value: errVal_}, nil
@@ -928,6 +934,9 @@ func liftMemResultTupleInputStreamOutputStreamNetworkErrorCode(ctx context.Conte
 	if tmp_, ok_ := callee.Memory().ReadByte(ptr + 4); !ok_ {
 		return nil, fmt.Errorf("wacogo/witgen: liftMemResultTupleInputStreamOutputStreamNetworkErrorCode: Err arm: bad memory read")
 	} else {
+		if uint64(tmp_) >= 21 {
+			return nil, fmt.Errorf("invalid error-code discriminant %d", uint64(tmp_))
+		}
 		errVal_ = network.ErrorCode(tmp_)
 	}
 	return ResultTupleInputStreamOutputStreamNetworkErrorCodeErr{Value: errVal_}, nil
@@ -996,6 +1005,9 @@ func liftMemResultTupleTcpSocketInputStreamOutputStreamNetworkErrorCode(ctx cont
 	if tmp_, ok_ := callee.Memory().ReadByte(ptr + 4); !ok_ {
 		return nil, fmt.Errorf("wacogo/witgen: liftMemResultTupleTcpSocketInputStreamOutputStreamNetworkErrorCode: Err arm: bad memory read")
 	} else {
+		if uint64(tmp_) >= 21 {
+			return nil, fmt.Errorf("invalid error-code discriminant %d", uint64(tmp_))
+		}
 		errVal_ = network.ErrorCode(tmp_)
 	}
 	return ResultTupleTcpSocketInputStreamOutputStreamNetworkErrorCodeErr{Value: errVal_}, nil
@@ -1064,6 +1076,9 @@ func liftMemResultU32NetworkErrorCode(ctx context.Context, caller, callee *host.
 	if tmp_, ok_ := callee.Memory().ReadByte(ptr + 4); !ok_ {
 		return nil, fmt.Errorf("wacogo/witgen: liftMemResultU32NetworkErrorCode: Err arm: bad memory read")
 	} else {
+		if uint64(tmp_) >= 21 {
+			return nil, fmt.Errorf("invalid error-code discriminant %d", uint64(tmp_))
+		}
 		errVal_ = network.ErrorCode(tmp_)
 	}
 	return ResultU32NetworkErrorCodeErr{Value: errVal_}, nil
@@ -1132,6 +1147,9 @@ func liftMemResultU64NetworkErrorCode(ctx context.Context, caller, callee *host.
 	if tmp_, ok_ := callee.Memory().ReadByte(ptr + 8); !ok_ {
 		return nil, fmt.Errorf("wacogo/witgen: liftMemResultU64NetworkErrorCode: Err arm: bad memory read")
 	} else {
+		if uint64(tmp_) >= 21 {
+			return nil, fmt.Errorf("invalid error-code discriminant %d", uint64(tmp_))
+		}
 		errVal_ = network.ErrorCode(tmp_)
 	}
 	return ResultU64NetworkErrorCodeErr{Value: errVal_}, nil
@@ -1200,6 +1218,9 @@ func liftMemResultU8NetworkErrorCode(ctx context.Context, caller, callee *host.C
 	if tmp_, ok_ := callee.Memory().ReadByte(ptr + 1); !ok_ {
 		return nil, fmt.Errorf("wacogo/witgen: liftMemResultU8NetworkErrorCode: Err arm: bad memory read")
 	} else {
+		if uint64(tmp_) >= 21 {
+			return nil, fmt.Errorf("invalid error-code discriminant %d", uint64(tmp_))
+		}
 		errVal_ = network.ErrorCode(tmp_)
 	}
 	return ResultU8NetworkErrorCodeErr{Value: errVal_}, nil
@@ -1260,6 +1281,9 @@ func liftMemResult_NetworkErrorCode(ctx context.Context, caller, callee *host.Ca
 	if tmp_, ok_ := callee.Memory().ReadByte(ptr + 1); !ok_ {
 		return nil, fmt.Errorf("wacogo/witgen: liftMemResult_NetworkErrorCode: Err arm: bad memory read")
 	} else {
+		if uint64(tmp_) >= 21 {
+			return nil, fmt.Errorf("invalid error-code discriminant %d", uint64(tmp_))
+		}
 		errVal_ = network.ErrorCode(tmp_)
 	}
 	return Result_NetworkErrorCodeErr{Value: errVal_}, nil
@@ -2130,6 +2154,9 @@ func wrapTcpSocketShutdown(f *Factory) host.Func {
 			return fmt.Errorf("wacogo/witgen: [method]tcp-socket.shutdown: missing rep")
 		}
 		self_ := selfObj_.(TcpSocket)
+		if stack[1] >= 3 {
+			return fmt.Errorf("invalid shutdown-type discriminant %d", stack[1])
+		}
 		shutdownType := ShutdownType(stack[1])
 		outPtr_, rerr_ := cc.Realloc(ctx, 0, 0, 1, 2)
 		if rerr_ != nil {

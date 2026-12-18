@@ -431,6 +431,7 @@ func emitWrapResultRead(w *strings.Builder, result Type, wrapExpr, callerInstExp
 	case Prim:
 		fmt.Fprintf(w, "\t\t\tresVal_ = %s\n", liftFlatExpr(ty, "stack[0]"))
 	case *TypeEnum:
+		fmt.Fprintln(w, enumDiscriminantCheck(ty, "stack[0]", errSinkLower{}))
 		fmt.Fprintf(w, "\t\t\tresVal_ = %s\n", liftFlatEnumExpr(ty, "stack[0]"))
 	case *TypeFlags:
 		fmt.Fprintf(w, "\t\t\tresVal_ = %s\n", liftFlatFlagsExpr(ty, "stack[0]"))
