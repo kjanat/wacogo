@@ -621,6 +621,9 @@ func liftMemResultUdpSocketNetworkErrorCode(ctx context.Context, caller, callee 
 	if tmp_, ok_ := callee.Memory().ReadByte(ptr + 4); !ok_ {
 		return nil, fmt.Errorf("wacogo/witgen: liftMemResultUdpSocketNetworkErrorCode: Err arm: bad memory read")
 	} else {
+		if uint64(tmp_) >= 21 {
+			return nil, fmt.Errorf("invalid error-code discriminant %d", uint64(tmp_))
+		}
 		errVal_ = network.ErrorCode(tmp_)
 	}
 	return ResultUdpSocketNetworkErrorCodeErr{Value: errVal_}, nil
@@ -726,6 +729,9 @@ func liftMemUdpResultListUdpIncomingDatagramNetworkErrorCode(ctx context.Context
 	if tmp_, ok_ := callee.Memory().ReadByte(ptr + 4); !ok_ {
 		return nil, fmt.Errorf("wacogo/witgen: liftMemUdpResultListUdpIncomingDatagramNetworkErrorCode: Err arm: bad memory read")
 	} else {
+		if uint64(tmp_) >= 21 {
+			return nil, fmt.Errorf("invalid error-code discriminant %d", uint64(tmp_))
+		}
 		errVal_ = network.ErrorCode(tmp_)
 	}
 	return udp.ResultListIncomingDatagramNetworkErrorCodeErr{Value: errVal_}, nil
@@ -756,6 +762,9 @@ func liftMemUdpResultNetworkIpSocketAddressNetworkErrorCode(ctx context.Context,
 	if tmp_, ok_ := callee.Memory().ReadByte(ptr + 4); !ok_ {
 		return nil, fmt.Errorf("wacogo/witgen: liftMemUdpResultNetworkIpSocketAddressNetworkErrorCode: Err arm: bad memory read")
 	} else {
+		if uint64(tmp_) >= 21 {
+			return nil, fmt.Errorf("invalid error-code discriminant %d", uint64(tmp_))
+		}
 		errVal_ = network.ErrorCode(tmp_)
 	}
 	return udp.ResultNetworkIpSocketAddressNetworkErrorCodeErr{Value: errVal_}, nil
@@ -786,6 +795,9 @@ func liftMemUdpResultU64NetworkErrorCode(ctx context.Context, caller, callee *ho
 	if tmp_, ok_ := callee.Memory().ReadByte(ptr + 8); !ok_ {
 		return nil, fmt.Errorf("wacogo/witgen: liftMemUdpResultU64NetworkErrorCode: Err arm: bad memory read")
 	} else {
+		if uint64(tmp_) >= 21 {
+			return nil, fmt.Errorf("invalid error-code discriminant %d", uint64(tmp_))
+		}
 		errVal_ = network.ErrorCode(tmp_)
 	}
 	return udp.ResultU64NetworkErrorCodeErr{Value: errVal_}, nil
@@ -816,6 +828,9 @@ func liftMemUdpResultU8NetworkErrorCode(ctx context.Context, caller, callee *hos
 	if tmp_, ok_ := callee.Memory().ReadByte(ptr + 1); !ok_ {
 		return nil, fmt.Errorf("wacogo/witgen: liftMemUdpResultU8NetworkErrorCode: Err arm: bad memory read")
 	} else {
+		if uint64(tmp_) >= 21 {
+			return nil, fmt.Errorf("invalid error-code discriminant %d", uint64(tmp_))
+		}
 		errVal_ = network.ErrorCode(tmp_)
 	}
 	return udp.ResultU8NetworkErrorCodeErr{Value: errVal_}, nil
@@ -846,6 +861,9 @@ func liftMemUdpResultUdpTupleIncomingDatagramStreamOutgoingDatagramStreamNetwork
 	if tmp_, ok_ := callee.Memory().ReadByte(ptr + 4); !ok_ {
 		return nil, fmt.Errorf("wacogo/witgen: liftMemUdpResultUdpTupleIncomingDatagramStreamOutgoingDatagramStreamNetworkErrorCode: Err arm: bad memory read")
 	} else {
+		if uint64(tmp_) >= 21 {
+			return nil, fmt.Errorf("invalid error-code discriminant %d", uint64(tmp_))
+		}
 		errVal_ = network.ErrorCode(tmp_)
 	}
 	return udp.ResultTupleIncomingDatagramStreamOutgoingDatagramStreamNetworkErrorCodeErr{Value: errVal_}, nil
@@ -870,6 +888,9 @@ func liftMemUdpResult_NetworkErrorCode(ctx context.Context, caller, callee *host
 	if tmp_, ok_ := callee.Memory().ReadByte(ptr + 1); !ok_ {
 		return nil, fmt.Errorf("wacogo/witgen: liftMemUdpResult_NetworkErrorCode: Err arm: bad memory read")
 	} else {
+		if uint64(tmp_) >= 21 {
+			return nil, fmt.Errorf("invalid error-code discriminant %d", uint64(tmp_))
+		}
 		errVal_ = network.ErrorCode(tmp_)
 	}
 	return udp.Result_NetworkErrorCodeErr{Value: errVal_}, nil
@@ -919,6 +940,9 @@ func wrapCreateUdpSocket(f *Factory) host.Func {
 		state_ := h.UserState().(*instanceState)
 		fnType_ := cc.Instance().ExportedFunc("create-udp-socket").Type()
 		_ = fnType_
+		if stack[0] >= 2 {
+			return fmt.Errorf("invalid ip-address-family discriminant %d", stack[0])
+		}
 		addressFamily := network.IpAddressFamily(stack[0])
 		outPtr_, rerr_ := cc.Realloc(ctx, 0, 0, 4, 8)
 		if rerr_ != nil {
@@ -1030,6 +1054,9 @@ func (f *udpUdpSocketForwarder) AddressFamily(ctx context.Context) (network.IpAd
 		callErr_ := f.fns.fnAddressFamily.CallMethodRaw(ctx, f.caller, f.rh,
 			nil,
 			func(caller, callee *host.CallContext, stack []uint64) error {
+				if stack[0] >= 2 {
+					return fmt.Errorf("invalid ip-address-family discriminant %d", stack[0])
+				}
 				resVal_ = network.IpAddressFamily(stack[0])
 				return nil
 			},

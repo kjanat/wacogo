@@ -427,6 +427,9 @@ func liftMemTypesDescriptorStat(ctx context.Context, caller, callee *host.CallCo
 	if tmp_, ok_ := callee.Memory().ReadByte(ptr); !ok_ {
 		return types.DescriptorStat{}, fmt.Errorf("wacogo/witgen: liftMemTypesDescriptorStat: field Type: bad memory read")
 	} else {
+		if uint64(tmp_) >= 8 {
+			return types.DescriptorStat{}, fmt.Errorf("invalid descriptor-type discriminant %d", uint64(tmp_))
+		}
 		v_.Type = types.DescriptorType(tmp_)
 	}
 	if tmp_, ok_ := callee.Memory().ReadUint64Le(ptr + 8); !ok_ {
@@ -464,6 +467,9 @@ func liftMemTypesDirectoryEntry(ctx context.Context, caller, callee *host.CallCo
 	if tmp_, ok_ := callee.Memory().ReadByte(ptr); !ok_ {
 		return types.DirectoryEntry{}, fmt.Errorf("wacogo/witgen: liftMemTypesDirectoryEntry: field Type: bad memory read")
 	} else {
+		if uint64(tmp_) >= 8 {
+			return types.DirectoryEntry{}, fmt.Errorf("invalid descriptor-type discriminant %d", uint64(tmp_))
+		}
 		v_.Type = types.DescriptorType(tmp_)
 	}
 	if tmp_, err_ := liftMemString(ctx, caller, callee, h, w_, recT_.Fields[1].Type, ptr+4); err_ != nil {
@@ -620,6 +626,9 @@ func liftMemTypesResultDescriptorTypesErrorCode(ctx context.Context, caller, cal
 	if tmp_, ok_ := callee.Memory().ReadByte(ptr + 4); !ok_ {
 		return nil, fmt.Errorf("wacogo/witgen: liftMemTypesResultDescriptorTypesErrorCode: Err arm: bad memory read")
 	} else {
+		if uint64(tmp_) >= 37 {
+			return nil, fmt.Errorf("invalid error-code discriminant %d", uint64(tmp_))
+		}
 		errVal_ = types.ErrorCode(tmp_)
 	}
 	return types.ResultDescriptorErrorCodeErr{Value: errVal_}, nil
@@ -661,6 +670,9 @@ func liftMemTypesResultDirectoryEntryStreamTypesErrorCode(ctx context.Context, c
 	if tmp_, ok_ := callee.Memory().ReadByte(ptr + 4); !ok_ {
 		return nil, fmt.Errorf("wacogo/witgen: liftMemTypesResultDirectoryEntryStreamTypesErrorCode: Err arm: bad memory read")
 	} else {
+		if uint64(tmp_) >= 37 {
+			return nil, fmt.Errorf("invalid error-code discriminant %d", uint64(tmp_))
+		}
 		errVal_ = types.ErrorCode(tmp_)
 	}
 	return types.ResultDirectoryEntryStreamErrorCodeErr{Value: errVal_}, nil
@@ -702,6 +714,9 @@ func liftMemTypesResultInputStreamTypesErrorCode(ctx context.Context, caller, ca
 	if tmp_, ok_ := callee.Memory().ReadByte(ptr + 4); !ok_ {
 		return nil, fmt.Errorf("wacogo/witgen: liftMemTypesResultInputStreamTypesErrorCode: Err arm: bad memory read")
 	} else {
+		if uint64(tmp_) >= 37 {
+			return nil, fmt.Errorf("invalid error-code discriminant %d", uint64(tmp_))
+		}
 		errVal_ = types.ErrorCode(tmp_)
 	}
 	return types.ResultInputStreamErrorCodeErr{Value: errVal_}, nil
@@ -743,6 +758,9 @@ func liftMemTypesResultOutputStreamTypesErrorCode(ctx context.Context, caller, c
 	if tmp_, ok_ := callee.Memory().ReadByte(ptr + 4); !ok_ {
 		return nil, fmt.Errorf("wacogo/witgen: liftMemTypesResultOutputStreamTypesErrorCode: Err arm: bad memory read")
 	} else {
+		if uint64(tmp_) >= 37 {
+			return nil, fmt.Errorf("invalid error-code discriminant %d", uint64(tmp_))
+		}
 		errVal_ = types.ErrorCode(tmp_)
 	}
 	return types.ResultOutputStreamErrorCodeErr{Value: errVal_}, nil
@@ -773,6 +791,9 @@ func liftMemTypesResultStringTypesErrorCode(ctx context.Context, caller, callee 
 	if tmp_, ok_ := callee.Memory().ReadByte(ptr + 4); !ok_ {
 		return nil, fmt.Errorf("wacogo/witgen: liftMemTypesResultStringTypesErrorCode: Err arm: bad memory read")
 	} else {
+		if uint64(tmp_) >= 37 {
+			return nil, fmt.Errorf("invalid error-code discriminant %d", uint64(tmp_))
+		}
 		errVal_ = types.ErrorCode(tmp_)
 	}
 	return types.ResultStringErrorCodeErr{Value: errVal_}, nil
@@ -803,6 +824,9 @@ func liftMemTypesResultTypesDescriptorFlagsTypesErrorCode(ctx context.Context, c
 	if tmp_, ok_ := callee.Memory().ReadByte(ptr + 4); !ok_ {
 		return nil, fmt.Errorf("wacogo/witgen: liftMemTypesResultTypesDescriptorFlagsTypesErrorCode: Err arm: bad memory read")
 	} else {
+		if uint64(tmp_) >= 37 {
+			return nil, fmt.Errorf("invalid error-code discriminant %d", uint64(tmp_))
+		}
 		errVal_ = types.ErrorCode(tmp_)
 	}
 	return types.ResultDescriptorFlagsErrorCodeErr{Value: errVal_}, nil
@@ -833,6 +857,9 @@ func liftMemTypesResultTypesDescriptorStatTypesErrorCode(ctx context.Context, ca
 	if tmp_, ok_ := callee.Memory().ReadByte(ptr + 8); !ok_ {
 		return nil, fmt.Errorf("wacogo/witgen: liftMemTypesResultTypesDescriptorStatTypesErrorCode: Err arm: bad memory read")
 	} else {
+		if uint64(tmp_) >= 37 {
+			return nil, fmt.Errorf("invalid error-code discriminant %d", uint64(tmp_))
+		}
 		errVal_ = types.ErrorCode(tmp_)
 	}
 	return types.ResultDescriptorStatErrorCodeErr{Value: errVal_}, nil
@@ -855,6 +882,9 @@ func liftMemTypesResultTypesDescriptorTypeTypesErrorCode(ctx context.Context, ca
 		if tmp_, ok_ := callee.Memory().ReadByte(ptr + 1); !ok_ {
 			return nil, fmt.Errorf("wacogo/witgen: liftMemTypesResultTypesDescriptorTypeTypesErrorCode: OK arm: bad memory read")
 		} else {
+			if uint64(tmp_) >= 8 {
+				return nil, fmt.Errorf("invalid descriptor-type discriminant %d", uint64(tmp_))
+			}
 			okVal_ = types.DescriptorType(tmp_)
 		}
 		return types.ResultDescriptorTypeErrorCodeOk{Value: okVal_}, nil
@@ -863,6 +893,9 @@ func liftMemTypesResultTypesDescriptorTypeTypesErrorCode(ctx context.Context, ca
 	if tmp_, ok_ := callee.Memory().ReadByte(ptr + 1); !ok_ {
 		return nil, fmt.Errorf("wacogo/witgen: liftMemTypesResultTypesDescriptorTypeTypesErrorCode: Err arm: bad memory read")
 	} else {
+		if uint64(tmp_) >= 37 {
+			return nil, fmt.Errorf("invalid error-code discriminant %d", uint64(tmp_))
+		}
 		errVal_ = types.ErrorCode(tmp_)
 	}
 	return types.ResultDescriptorTypeErrorCodeErr{Value: errVal_}, nil
@@ -893,6 +926,9 @@ func liftMemTypesResultTypesMetadataHashValueTypesErrorCode(ctx context.Context,
 	if tmp_, ok_ := callee.Memory().ReadByte(ptr + 8); !ok_ {
 		return nil, fmt.Errorf("wacogo/witgen: liftMemTypesResultTypesMetadataHashValueTypesErrorCode: Err arm: bad memory read")
 	} else {
+		if uint64(tmp_) >= 37 {
+			return nil, fmt.Errorf("invalid error-code discriminant %d", uint64(tmp_))
+		}
 		errVal_ = types.ErrorCode(tmp_)
 	}
 	return types.ResultMetadataHashValueErrorCodeErr{Value: errVal_}, nil
@@ -923,6 +959,9 @@ func liftMemTypesResultTypesOptionDirectoryEntryTypesErrorCode(ctx context.Conte
 	if tmp_, ok_ := callee.Memory().ReadByte(ptr + 4); !ok_ {
 		return nil, fmt.Errorf("wacogo/witgen: liftMemTypesResultTypesOptionDirectoryEntryTypesErrorCode: Err arm: bad memory read")
 	} else {
+		if uint64(tmp_) >= 37 {
+			return nil, fmt.Errorf("invalid error-code discriminant %d", uint64(tmp_))
+		}
 		errVal_ = types.ErrorCode(tmp_)
 	}
 	return types.ResultOptionDirectoryEntryErrorCodeErr{Value: errVal_}, nil
@@ -953,6 +992,9 @@ func liftMemTypesResultTypesTupleListU8BoolTypesErrorCode(ctx context.Context, c
 	if tmp_, ok_ := callee.Memory().ReadByte(ptr + 4); !ok_ {
 		return nil, fmt.Errorf("wacogo/witgen: liftMemTypesResultTypesTupleListU8BoolTypesErrorCode: Err arm: bad memory read")
 	} else {
+		if uint64(tmp_) >= 37 {
+			return nil, fmt.Errorf("invalid error-code discriminant %d", uint64(tmp_))
+		}
 		errVal_ = types.ErrorCode(tmp_)
 	}
 	return types.ResultTupleListU8BoolErrorCodeErr{Value: errVal_}, nil
@@ -983,6 +1025,9 @@ func liftMemTypesResultU64TypesErrorCode(ctx context.Context, caller, callee *ho
 	if tmp_, ok_ := callee.Memory().ReadByte(ptr + 8); !ok_ {
 		return nil, fmt.Errorf("wacogo/witgen: liftMemTypesResultU64TypesErrorCode: Err arm: bad memory read")
 	} else {
+		if uint64(tmp_) >= 37 {
+			return nil, fmt.Errorf("invalid error-code discriminant %d", uint64(tmp_))
+		}
 		errVal_ = types.ErrorCode(tmp_)
 	}
 	return types.ResultU64ErrorCodeErr{Value: errVal_}, nil
@@ -1007,6 +1052,9 @@ func liftMemTypesResult_TypesErrorCode(ctx context.Context, caller, callee *host
 	if tmp_, ok_ := callee.Memory().ReadByte(ptr + 1); !ok_ {
 		return nil, fmt.Errorf("wacogo/witgen: liftMemTypesResult_TypesErrorCode: Err arm: bad memory read")
 	} else {
+		if uint64(tmp_) >= 37 {
+			return nil, fmt.Errorf("invalid error-code discriminant %d", uint64(tmp_))
+		}
 		errVal_ = types.ErrorCode(tmp_)
 	}
 	return types.Result_ErrorCodeErr{Value: errVal_}, nil

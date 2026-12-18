@@ -37,6 +37,9 @@ func (w *compassWrapper) Reverse(ctx context.Context, d Direction) (Direction, e
 				return nil
 			},
 			func(caller, callee *host.CallContext, stack []uint64) error {
+				if stack[0] >= 4 {
+					return fmt.Errorf("invalid direction discriminant %d", stack[0])
+				}
 				resVal_ = Direction(stack[0])
 				return nil
 			},

@@ -148,6 +148,9 @@ func liftMemOptionErrorCode(ctx context.Context, caller, callee *host.CallContex
 		if tmp_, ok_ := callee.Memory().ReadByte(ptr + 1); !ok_ {
 			return OptionErrorCode{}, fmt.Errorf("wacogo/witgen: liftMemOptionErrorCode: Some payload: bad memory read")
 		} else {
+			if uint64(tmp_) >= 21 {
+				return OptionErrorCode{}, fmt.Errorf("invalid error-code discriminant %d", uint64(tmp_))
+			}
 			out_.Value = ErrorCode(tmp_)
 		}
 	}

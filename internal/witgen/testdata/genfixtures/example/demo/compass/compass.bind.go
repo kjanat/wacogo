@@ -71,6 +71,9 @@ func wrapReverse(f *Factory) host.Func {
 		state_ := h.UserState().(*instanceState)
 		fnType_ := cc.Instance().ExportedFunc("reverse").Type()
 		_ = fnType_
+		if stack[0] >= 4 {
+			return fmt.Errorf("invalid direction discriminant %d", stack[0])
+		}
 		d := Direction(stack[0])
 		result_, implErr_ := state_.impl.Reverse(ctx, d)
 		if implErr_ != nil {
