@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-20
+
 ### Added
 
 - `NewEngineWithRuntimeConfig(ctx, runtimeConfig, opts...)` builds an engine on the given wazero config. A program that creates its engines only this way links only the wazero engines its configs select: an interpreter-only program drops the compiler. It panics on a nil config or a `WithRuntimeConfig` option.
@@ -149,7 +151,8 @@
 - `blocking-write-and-flush` reports a write failure as `last-operation-failed`.
 - `syncspec` confines archive extraction to the fixture mirror and rejects duplicate `.wast` entries without overwriting the first copy.
 
-[Unreleased]: https://github.com/kjanat/wacogo/compare/v0.7.1...HEAD
+[Unreleased]: https://github.com/kjanat/wacogo/compare/v0.8.0...HEAD
+[0.8.0]: https://github.com/kjanat/wacogo/compare/v0.7.1...v0.8.0
 [0.7.1]: https://github.com/kjanat/wacogo/compare/v0.7.0...v0.7.1
 [0.7.0]: https://github.com/kjanat/wacogo/compare/v0.6.1...v0.7.0
 [0.6.1]: https://github.com/kjanat/wacogo/compare/v0.6.0...v0.6.1
