@@ -2,6 +2,15 @@
 
 ## [Unreleased]
 
+### Added
+
+- `NewEngineWithRuntimeConfig(ctx, runtimeConfig, opts...)` builds an engine on the given wazero config. A program that creates its engines only this way links only the wazero engines its configs select: an interpreter-only program drops the compiler. It panics on a nil config or a `WithRuntimeConfig` option.
+- `DefaultRuntimeCoreFeatures` holds the core features of `DefaultRuntimeConfig`, for configs built for `NewEngineWithRuntimeConfig`.
+
+### Changed
+
+- wacogo requires `github.com/kjanat/wazero` v1.12.4, the first release whose runtime configs link only their own engine.
+
 ## [0.7.1] - 2026-12-18
 
 ### Fixed

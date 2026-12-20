@@ -46,3 +46,4 @@ sample-components/
 
 # Uncompressed embedded wasm-tools (wasm-tools.wasm.gz is committed)
 wasmtools/wasm-tools.wasm
+*.log
