@@ -21,12 +21,13 @@ var ErrEngineClosed = errors.New("engine is closed")
 type EngineOption func(*engineConfig)
 
 type engineConfig struct {
-	asyncThreads  bool
-	runtimeConfig wazero.RuntimeConfig
-	liftLimits    canon.LiftLimits
-	parseLimits   wasmparser.ParseLimits
-	mapTypes      bool
-	async         bool
+	asyncThreads                 bool
+	runtimeConfig                wazero.RuntimeConfig
+	runtimeConfigOptionWasPassed bool
+	liftLimits                   canon.LiftLimits
+	parseLimits                  wasmparser.ParseLimits
+	mapTypes                     bool
+	async                        bool
 }
 
 type LiftLimits = canon.LiftLimits
@@ -44,7 +45,7 @@ func WithLiftLimits(limits LiftLimits) EngineOption {
 // engine's runtime with. If unset, NewEngine uses DefaultRuntimeConfig.
 // NewEngineWithRuntimeConfig panics on this option.
 func WithRuntimeConfig(cfg wazero.RuntimeConfig) EngineOption {
-	return func(c *engineConfig) { c.runtimeConfig = cfg }
+	return func(c *engineConfig) { c.runtimeConfig, c.runtimeConfigOptionWasPassed = cfg, true }
 }
 
 // ParseLimits bounds component parsing and instantiation counts.
@@ -117,7 +118,7 @@ func NewEngineWithRuntimeConfig(ctx context.Context, runtimeConfig wazero.Runtim
 		panic("wacogo: NewEngineWithRuntimeConfig requires a non-nil wazero.RuntimeConfig")
 	}
 	cfg := collectEngineOptions(opts)
-	if cfg.runtimeConfig != nil {
+	if cfg.runtimeConfigOptionWasPassed {
 		panic("wacogo: NewEngineWithRuntimeConfig takes its wazero.RuntimeConfig as a parameter and rejects the WithRuntimeConfig option")
 	}
 	return newEngineOnRuntimeConfig(ctx, runtimeConfig, cfg)

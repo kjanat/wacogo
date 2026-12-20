@@ -52,6 +52,18 @@ func TestNewEngineWithRuntimeConfigPanicsOnInvalidConfigArguments(t *testing.T) 
 			options:       []wacogo.EngineOption{wacogo.WithRuntimeConfig(wazero.NewRuntimeConfigInterpreter())},
 			wantPanic:     "wacogo: NewEngineWithRuntimeConfig takes its wazero.RuntimeConfig as a parameter and rejects the WithRuntimeConfig option",
 		},
+		{
+			name:          "WithRuntimeConfig option with a nil config",
+			runtimeConfig: wazero.NewRuntimeConfigInterpreter(),
+			options:       []wacogo.EngineOption{wacogo.WithRuntimeConfig(nil)},
+			wantPanic:     "wacogo: NewEngineWithRuntimeConfig takes its wazero.RuntimeConfig as a parameter and rejects the WithRuntimeConfig option",
+		},
+		{
+			name:          "WithRuntimeConfig option overridden by a later nil one",
+			runtimeConfig: wazero.NewRuntimeConfigInterpreter(),
+			options:       []wacogo.EngineOption{wacogo.WithRuntimeConfig(wazero.NewRuntimeConfigInterpreter()), wacogo.WithRuntimeConfig(nil)},
+			wantPanic:     "wacogo: NewEngineWithRuntimeConfig takes its wazero.RuntimeConfig as a parameter and rejects the WithRuntimeConfig option",
+		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			defer func() {
