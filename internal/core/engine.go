@@ -99,15 +99,19 @@ func DefaultRuntimeConfig() wazero.RuntimeConfig {
 
 // NewEngine creates a new Engine with the given options.
 func NewEngine(ctx context.Context, opts ...EngineOption) *Engine {
+	return NewEngineWithRuntimeConfig(ctx, DefaultRuntimeConfig(), opts...)
+}
+
+// NewEngineWithRuntimeConfig creates an engine without selecting a default runtime config.
+func NewEngineWithRuntimeConfig(ctx context.Context, runtimeConfig wazero.RuntimeConfig, opts ...EngineOption) *Engine {
 	cfg := &engineConfig{}
 	for _, opt := range opts {
 		opt(cfg)
 	}
-	cnf := cfg.runtimeConfig
-	if cnf == nil {
-		cnf = DefaultRuntimeConfig()
+	if cfg.runtimeConfig != nil {
+		runtimeConfig = cfg.runtimeConfig
 	}
-	rt := wazero.NewRuntimeWithConfig(ctx, cnf)
+	rt := wazero.NewRuntimeWithConfig(ctx, runtimeConfig)
 	features := wasmparser.DefaultFeatures()
 	if cfg.asyncThreads {
 		features[wasmparser.FeatureThreads] = struct{}{}

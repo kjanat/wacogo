@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Added
+
+- `NewEngineWithRuntimeConfig` accepts an explicit wazero config without linking wacogo’s default runtime selection.
+
 ## [0.7.1] - 2026-12-18
 
 ### Fixed
