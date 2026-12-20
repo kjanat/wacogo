@@ -33,10 +33,13 @@ func NewEngine(ctx context.Context, opts ...EngineOption) *Engine {
 	return &Engine{core: core.NewEngine(ctx, opts...)}
 }
 
-// NewEngineWithRuntimeConfig creates an engine with the supplied non-nil
-// wazero runtime config, without referencing the default config. Runtime
-// features needed by the guest must be enabled on the supplied config.
-// A non-nil config provided through WithRuntimeConfig takes precedence.
+// NewEngineWithRuntimeConfig creates an Engine on runtimeConfig. A program
+// that creates its engines only through NewEngineWithRuntimeConfig links only
+// the wazero engines its configs select, for example only the interpreter for
+// wazero.NewRuntimeConfigInterpreter(). runtimeConfig needs the core features
+// of the components it runs, normally DefaultRuntimeCoreFeatures.
+// NewEngineWithRuntimeConfig panics on a nil runtimeConfig or a
+// WithRuntimeConfig option.
 func NewEngineWithRuntimeConfig(ctx context.Context, runtimeConfig wazero.RuntimeConfig, opts ...EngineOption) *Engine {
 	return &Engine{core: core.NewEngineWithRuntimeConfig(ctx, runtimeConfig, opts...)}
 }

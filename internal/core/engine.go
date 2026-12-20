@@ -40,9 +40,9 @@ func WithLiftLimits(limits LiftLimits) EngineOption {
 	return func(c *engineConfig) { c.liftLimits = limits }
 }
 
-// WithRuntimeConfig overrides the wazero RuntimeConfig used to build the
-// engine's runtime. If unset, wacogo uses a default config with
-// CoreFeaturesV2 and the extended-const proposal enabled.
+// WithRuntimeConfig overrides the wazero RuntimeConfig NewEngine builds the
+// engine's runtime with. If unset, NewEngine uses DefaultRuntimeConfig.
+// NewEngineWithRuntimeConfig panics on this option.
 func WithRuntimeConfig(cfg wazero.RuntimeConfig) EngineOption {
 	return func(c *engineConfig) { c.runtimeConfig = cfg }
 }
@@ -92,25 +92,47 @@ type Engine struct {
 	asyncCalls uint64
 }
 
+// DefaultRuntimeCoreFeatures is the wazero core feature set DefaultRuntimeConfig enables.
+const DefaultRuntimeCoreFeatures = api.CoreFeaturesV2 | experimental.CoreFeaturesExtendedConst
+
 // DefaultRuntimeConfig returns the runtime settings used by NewEngine.
 func DefaultRuntimeConfig() wazero.RuntimeConfig {
-	return wazero.NewRuntimeConfig().WithCoreFeatures(api.CoreFeaturesV2 | experimental.CoreFeaturesExtendedConst)
+	return wazero.NewRuntimeConfig().WithCoreFeatures(DefaultRuntimeCoreFeatures)
 }
 
 // NewEngine creates a new Engine with the given options.
 func NewEngine(ctx context.Context, opts ...EngineOption) *Engine {
-	return NewEngineWithRuntimeConfig(ctx, DefaultRuntimeConfig(), opts...)
+	cfg := collectEngineOptions(opts)
+	runtimeConfig := cfg.runtimeConfig
+	if runtimeConfig == nil {
+		runtimeConfig = DefaultRuntimeConfig()
+	}
+	return newEngineOnRuntimeConfig(ctx, runtimeConfig, cfg)
 }
 
-// NewEngineWithRuntimeConfig creates an engine without selecting a default runtime config.
+// NewEngineWithRuntimeConfig creates an Engine on runtimeConfig. It panics on
+// a nil runtimeConfig or a WithRuntimeConfig option.
 func NewEngineWithRuntimeConfig(ctx context.Context, runtimeConfig wazero.RuntimeConfig, opts ...EngineOption) *Engine {
+	if runtimeConfig == nil {
+		panic("wacogo: NewEngineWithRuntimeConfig requires a non-nil wazero.RuntimeConfig")
+	}
+	cfg := collectEngineOptions(opts)
+	if cfg.runtimeConfig != nil {
+		panic("wacogo: NewEngineWithRuntimeConfig takes its wazero.RuntimeConfig as a parameter and rejects the WithRuntimeConfig option")
+	}
+	return newEngineOnRuntimeConfig(ctx, runtimeConfig, cfg)
+}
+
+func collectEngineOptions(opts []EngineOption) *engineConfig {
 	cfg := &engineConfig{}
 	for _, opt := range opts {
 		opt(cfg)
 	}
-	if cfg.runtimeConfig != nil {
-		runtimeConfig = cfg.runtimeConfig
-	}
+	return cfg
+}
+
+// Any call path to wazero.NewRuntimeConfig links the wazero compiler into the program.
+func newEngineOnRuntimeConfig(ctx context.Context, runtimeConfig wazero.RuntimeConfig, cfg *engineConfig) *Engine {
 	rt := wazero.NewRuntimeWithConfig(ctx, runtimeConfig)
 	features := wasmparser.DefaultFeatures()
 	if cfg.asyncThreads {
