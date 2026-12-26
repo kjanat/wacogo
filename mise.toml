@@ -1,6 +1,6 @@
 [tools]  # tombi: format.rules.table-keys-order = "ascending"
 golangci-lint = "2.16.0"
-kfmt          = "0.70.0"   # renovate: datasource=npm depName=@kjanat/fmt
+kfmt          = "0.72.0"   # renovate: datasource=npm depName=@kjanat/fmt
 python        = "3.12"
 wasm-tools    = "1.264.0"
 
